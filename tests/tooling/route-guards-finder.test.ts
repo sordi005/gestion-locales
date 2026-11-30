@@ -562,6 +562,91 @@ describe("checkRouteModule (page, layout, template, default y route)", () => {
   });
 });
 
+describe("bajo /admin y en las acciones del admin: requirePlatformAdmin", () => {
+  const ADMIN_PAGE = "src/app/(app)/admin/organizaciones/page.tsx";
+  const ADMIN_ACTIONS = "src/features/platform-admin/actions.ts";
+
+  it.each([
+    ["requireUser", AUTH],
+    ["requirePasswordSetup", AUTH],
+    ["getTenantContext", TENANCY],
+    ["requireOrgContext", TENANCY],
+    ["requireLocationContext", TENANCY],
+  ])("%s no alcanza en una página, un layout ni una acción", (guard, from) => {
+    const page = lines(
+      `import { ${guard} } from "${from}";`,
+      "export default async function Page() {",
+      `  await ${guard}();`,
+      "}",
+    );
+    const actions = lines(
+      '"use server";',
+      `import { ${guard} } from "${from}";`,
+      "export async function createOrganization() {",
+      `  await ${guard}();`,
+      "}",
+    );
+
+    for (const file of [
+      ADMIN_PAGE,
+      "src/app/(app)/admin/layout.tsx",
+      "src/app/(app)/admin/page.tsx",
+      "src/app/(app)/admin/base-de-productos/page.tsx",
+    ]) {
+      const findings = checkRouteModule(page, file);
+      expect(findings, file).toHaveLength(1);
+      expect(findings[0]?.message, file).toContain("requirePlatformAdmin");
+    }
+    const actionFindings = checkServerActionsFile(actions, ADMIN_ACTIONS);
+    expect(actionFindings).toHaveLength(1);
+    expect(actionFindings[0]?.message).toContain("requirePlatformAdmin");
+  });
+
+  it("requirePlatformAdmin alcanza (página, layout y acción)", () => {
+    const page = lines(
+      `import { requirePlatformAdmin } from "${TENANCY}";`,
+      "export default async function Page() {",
+      "  await requirePlatformAdmin();",
+      "}",
+    );
+    const actions = lines(
+      '"use server";',
+      `import { requirePlatformAdmin } from "${TENANCY}";`,
+      "export async function disableMembership() {",
+      "  await requirePlatformAdmin();",
+      "}",
+    );
+
+    expect(checkRouteModule(page, ADMIN_PAGE)).toEqual([]);
+    expect(checkRouteModule(page, "src/app/(app)/admin/layout.tsx")).toEqual(
+      [],
+    );
+    expect(checkServerActionsFile(actions, ADMIN_ACTIONS)).toEqual([]);
+  });
+
+  it("requiredGuardsFor pide solo requirePlatformAdmin en esos archivos y deja el resto como estaba", () => {
+    for (const file of [
+      ADMIN_PAGE,
+      "src/app/(app)/admin/layout.tsx",
+      "src/app/(app)/admin/page.tsx",
+      ADMIN_ACTIONS,
+    ]) {
+      expect([...requiredGuardsFor(file)], file).toEqual([
+        "requirePlatformAdmin",
+      ]);
+    }
+    // Carpetas y archivos que solo se parecen no cuentan.
+    for (const file of [
+      "src/app/(app)/administracion/page.tsx",
+      "src/app/(app)/otro/admin/page.tsx",
+      "src/features/platform-admin/other-actions.ts",
+      "src/features/auth/actions.ts",
+    ]) {
+      expect(requiredGuardsFor(file), file).toBe(GUARD_NAMES);
+    }
+  });
+});
+
 describe("requiredGuardsFor", () => {
   it("pide la guarda del local bajo /l/[locationId], la de la organización bajo /org/[orgId] y cualquiera en el resto", () => {
     expect(

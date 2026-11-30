@@ -11,8 +11,9 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-// Specs tenant-context "Acceso a un local por la URL" (D2, verificado en 0.3c) y
-// "404 uniforme en el área de organización" (C-09): un `loading.tsx` envuelve la
+// Specs tenant-context "Acceso a un local por la URL" (D2, verificado en 0.3c),
+// "404 uniforme en el área de organización" (C-09) y platform-admin-area "Sin
+// loading en el árbol del admin" (C-07): un `loading.tsx` envuelve la
 // página en un límite de Suspense con streaming, y un `notFound()` lanzado DESPUÉS
 // del primer byte responde 200 en vez de 404. El 404 uniforme de `/l/[locationId]`
 // y de `/org/[orgId]` depende de que NINGÚN `loading` envuelva esos segmentos: ni
@@ -24,7 +25,9 @@ const appDir = fileURLToPath(new URL("../../src/app", import.meta.url));
 /** Segmentos de ruta (en orden) desde `src/app` hasta cada área con 404 uniforme. */
 const LOCATION_SEGMENT = ["(app)", "l", "[locationId]"];
 const ORGANIZATION_SEGMENT = ["(app)", "org", "[orgId]"];
-const TENANT_SEGMENTS = [LOCATION_SEGMENT, ORGANIZATION_SEGMENT];
+/** El área del super-admin (C-07): `requirePlatformAdmin` también termina en `notFound()`. */
+const ADMIN_SEGMENT = ["(app)", "admin"];
+const TENANT_SEGMENTS = [LOCATION_SEGMENT, ORGANIZATION_SEGMENT, ADMIN_SEGMENT];
 
 function loadingFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -88,6 +91,27 @@ describe("sin loading.tsx alrededor de /l/[locationId] ni de /org/[orgId]", () =
       }
     });
 
+    it.each([
+      [["(app)", "admin"], "el propio segmento"],
+      [["(app)", "admin", "organizaciones"], "un descendiente"],
+      [
+        ["(app)", "admin", "organizaciones", "[orgId]"],
+        "un descendiente hondo",
+      ],
+    ])("%j (%s) envuelve el segmento del admin", (dir) => {
+      expect(wrapsSegment(dir, ADMIN_SEGMENT)).toBe(true);
+    });
+
+    it("el área del admin no se tapa con el área de local ni la de organización", () => {
+      for (const dir of [
+        ["(app)", "l", "[locationId]"],
+        ["(app)", "org", "[orgId]"],
+        ["(app)", "locales"],
+      ]) {
+        expect(wrapsSegment(dir, ADMIN_SEGMENT)).toBe(false);
+      }
+    });
+
     it("el área de local y la de organización no se tapan entre sí", () => {
       expect(wrapsSegment(["(app)", "org", "[orgId]"], LOCATION_SEGMENT)).toBe(
         false,
@@ -125,6 +149,8 @@ describe("sin loading.tsx alrededor de /l/[locationId] ni de /org/[orgId]", () =
       "(app)/loading.tsx",
       "loading.tsx",
       "(app)/l/[locationId]/loading.js",
+      "(app)/admin/loading.tsx",
+      "(app)/admin/organizaciones/loading.tsx",
     ])("encuentra %s", (file) => {
       expect(offendersIn(tree(file, "(app)/org/[orgId]/page.tsx"))).toEqual([
         file,

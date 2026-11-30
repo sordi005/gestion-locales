@@ -173,6 +173,54 @@ describe("convención de guardas en src/app y en los archivos use server de src/
     ).toEqual([]);
   });
 
+  it("el área del admin (layout y páginas bajo (app)/admin) y las acciones de platform-admin solo aceptan requirePlatformAdmin, sin excepciones", () => {
+    const adminFiles = files.filter(
+      (f) =>
+        f.file.startsWith("src/app/(app)/admin/") &&
+        /\/(?:page|layout)\.tsx$/.test(f.file),
+    );
+    expect(adminFiles.map((f) => f.file)).toEqual(
+      expect.arrayContaining([
+        "src/app/(app)/admin/layout.tsx",
+        "src/app/(app)/admin/page.tsx",
+        "src/app/(app)/admin/base-de-productos/page.tsx",
+      ]),
+    );
+    const actionsFile = "src/features/platform-admin/actions.ts";
+    const actions = files.find((f) => f.file === actionsFile);
+    expect(actions).toBeDefined();
+    expect(listServerActionExports(actions?.source ?? "", actionsFile)).toEqual(
+      expect.arrayContaining([
+        "createOrganization",
+        "createLocation",
+        "inviteMember",
+        "disableMembership",
+        "reactivateMembership",
+        "resendInvitation",
+      ]),
+    );
+
+    for (const { file, source } of [
+      ...adminFiles,
+      ...(actions ? [actions] : []),
+    ]) {
+      expect(Object.keys(EXCEPTIONS).join(" "), file).not.toContain(file);
+      expect(source, file).toMatch(/requirePlatformAdmin\(/);
+      expect(source, file).not.toMatch(
+        /(?:requireUser|getTenantContext|requireOrgContext)\(/,
+      );
+    }
+    // Con la lista vacía tampoco aparecen: llaman a la guarda del admin.
+    expect(
+      auditRouteGuards(files, {})
+        .map((f) => f.file)
+        .filter(
+          (file) =>
+            file.startsWith("src/app/(app)/admin/") || file === actionsFile,
+        ),
+    ).toEqual([]);
+  });
+
   it("cada excepción hace falta: sin la lista, los hallazgos son exactamente esos blancos", () => {
     const findings = auditRouteGuards(files, {});
     const targets = findings.map((f) =>

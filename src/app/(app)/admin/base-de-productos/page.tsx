@@ -7,7 +7,7 @@ import { requirePlatformAdmin } from "@/features/tenancy/server";
  * Llama a la guarda por su cuenta y PRIMERO: quien no es super-admin recibe el 404
  * uniforme. Sin `loading.tsx` en este segmento a propósito: con un estado de
  * carga el `notFound()` llegaría después del primer byte y la respuesta sería 200.
- * El cursor de la cola y el código buscado viven en la URL.
+ * No dibuja un `<main>`: el único de `/admin` es el de `AdminShell` (C-07, D2). El cursor de la cola y el código buscado viven en la URL.
  */
 export default async function SharedProductsAdminPage({
   searchParams,
@@ -16,11 +16,11 @@ export default async function SharedProductsAdminPage({
   const params = await searchParams;
 
   return (
-    <main id="contenido" className="mx-auto w-full max-w-5xl p-4 md:p-6">
+    <div className="mx-auto w-full max-w-5xl p-4 md:p-6">
       <AdminBaseScreen
         cursor={firstParam(params.cursor)}
         barcode={firstParam(params.codigo)}
       />
-    </main>
+    </div>
   );
 }

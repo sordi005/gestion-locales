@@ -1,4 +1,3 @@
-import { render, screen } from "@testing-library/react";
 import { headers } from "next/headers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,10 +13,10 @@ import {
 import type { SeedUserKey } from "@/features/tenancy/domain/__tests__/fixtures";
 import { getTenantContext } from "@/features/tenancy/server";
 
-// Spec tenant-context "Redirección de inicio por rol y dispositivo" y
-// "Pantalla provisoria del super-admin": `/` lee el contexto y las pistas del
-// dispositivo (headers) y redirige según `decideHome`; solo el super-admin sin
-// locales ve una pantalla. Se simulan los bordes: el contexto (lecturas), los
+// Spec tenant-context "Redirección de inicio por rol y dispositivo": `/` lee el
+// contexto y las pistas del dispositivo (headers) y redirige según `decideHome`;
+// el super-admin sin locales va a `/admin` (C-07, ya no hay pantalla provisoria).
+// Se simulan los bordes: el contexto (lecturas), los
 // headers, la navegación y el registro de secciones (para "construir" secciones
 // en el test sin tocar el real).
 
@@ -37,10 +36,6 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
-}));
-vi.mock("@/features/auth/actions", () => ({ logout: vi.fn() }));
-vi.mock("@/features/auth/logout-cleanup", () => ({
-  runLogoutCleanups: vi.fn(async () => {}),
 }));
 
 type RequestHeaders = Awaited<ReturnType<typeof headers>>;
@@ -81,7 +76,7 @@ function build(...keys: SectionKey[]) {
   registry.sections.splice(0, registry.sections.length, ...real);
 }
 
-/** Corre la página y devuelve a dónde redirigió (o `null` si dibujó algo). */
+/** Corre la página y devuelve a dónde redirigió (o `null` si no redirigió). */
 async function redirectTarget(): Promise<string | null> {
   try {
     await Page();
@@ -197,52 +192,40 @@ describe("página de inicio: redirección", () => {
 });
 
 describe("página de inicio: super-admin", () => {
-  it("dibuja la pantalla provisoria con su nombre, el texto del panel y Cerrar sesión", async () => {
+  it("el super-admin sin locales va a /admin, sin pantalla propia", async () => {
     signInAs("admin");
 
-    render(await Page());
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Hola, Admin Demo" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("El panel de administración llega en un próximo paso."),
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeEnabled();
+    expect(await redirectTarget()).toBe("/admin");
   });
 
-  it("con el peor caso de RLS (filas de todos) sigue sin locales: ve la pantalla, no una redirección", async () => {
-    const rows = rowsFor("admin");
-    const all = rowsFor("owner.sur");
-    vi.mocked(getTenantContext).mockResolvedValue(
-      buildTenantContext({
-        ...rows,
-        organizations: all.organizations,
-        locations: all.locations,
-        memberships: all.memberships,
-        membershipLocations: all.membershipLocations,
-      }),
-    );
+  it.each([
+    ["en celular", () => requestFrom({ chUaMobile: "?1", userAgent: PIXEL_7 })],
+    ["en PC", asDesktop],
+  ])(
+    "con el peor caso de RLS (filas de todos) sigue sin locales: va a /admin %s",
+    async (_device, setDevice) => {
+      setDevice();
+      const rows = rowsFor("admin");
+      const all = rowsFor("owner.sur");
+      vi.mocked(getTenantContext).mockResolvedValue(
+        buildTenantContext({
+          ...rows,
+          organizations: all.organizations,
+          locations: all.locations,
+          memberships: all.memberships,
+          membershipLocations: all.membershipLocations,
+        }),
+      );
 
-    render(await Page());
+      expect(await redirectTarget()).toBe("/admin");
+    },
+  );
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Hola, Admin Demo" }),
-    ).toBeInTheDocument();
-  });
-
-  it("el super-admin sin nombre es saludado por su email", async () => {
+  it("el super-admin sin nombre también va a /admin", async () => {
     const rows = rowsFor("admin");
     rows.profile = { id: rows.user.id, full_name: null };
     vi.mocked(getTenantContext).mockResolvedValue(buildTenantContext(rows));
 
-    render(await Page());
-
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Hola, admin@demo.test",
-      }),
-    ).toBeInTheDocument();
+    expect(await redirectTarget()).toBe("/admin");
   });
 });

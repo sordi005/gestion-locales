@@ -29,11 +29,18 @@ beforeEach(() => {
 });
 
 describe("página /admin/base-de-productos", () => {
-  it("llama a requirePlatformAdmin y dibuja la pantalla dentro del main", async () => {
+  it("llama a requirePlatformAdmin y dibuja la pantalla", async () => {
     render(await renderPage());
 
     expect(requirePlatformAdmin).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("main")).toHaveTextContent("pantalla del admin");
+    expect(screen.getByText("pantalla del admin")).toBeVisible();
+  });
+
+  it("no dibuja su propio main: el único main de /admin es el de AdminShell (C-07)", async () => {
+    render(await renderPage());
+
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(document.getElementById("contenido")).toBeNull();
   });
 
   it("si la guarda corta (no es admin: 404), no dibuja ni lee nada", async () => {

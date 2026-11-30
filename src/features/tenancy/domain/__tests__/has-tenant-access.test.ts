@@ -46,7 +46,7 @@ describe("hasTenantAccess", () => {
     expect(hasTenantAccess(makeContext([]))).toBe(false);
   });
 
-  it("super-admin sin locales: sí (es la pantalla provisoria, no la salida)", () => {
+  it("super-admin sin locales: sí (va a /admin, no a la salida)", () => {
     expect(hasTenantAccess(makeContext([], { isPlatformAdmin: true }))).toBe(
       true,
     );
