@@ -295,18 +295,47 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_approve_shared_product":
+            "admin_add_membership":
+{ Args: { "p_location_ids"?: (string)[],"p_organization_id": string,"p_role": string,"p_user_id": string }; Returns: {
+              "created_at": string,
+"created_by": string | null,
+"id": string,
+"organization_id": string,
+"role": string,
+"status": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "memberships"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"admin_approve_shared_product":
 { Args: { "p_barcode": string,"p_brand"?: string,"p_name": string,"p_presentation"?: string }; Returns: undefined
+                           },
+"admin_find_user_by_email":
+{ Args: { "p_email": string }; Returns: {
+              "email_confirmed": boolean,"user_id": string
+            }[]
                            },
 "admin_get_shared_product":
 { Args: { "p_barcode": string }; Returns: {
               "barcode_norm": string,"brand": string,"name": string,"presentation": string,"status": string
             }[]
                            },
+"admin_list_members":
+{ Args: { "p_organization_id": string }; Returns: {
+              "created_at": string,"email": string,"full_name": string,"invitation_pending": boolean,"location_ids": (string)[],"membership_id": string,"role": string,"status": string,"user_id": string
+            }[]
+                           },
 "admin_list_shared_product_queue":
 { Args: { "p_cursor"?: string,"p_limit"?: number }; Returns: {
               "barcode_key": string,"barcode_norm": string,"eligibility": string,"first_vote_at": string,"has_similar_names": boolean,"organization_count": number,"proposed_brands": (string)[],"proposed_names": (string)[]
             }[]
+                           },
+"admin_record_invitation":
+{ Args: { "p_account": string,"p_delivery": string,"p_membership_id": string,"p_resend"?: boolean }; Returns: undefined
                            },
 "admin_reject_shared_product_submission":
 { Args: { "p_barcode": string,"p_reason": string }; Returns: undefined
