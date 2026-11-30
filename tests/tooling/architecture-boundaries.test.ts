@@ -848,3 +848,90 @@ describe("cliente de Supabase del navegador prohibido en src/", () => {
     LINT_TIMEOUT_MS,
   );
 });
+
+// La secret key se saltea RLS: el cliente con esa clave (`@/shared/db/admin`) lo
+// importa solo el adaptador de Auth del super-admin (C-07, D7).
+describe("cliente con la secret key (@/shared/db/admin) acotado a un importador", () => {
+  const ADAPTER = "src/features/platform-admin/invitations/auth-admin.ts";
+
+  it.each([
+    "src/features/catalog/__virtual__.ts",
+    "src/features/catalog/components/__virtual__.tsx",
+    "src/features/catalog/__tests__/__virtual__.test.ts",
+    "src/features/platform-admin/__virtual__.ts",
+    "src/features/platform-admin/domain/__virtual__.ts",
+    "src/app/__virtual__.tsx",
+    "src/app/(app)/admin/__tests__/__virtual__.test.tsx",
+    "src/shared/lib/__virtual__.ts",
+    "src/shared/db/__virtual__.ts",
+    "src/proxy.ts",
+  ])(
+    "reporta @/shared/db/admin en %s",
+    async (filePath) => {
+      const messages = await lintImport(filePath, "@/shared/db/admin");
+
+      expect(messages.some((m) => m.message.includes("secret key"))).toBe(true);
+    },
+    LINT_TIMEOUT_MS,
+  );
+
+  it.each([
+    ["src/features/catalog/__virtual__.ts", "../../shared/db/admin"],
+    ["src/app/__virtual__.tsx", "../shared/db/admin"],
+    ["src/shared/lib/__virtual__.ts", "../db/admin"],
+    ["src/shared/db/__virtual__.ts", "./admin"],
+  ])(
+    "también por ruta relativa: %s importa %s",
+    async (filePath, specifier) => {
+      const messages = await lintImport(filePath, specifier);
+
+      expect(messages.some((m) => m.message.includes("secret key"))).toBe(true);
+    },
+    LINT_TIMEOUT_MS,
+  );
+
+  it(
+    "el adaptador de Auth del super-admin puede importarlo",
+    async () => {
+      expect(await lintImport(ADAPTER, "@/shared/db/admin")).toEqual([]);
+    },
+    LINT_TIMEOUT_MS,
+  );
+
+  it(
+    "el test propio de admin.ts puede importarlo",
+    async () => {
+      expect(
+        await lintImport(
+          "src/shared/db/__tests__/admin.test.ts",
+          "@/shared/db/admin",
+        ),
+      ).toEqual([]);
+    },
+    LINT_TIMEOUT_MS,
+  );
+
+  it(
+    "el adaptador sigue sujeto a las demás reglas (no importa de app ni del interior de otra feature)",
+    async () => {
+      expect(await lintImport(ADAPTER, "@/app/page")).toHaveLength(1);
+      expect(
+        await lintImport(ADAPTER, "@/features/payments/domain/change"),
+      ).toHaveLength(1);
+    },
+    LINT_TIMEOUT_MS,
+  );
+
+  it(
+    "el resto de shared/db sigue permitido donde corresponde",
+    async () => {
+      expect(
+        await lintImport(
+          "src/features/catalog/__virtual__.ts",
+          "@/shared/db/server",
+        ),
+      ).toEqual([]);
+    },
+    LINT_TIMEOUT_MS,
+  );
+});

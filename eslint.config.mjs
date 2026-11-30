@@ -17,8 +17,23 @@ const browserClientPattern = {
   message: `Prohibido en src/: las cookies de sesión son httpOnly y el cliente de navegador (@/shared/db/browser) no ve la sesión. Leé los datos desde el servidor (@/shared/db/server) (${KB}).`,
 };
 
+// El cliente con la secret key se saltea RLS: lo importa SOLO el adaptador de Auth
+// del super-admin (`src/features/platform-admin/invitations/auth-admin.ts`) y el
+// test propio de `admin.ts`; ambos tienen su excepción al final de la config.
+// `./admin` (hermano dentro de `shared/db`) va aparte, solo en el bloque de `shared`.
+const adminClientPattern = {
+  group: ["@/shared/db/admin", "**/shared/db/admin", "**/db/admin"],
+  message: `Prohibido: @/shared/db/admin crea el cliente con la secret key de Supabase, que se saltea RLS. Solo lo importa el adaptador src/features/platform-admin/invitations/auth-admin.ts (server-only); las escrituras de tenancy van con la sesión del super-admin (@/shared/db/server) (${KB}).`,
+};
+const adminSiblingPattern = {
+  group: ["./admin"],
+  message: adminClientPattern.message,
+};
+
 const sharedPatterns = [
   browserClientPattern,
+  adminClientPattern,
+  adminSiblingPattern,
   {
     group: ["@/features", "@/features/**", "**/features/**"],
     message: `Capa prohibida: "shared/" no puede importar de "features/". La dirección es app → features → shared (${KB}).`,
@@ -66,6 +81,7 @@ const relativeIntoFeaturesPattern = {
 
 const featuresPatterns = [
   browserClientPattern,
+  adminClientPattern,
   {
     group: ["@/app", "@/app/**", "**/app/**"],
     message: `Capa prohibida: "features/" no puede importar de "app/". La dirección es app → features → shared (${KB}).`,
@@ -90,6 +106,7 @@ const featuresTestPatterns = featuresPatterns.map((pattern) =>
 
 const appPatterns = [
   browserClientPattern,
+  adminClientPattern,
   {
     group: appFeatureInteriorGroup,
     message: `La capa "app/" usa cada feature por su API pública (index.ts, o las entradas server, components y routing), no por su interior: por ejemplo "@/features/auth/server" y no "@/features/auth/session". Si falta un símbolo, exportalo desde la entrada pública que corresponda (${KB}).`,
@@ -126,7 +143,10 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "error",
       // Los bloques de abajo (shared, features, domain) reemplazan esta regla
       // con sus propias listas, que ya incluyen el cliente de navegador.
-      "no-restricted-imports": ["error", { patterns: [browserClientPattern] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [browserClientPattern, adminClientPattern] },
+      ],
     },
   },
   {
@@ -177,7 +197,10 @@ const eslintConfig = defineConfig([
     // cliente de navegador sigue prohibido.
     files: ["src/app/**/__tests__/**", "src/app/**/*.test.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [browserClientPattern] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [browserClientPattern, adminClientPattern] },
+      ],
     },
   },
   {
@@ -210,12 +233,38 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // El test del propio cliente con la secret key lo importa a propósito.
+    files: ["src/shared/db/__tests__/admin.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: sharedPatterns.filter(
+            (p) => p !== adminClientPattern && p !== adminSiblingPattern,
+          ),
+        },
+      ],
+    },
+  },
+  {
+    // Único importador de `@/shared/db/admin`: el adaptador de Auth del
+    // super-admin (puerto angosto, `server-only`). Sigue sujeto a las demás reglas.
+    files: ["src/features/platform-admin/invitations/auth-admin.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: featuresPatterns.filter((p) => p !== adminClientPattern) },
+      ],
+    },
+  },
   // Prettier va al final: apaga las reglas de estilo que chocarían con el formateo.
   prettier,
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-link/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
