@@ -26,14 +26,22 @@ Flujos de punta a punta. Notación: **UI** = PWA (Client Component) · **LC** = 
 ## F-01 — Alta de un cliente (visita de configuración)
 **Disparador:** el comercio acepta el piloto. **Actor:** super-admin, en persona.
 
-1. En `/admin`, crea la organización y sus locales → RPC `create_organization` genera los medios de pago por defecto y la "Caja 1" de cada local.
-2. Invita a los usuarios (SA server-only con la secret key → `AUTH.admin.inviteUserByEmail` → `profiles`, `memberships`, `membership_locations`).
-3. Importa el catálogo del comercio (F-13) o, si no hay lista, lo arma escaneando con el equipo.
-4. Configura con el dueño: medios de pago que usa (por ejemplo, alias), botones de venta rápida, categorías sin vencimiento (`tracks_expiry = false`) y servicios sin stock.
-5. Instala la PWA en el celular (y en la PC si hay); prueba la cámara (y el lector USB si hay).
-6. Registra cada paso en `audit_events`.
+1. En `/admin/organizaciones/nueva` crea la organización (nombre, slug, zona horaria) → RPC `create_organization` genera los medios de pago por defecto. Desde el detalle de la organización agrega sus locales → RPC `create_location` crea la "Caja 1" de cada uno. Las escrituras de tenancy van con la sesión del super-admin (RLS y `audit_events` con su `actor_id`).
+2. Invita a cada persona: email, nombre, rol y locales (hace falta al menos un local activo). El servidor decide según el estado de la cuenta:
+   - **Cuenta nueva:** se crea la cuenta y se envía la invitación; la persona aparece como "Invitación pendiente".
+   - **Cuenta pendiente** (invitada y sin aceptar): se reusa, sin duplicar nada; se entrega una invitación nueva.
+   - **Cuenta existente** (ya tiene contraseña, por ejemplo trabaja en otro comercio): no se reinvita; se le suma la membresía y entra con su contraseña de siempre.
+   La entrega depende del entorno (`INVITE_DELIVERY`, 08): **email** en local y en CI (y en producción cuando C-36 sume el SMTP propio); **link** en staging (`INVITE_DELIVERY=link`): la pantalla muestra el link a `/auth/confirm` con un botón "Copiar", una sola vez, y el super-admin se lo manda por WhatsApp. Ese link es una llave (quien lo abre primero define la contraseña): no se guarda, no se loguea y no va a la auditoría.
+3. **Reenviar invitación** (junto a "Invitación pendiente"): reusa el camino de cuenta pendiente sin crear membresía; manda otro email o muestra un link nuevo. El link nuevo **anula el anterior**. Si la persona ya aceptó, avisa que entra con su contraseña. Queda auditado como `invitations.resent`.
+4. **Deshabilitar** / **Reactivar** una persona (con confirmación): cambia `memberships.status`; la persona pierde (o recupera, con el mismo rol y locales) el acceso en su próxima consulta. Auditado por el trigger de tenancy. No hay baja de un solo local ni cambio de rol o locales de una membresía existente (change posterior).
+5. Importa el catálogo del comercio (F-13) o, si no hay lista, lo arma escaneando con el equipo.
+6. Configura con el dueño: medios de pago que usa (por ejemplo, alias), botones de venta rápida, categorías sin vencimiento (`tracks_expiry = false`) y servicios sin stock.
+7. Instala la PWA en el celular (y en la PC si hay); prueba la cámara (y el lector USB si hay).
+8. Cada paso queda en `audit_events`.
 
-**Errores:** email ya registrado en otra organización → se agrega la membresía sin crear usuario. Límite de envío del SMTP → configurar un SMTP propio antes de la visita (08, gotchas).
+**Bootstrap del primer super-admin** (una sola vez por proyecto de Supabase, fuera de las migraciones): `scripts/bootstrap-platform-admin.ts --email … --confirm-host <host de NEXT_PUBLIC_SUPABASE_URL>`. `--confirm-host` es la guardia contra correrlo en el proyecto equivocado (sin coincidencia exacta no toca nada). Crea la cuenta (si no existe) con un link de invitación impreso una sola vez e inserta en `platform_admins` de forma idempotente. Lo corre solo el fundador, desde su máquina; nunca en Vercel ni en el CI.
+
+**Errores:** email ya registrado en otra organización → se agrega la membresía sin crear usuario (cuenta existente). Límite de envío del SMTP → configurar un SMTP propio antes de la visita (08, gotchas); en staging se evita con la entrega por link. Link vencido (1 hora en local) → la persona usa "¿Olvidaste tu contraseña?" o el super-admin usa "Reenviar invitación".
 
 ## F-02 — Sesión y contexto de tenant
 **Disparador:** cualquier request a una ruta protegida.

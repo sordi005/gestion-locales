@@ -94,6 +94,13 @@ No hay landing, registro público ni páginas legales en la Etapa 0. Los términ
 | `/l/[locationId]/{vencimientos,compras,mermas,conteos,stock}` | Miembros del local | Operación de stock y vencimientos |
 | `/org/[orgId]/{catalogo,precios,proveedores,medios-de-pago,importaciones,configuracion}` | `owner` (y `manager` según la matriz) | Catálogo, precios, configuración |
 | `/org/[orgId]/estadisticas` | `owner` (y `manager` en sus locales) | Estadísticas y control. Inicio sugerido para `owner` en el celular |
-| `/admin/…` | `platform_admin` | Organizaciones, locales, usuarios, presets de importación, uso de los pilotos, auditoría |
+| `/admin` | `platform_admin` | Inicio del super-admin (C-07): accesos a "Organizaciones" y "Base de productos". Es el destino del super-admin al entrar a la app |
+| `/admin/organizaciones` | `platform_admin` | Listado de organizaciones (C-07) |
+| `/admin/organizaciones/nueva` | `platform_admin` | Alta de una organización: nombre, slug y zona horaria (C-07) |
+| `/admin/organizaciones/[orgId]` | `platform_admin` | Detalle de la organización: locales, personas, invitar, reenviar invitación, deshabilitar y reactivar (C-07) |
+| `/admin/base-de-productos` | `platform_admin` | Base de productos compartida (C-64) |
+| `/admin/…` (más adelante) | `platform_admin` | Presets de importación, uso de los pilotos, auditoría |
+
+Todo `/admin/*` es solo para `platform_admin`: cualquier otra persona (con o sin sesión, miembro de un comercio) recibe el mismo 404 uniforme, sin pista de que la ruta existe (`requirePlatformAdmin()`, C-06).
 
 **Suposición:** el local activo va en la URL (no en una cookie) para que los links sean compartibles y funcionen varias pestañas a la vez (DD-24). Lo mismo vale para la organización (`/org/[orgId]/…`): una persona puede estar en varias organizaciones con roles distintos (C-06, T1).

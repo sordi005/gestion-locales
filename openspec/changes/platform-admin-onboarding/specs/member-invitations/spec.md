@@ -89,8 +89,76 @@ La Server Action `disableMembership({ membershipId })` SHALL llamar a `requirePl
 - **WHEN** se deshabilita una membresía que ya está `disabled`
 - **THEN** la acción devuelve "La membresía no existe o ya estaba deshabilitada" y no se registra ningún evento nuevo
 
+### Requirement: Reactivar una membresía
+La Server Action `reactivateMembership({ membershipId })` SHALL ser simétrica a `disableMembership`: MUST llamar a `requirePlatformAdmin()` en su propio cuerpo y primero, validar el id con Zod (uuid) sin tocar Supabase si es inválido y actualizar `memberships.status` de `disabled` a `active` con la sesión del super-admin (nunca con la secret key), pidiendo la fila de vuelta. Sin fila (inexistente o ya activa) MUST devolver "La membresía no existe o ya estaba activa". MUST NOT tocar `membership_locations`: la persona vuelve con el mismo rol y los mismos locales que tenía. La UI MUST pedir confirmación con un `AlertDialog` ("¿Reactivar a {nombre}? Vuelve a poder entrar a {comercio} con su rol y sus locales de antes."). La persona MUST recuperar el acceso a esa organización en su siguiente consulta, sin volver a invitarla, y el trigger de C-04 MUST registrar `memberships.update` con `{"status": {"old": "disabled", "new": "active"}}` y el super-admin como actor.
+
+#### Scenario: Reactivar a una persona deshabilitada
+- **WHEN** el super-admin reactiva la membresía deshabilitada de un `employee` de L1 y confirma el diálogo
+- **THEN** la fila del equipo pasa a "Activa", en su próxima navegación la persona entra a L1 con su contraseña de siempre y existe un evento `memberships.update` con `{"status": {"old": "disabled", "new": "active"}}` y el `actor_id` del super-admin
+
+#### Scenario: Ya activa
+- **WHEN** se reactiva una membresía que ya está `active`
+- **THEN** la acción devuelve "La membresía no existe o ya estaba activa" y no se registra ningún evento nuevo
+
+#### Scenario: Cancelar la confirmación
+- **WHEN** el super-admin toca "Reactivar" y después "Cancelar" en el `AlertDialog`
+- **THEN** no se llama a la acción y la fila sigue "Deshabilitada"
+
+#### Scenario: Id inválido
+- **WHEN** `reactivateMembership` recibe `membershipId = "no-es-uuid"`
+- **THEN** devuelve un error de validación y no llama a Supabase
+
+#### Scenario: Llamada por otro rol
+- **WHEN** `reactivateMembership` se invoca con la sesión de un `owner`
+- **THEN** la guarda corta antes de llamar a Supabase y la membresía sigue `disabled`
+
+### Requirement: Reenviar una invitación pendiente
+La Server Action `resendInvitation({ organizationId, membershipId })` SHALL llamar a `requirePlatformAdmin()` en su propio cuerpo y primero, validar los dos ids con Zod (uuid) sin tocar Supabase si son inválidos y leer la membresía con `admin_list_members(organizationId)` con la sesión del super-admin. El email y el nombre MUST salir de esa lectura, nunca de la entrada del cliente. Una función pura (`decideResend`) MUST decidir:
+- membresía que no está en esa organización → "La membresía no existe", sin entrega;
+- membresía `disabled` → "Esta membresía está deshabilitada: reactivala antes de reenviar la invitación", sin entrega;
+- cuenta con email confirmado (`invitation_pending = false`) → "Esa persona ya aceptó la invitación y entra con su contraseña. Si se la olvidó, que use “¿Olvidaste tu contraseña?”", sin entrega;
+- membresía activa con invitación pendiente → reenvío.
+
+El reenvío MUST usar la misma entrega que el camino de cuenta pendiente del flujo de invitación y el modo de `INVITE_DELIVERY` (`inviteUserByEmail` en `email`; `generateLink` y link armado en `link`, mostrado en `InviteLinkDialog` con las reglas de "Link copiable que no se guarda"). MUST NOT llamar a `admin_add_membership` ni borrar cuentas: no crea ni elimina nada. Si entre la lectura y la entrega Auth responde `email_exists` (la cuenta ya está confirmada), MUST devolver el mensaje de "ya aceptó" sin entregar. Como verificó la tarea 0.3 con GoTrue local, cada entrega a una cuenta pendiente (email o link) anula el link anterior: el mensaje de éxito y `InviteLinkDialog` MUST avisar "El link anterior ya no sirve.".
+
+#### Scenario: Reenviar por email
+- **WHEN** con `INVITE_DELIVERY` sin definir el super-admin toca "Reenviar invitación" en una persona con "Invitación pendiente"
+- **THEN** llega a Mailpit un email nuevo para esa dirección, la pantalla dice "Le reenviamos la invitación a {email}. El link anterior ya no sirve.", no se crea ninguna membresía ni cuenta, y con el link del email nuevo la persona define su contraseña e ingresa
+
+#### Scenario: Reenviar por link
+- **WHEN** con `INVITE_DELIVERY=link` el super-admin reenvía la invitación de una persona pendiente
+- **THEN** no se manda ningún email, `InviteLinkDialog` muestra un link `<origen>/auth/confirm?token_hash=…&type=invite` con el aviso "El link anterior ya no sirve." y el link no queda en la base, en `audit_events`, en `console` ni en `localStorage`
+
+#### Scenario: El link anterior deja de servir
+- **WHEN** la persona pendiente abre el link de la invitación anterior a un reenvío y toca "Continuar"
+- **THEN** termina en el aviso "El link venció o ya se usó." de C-05 y no abre sesión; con el link del reenvío define su contraseña e ingresa
+
+#### Scenario: La persona ya aceptó
+- **WHEN** se reenvía la invitación de una membresía cuya cuenta ya confirmó su email
+- **THEN** la acción devuelve "Esa persona ya aceptó la invitación y entra con su contraseña. Si se la olvidó, que use “¿Olvidaste tu contraseña?”", no se llama a Auth y no se registra ningún evento
+
+#### Scenario: Aceptó mientras se reenviaba
+- **WHEN** la lectura dijo "pendiente" pero Auth responde que la cuenta ya está confirmada
+- **THEN** la acción devuelve el mismo mensaje de "ya aceptó", no muestra ningún link y no registra `invitations.resent`
+
+#### Scenario: Membresía deshabilitada
+- **WHEN** se reenvía la invitación de una membresía `disabled` cuya cuenta sigue pendiente
+- **THEN** la acción devuelve "Esta membresía está deshabilitada: reactivala antes de reenviar la invitación" y no se llama a Auth
+
+#### Scenario: Membresía de otra organización
+- **WHEN** `resendInvitation` recibe un `membershipId` que no pertenece a `organizationId`
+- **THEN** devuelve "La membresía no existe" y no se llama a Auth
+
+#### Scenario: Llamada por otro rol
+- **WHEN** `resendInvitation` se invoca con la sesión de un `owner`
+- **THEN** la guarda corta antes de llamar a Supabase o a Auth y no se entrega nada
+
+#### Scenario: Demasiados envíos
+- **WHEN** Auth rechaza el reenvío por límite de envíos
+- **THEN** la pantalla muestra "Se mandaron demasiados emails: probá de nuevo en un rato" y no se registra ningún evento
+
 ### Requirement: Auditoría de cada invitación entregada
-Después de entregar una invitación (cuenta nueva o pendiente), el flujo SHALL llamar `admin_record_invitation(membership_id, delivery, account)`, que registra `invitations.sent` con `payload` `{"delivery": "email"|"link", "account": "new"|"pending"}`. Una cuenta existente (sin invitación) MUST NOT registrar `invitations.sent` (su alta queda en `memberships.insert`). Si el registro falla después de entregar, MUST loguear código y estado y avisar "La invitación salió pero no quedó registrada en la auditoría", sin deshacer la invitación.
+Después de entregar una invitación (cuenta nueva o pendiente), el flujo SHALL llamar `admin_record_invitation(membership_id, delivery, account)`, que registra `invitations.sent` con `payload` `{"delivery": "email"|"link", "account": "new"|"pending"}`. Después de un reenvío, MUST llamar `admin_record_invitation(membership_id, delivery, 'pending', p_resend => true)`, que registra `invitations.resent` con el mismo `payload` de dos claves. Una cuenta existente (sin invitación) MUST NOT registrar `invitations.sent` (su alta queda en `memberships.insert`). Un reenvío que no entregó nada (ya aceptada, deshabilitada, inexistente, error de Auth) MUST NOT registrar ningún evento. Ningún evento MUST contener el link, el token ni el email. Si el registro falla después de entregar, MUST loguear código y estado y avisar "La invitación salió pero no quedó registrada en la auditoría", sin deshacer la invitación.
 
 #### Scenario: Invitación nueva auditada
 - **WHEN** el super-admin invita a una persona nueva por link
@@ -99,3 +167,7 @@ Después de entregar una invitación (cuenta nueva o pendiente), el flujo SHALL 
 #### Scenario: Cuenta existente sin evento de invitación
 - **WHEN** el super-admin suma a una organización a una persona con cuenta confirmada
 - **THEN** existe `memberships.insert` y no existe `invitations.sent` para esa membresía
+
+#### Scenario: Reenvío auditado
+- **WHEN** el super-admin reenvía por email la invitación de una persona pendiente
+- **THEN** existe un evento `invitations.resent` de esa membresía con `{"delivery": "email", "account": "pending"}` y su `actor_id`, y no aparece ningún `memberships.insert` nuevo

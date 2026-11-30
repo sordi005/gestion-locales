@@ -118,7 +118,8 @@ El celular es la entrada principal; la PC es opcional y el lector USB se usa sol
 | Integridad del dinero | CHECK por fila (montos > 0, vuelto coherente) + **constraint triggers diferidos** (Σ pagos = total, ≥ 1 línea, ≤ 1 efectivo) + `UPDATE` restringido a columnas de anulación. Idempotencia por `sales.id`. |
 | Integridad multi-tenant | FKs compuestas con `organization_id` (RN-TE-08). Tests pgTAP de cruce A↔B por tabla. En CI, chequeo de RLS habilitado en toda tabla de `public`. |
 | Validación de entrada | Esquemas Zod compartidos UI/SA; `CHECK` en la DB como última línea. |
-| Secretos | Variables de entorno de Vercel. La secret key solo en `shared/db/admin.ts` con `import 'server-only'`. Nada sensible en `NEXT_PUBLIC_*`. |
+| Secretos | Variables de entorno de Vercel. La secret key solo en `shared/db/admin.ts` con `import 'server-only'`, y ese módulo lo importa **un único archivo**: `src/features/platform-admin/invitations/auth-admin.ts` (solo Auth admin). Lo hace cumplir una regla de ESLint (`no-restricted-imports`) y, en CI, `pnpm check:client-bundle` corre después del build y falla si `.next/static` trae el valor, el prefijo `sb_secret_` o el nombre de la variable. Las escrituras de tenancy van con la sesión del super-admin, no con la secret key. Nada sensible en `NEXT_PUBLIC_*`. |
+| Links de invitación | El link a `/auth/confirm` es una llave (quien lo abre primero define la contraseña): se muestra una sola vez, y **nunca** se guarda, se loguea ni va a `audit_events`. |
 | Datos locales | La caché del catálogo y el carrito viven en IndexedDB del dispositivo; se borran al cerrar sesión. **Sin** costos ni datos de otros locales en la caché del `employee`. |
 | Storage | Bucket `imports` privado; subida por URL firmada; políticas por prefijo `{organization_id}/`. |
 | Super-admin | Acciones auditadas en `audit_events`. Lectura de datos de clientes solo para soporte (DD-22). |
@@ -154,6 +155,7 @@ El celular es la entrada principal; la PC es opcional y el lector USB se usa sol
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave pública (la "anon key" en proyectos con claves legacy) | `sb_publishable_…` | N (pública, con RLS) |
 | `SUPABASE_SECRET_KEY` | Clave secreta (la "service_role" en las legacy). **Solo server-only** | `sb_secret_…` | **Y** |
 | `NEXT_PUBLIC_SITE_URL` | URL base para los redirects de Auth | `https://app.ejemplo.com` | N |
+| `INVITE_DELIVERY` | Cómo se entrega la invitación (C-07). **Solo server** (nunca `NEXT_PUBLIC_`). `email` (por defecto, también si está vacía o ausente): la manda Supabase Auth. `link`: la app no manda email y muestra el link para copiar (staging, Vercel Preview). En producción, `email` hasta que C-36 deje el SMTP propio | `email` \| `link` | N |
 | `SUPABASE_PROJECT_ID` | Solo para desarrollo y CI (`gen types`) | `xyz` | N |
 | `SENTRY_DSN` | **Suposición:** observabilidad de errores (muy recomendable: somos la caja) | `https://…` | Y |
 
