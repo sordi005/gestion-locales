@@ -15,11 +15,14 @@ async function loadConfig(env: Record<string, string | undefined>) {
     vi.stubEnv(name, value);
   }
   const { default: config } = await import("../../playwright.config");
-  const webServer = config.webServer;
-  if (webServer === undefined || Array.isArray(webServer)) {
-    throw new Error("Se esperaba un único webServer en playwright.config.ts");
+  const servers = config.webServer;
+  if (!Array.isArray(servers) || servers.length !== 2) {
+    throw new Error(
+      "Se esperaban dos webServer en playwright.config.ts (la app y la app en modo link)",
+    );
   }
-  return { config, webServer: webServer as WebServer };
+  const [webServer, linkServer] = servers as [WebServer, WebServer];
+  return { config, webServer, linkServer };
 }
 
 afterEach(() => {
@@ -45,6 +48,67 @@ describe("playwright.config.ts en CI", () => {
 
     expect(config.forbidOnly).toBe(true);
     expect(config.retries).toBe(2);
+  });
+});
+
+describe("playwright.config.ts: segundo servidor (modo link)", () => {
+  it("fuera de CI: un `pnpm dev` aparte, con la entrega por link y su propio distDir", async () => {
+    const { linkServer } = await loadConfig({
+      CI: undefined,
+      PORT: undefined,
+      LINK_PORT: undefined,
+    });
+
+    expect(linkServer.command).toBe("pnpm dev -p 3001");
+    expect(linkServer.url).toBe("http://localhost:3001");
+    // Nunca reutiliza un servidor viejo: si no tuviera `INVITE_DELIVERY=link`, el
+    // proyecto `link-mode` probaría otra cosa sin avisar.
+    expect(linkServer.reuseExistingServer).toBe(false);
+    expect(linkServer.env).toEqual({
+      E2E_HARNESS: "1",
+      INVITE_DELIVERY: "link",
+      NEXT_DIST_DIR: ".next-link",
+    });
+  });
+
+  it("en CI: el mismo build de producción en otro puerto, sin distDir propio", async () => {
+    const { linkServer } = await loadConfig({
+      CI: "true",
+      PORT: undefined,
+      LINK_PORT: undefined,
+    });
+
+    expect(linkServer.command).toBe("pnpm start -p 3001");
+    expect(linkServer.reuseExistingServer).toBe(false);
+    expect(linkServer.env).toEqual({
+      E2E_HARNESS: "1",
+      INVITE_DELIVERY: "link",
+    });
+  });
+
+  it("el puerto sigue a PORT y LINK_PORT lo pisa", async () => {
+    const byPort = await loadConfig({
+      CI: undefined,
+      PORT: "4317",
+      LINK_PORT: undefined,
+    });
+    expect(byPort.linkServer.url).toBe("http://localhost:4318");
+
+    const explicit = await loadConfig({
+      CI: undefined,
+      PORT: "4317",
+      LINK_PORT: "4400",
+    });
+    expect(explicit.linkServer.url).toBe("http://localhost:4400");
+  });
+
+  it("la app principal entrega por email aunque el entorno diga otra cosa", async () => {
+    const { webServer } = await loadConfig({
+      CI: undefined,
+      PORT: undefined,
+    });
+
+    expect(webServer.env?.INVITE_DELIVERY).toBe("email");
   });
 });
 
@@ -124,15 +188,37 @@ describe("playwright.config.ts: proyectos", () => {
     return { projects, byName };
   }
 
-  it("tiene exactamente los proyectos setup, desktop-keyboard, mobile y api", async () => {
+  it("tiene exactamente los proyectos setup, desktop-keyboard, mobile, link-mode y api", async () => {
     const { projects } = await loadProjects();
 
     expect(projects.map((project) => project.name)).toEqual([
       "setup",
       "desktop-keyboard",
       "mobile",
+      "link-mode",
       "api",
     ]);
+  });
+
+  it("link-mode toma solo los *.link.spec.ts, apunta al segundo servidor y depende de setup", async () => {
+    const { byName } = await loadProjects();
+    const link = byName("link-mode");
+
+    expect(matchesFile(link.testMatch, "invite-link-mode.link.spec.ts")).toBe(
+      true,
+    );
+    expect(matchesFile(link.testMatch, "smoke.spec.ts")).toBe(false);
+    expect(matchesFile(link.testMatch, "auth.api.spec.ts")).toBe(false);
+    expect(link.use?.baseURL).toBe("http://localhost:3001");
+    expect(link.dependencies).toEqual(["setup"]);
+  });
+
+  it("api no toma los *.link.spec.ts", async () => {
+    const { byName } = await loadProjects();
+
+    expect(
+      matchesFile(byName("api").testMatch, "invite-link-mode.link.spec.ts"),
+    ).toBe(false);
   });
 
   it("api toma solo los *.api.spec.ts", async () => {
@@ -166,6 +252,9 @@ describe("playwright.config.ts: proyectos", () => {
 
       expect(matchesFile(project.testIgnore, "auth.api.spec.ts")).toBe(true);
       expect(matchesFile(project.testIgnore, "auth.setup.ts")).toBe(true);
+      expect(
+        matchesFile(project.testIgnore, "invite-link-mode.link.spec.ts"),
+      ).toBe(true);
       expect(matchesFile(project.testIgnore, "smoke.spec.ts")).toBe(false);
       expect(matchesFile(project.testIgnore, "auth-login.spec.ts")).toBe(false);
       expect(project.dependencies).toEqual(["setup"]);

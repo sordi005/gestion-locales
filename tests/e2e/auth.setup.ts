@@ -21,7 +21,7 @@ for (const user of STORAGE_STATE_USERS) {
       password: readSeedPassword(),
     });
 
-    // Cada persona termina en su inicio (local, selector o pantalla del super-admin):
+    // Cada persona termina en su inicio (local, selector o, para el super-admin, `/admin/organizaciones`):
     // lo único que importa acá es que dejó de estar en `/login` con la sesión puesta.
     await expect(page).not.toHaveURL(/\/login/);
 
