@@ -16,6 +16,7 @@ export {
 } from "./domain/auth-paths";
 export { firstParam } from "./domain/first-param";
 export { loginNoticeFromAviso } from "./domain/login-notice";
+export { resolveRedirectOrigin } from "./domain/redirect-origin";
 export type { LoginNotice } from "./domain/login-notice";
 export { decideAccess, routeKindOf } from "./domain/route-access";
 export type {
