@@ -11,6 +11,10 @@ loadLocalEnv(".env.local");
 // solo los corre el proyecto `api`.
 const API_SPECS = /.*\.api\.spec\.ts$/;
 
+// Los `*.link.spec.ts` prueban la app con `INVITE_DELIVERY=link` (el modo de staging):
+// solo los corre el proyecto `link-mode`, contra un segundo servidor (ver `webServer`).
+const LINK_SPECS = /.*\.link\.spec\.ts$/;
+
 // Los `*.setup.ts` ingresan por la UI con cada usuario del seed y guardan su
 // `storageState` en `playwright/.auth/`: solo los corre el proyecto `setup`, y
 // los proyectos de navegador dependen de él (no se usa `globalSetup` para esto).
@@ -20,6 +24,11 @@ const SETUP_FILES = /.*\.setup\.ts$/;
 // (`next dev` y `next start` también lo leen del entorno).
 const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${PORT}`;
+
+// Segundo servidor, con `INVITE_DELIVERY=link`, para el proyecto `link-mode`. `LINK_PORT`
+// permite cambiarlo si el puerto de al lado está ocupado.
+const LINK_PORT = Number(process.env.LINK_PORT ?? PORT + 1);
+const linkBaseURL = `http://localhost:${LINK_PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -47,18 +56,43 @@ export default defineConfig({
     trace: "on-first-retry",
     video: "retain-on-failure",
   },
-  webServer: {
-    // En CI se sirve el build de producción (el job corre `pnpm build` antes).
-    command: process.env.CI ? "pnpm start" : "pnpm dev",
-    url: baseURL,
-    // OJO con `reuseExistingServer` en local: un `pnpm dev` que ya estaba levantado
-    // se reutiliza tal cual y NO recibe `E2E_HARNESS`, así que la página de prueba
-    // del escáner (`/e2e/escaner`) da 404. Para esos specs, parar el servidor o
-    // levantarlo con `E2E_HARNESS=1`.
-    reuseExistingServer: !process.env.CI,
-    env: { E2E_HARNESS: "1" },
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // En CI se sirve el build de producción (el job corre `pnpm build` antes).
+      command: process.env.CI ? "pnpm start" : "pnpm dev",
+      url: baseURL,
+      // OJO con `reuseExistingServer` en local: un `pnpm dev` que ya estaba levantado
+      // se reutiliza tal cual y NO recibe `E2E_HARNESS`, así que la página de prueba
+      // del escáner (`/e2e/escaner`) da 404. Para esos specs, parar el servidor o
+      // levantarlo con `E2E_HARNESS=1`.
+      reuseExistingServer: !process.env.CI,
+      // La entrega de invitaciones de este servidor es por email, como en local.
+      env: { E2E_HARNESS: "1", INVITE_DELIVERY: "email" },
+      timeout: 120_000,
+    },
+    {
+      // Para el proyecto `link-mode`: la misma app, con la entrega de invitaciones por
+      // link. En CI es el mismo build (`INVITE_DELIVERY` se lee al responder); en local
+      // `next dev` necesita su propio `distDir`, porque no deja correr dos servidores
+      // sobre el mismo `.next`. Los dos servidores arrancan siempre (aunque se corra otro
+      // proyecto); un servidor principal reutilizado conserva su propio entorno, así que
+      // ahí `INVITE_DELIVERY` NO puede ser `link`. Comparte la base y las cookies de sesión (las cookies no
+      // distinguen puertos), así que las sesiones guardadas del `setup` también sirven.
+      command: process.env.CI
+        ? `pnpm start -p ${LINK_PORT}`
+        : `pnpm dev -p ${LINK_PORT}`,
+      url: linkBaseURL,
+      // Nunca reutiliza un servidor que ya estuviera levantado: uno viejo podría no
+      // tener `INVITE_DELIVERY=link` y el proyecto `link-mode` probaría otra cosa.
+      reuseExistingServer: false,
+      env: {
+        E2E_HARNESS: "1",
+        INVITE_DELIVERY: "link",
+        ...(process.env.CI ? {} : { NEXT_DIST_DIR: ".next-link" }),
+      },
+      timeout: 120_000,
+    },
+  ],
   projects: [
     {
       // Ingresa una vez por usuario del seed y guarda las sesiones (solo lectura)
@@ -75,7 +109,7 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         viewport: { width: 1366, height: 768 },
       },
-      testIgnore: [API_SPECS, SETUP_FILES],
+      testIgnore: [API_SPECS, LINK_SPECS, SETUP_FILES],
       dependencies: ["setup"],
     },
     {
@@ -83,7 +117,18 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
       // Sin teclado físico: los tests de teclado corren solo en desktop-keyboard.
       grepInvert: /@keyboard/,
-      testIgnore: [API_SPECS, SETUP_FILES],
+      testIgnore: [API_SPECS, LINK_SPECS, SETUP_FILES],
+      dependencies: ["setup"],
+    },
+    {
+      // La app con `INVITE_DELIVERY=link` (segundo servidor): invitaciones por link.
+      name: "link-mode",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1366, height: 768 },
+        baseURL: linkBaseURL,
+      },
+      testMatch: LINK_SPECS,
       dependencies: ["setup"],
     },
     {

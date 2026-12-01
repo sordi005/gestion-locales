@@ -8,7 +8,7 @@ import type { Role, TenantContext } from "./tenant-context";
 //
 // | Situación                         | Destino                                    |
 // | Sin locales, no super-admin       | no-access                                  |
-// | Sin locales, super-admin          | platform-admin (pantalla provisoria, D9)   |
+// | Sin locales, super-admin          | platform-admin (`/admin`, C-07)            |
 // | Más de un local                   | pick-location (`/locales`)                 |
 // | Un local, owner, phone            | primera construida de estadísticas, caja, vender |
 // | Un local, owner, desktop          | primera construida de vender, caja         |

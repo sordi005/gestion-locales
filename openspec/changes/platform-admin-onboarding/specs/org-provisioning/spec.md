@@ -58,16 +58,35 @@ La base SHALL exponer `public.admin_list_members(p_organization_id uuid) returns
 - **THEN** recibe `42501` (el owner ve a su equipo por las políticas de `memberships`, no por esta RPC)
 
 ### Requirement: Registro de una invitación entregada
-La base SHALL exponer `public.admin_record_invitation(p_membership_id uuid, p_delivery text, p_account text) returns void`, `security definer` con `set search_path = ''`, que exige `private.is_platform_admin()` (si no, `42501`). MUST validar `p_delivery` en (`email`, `link`) y `p_account` en (`new`, `pending`) (si no, `22023`) y que la membresía exista (si no, `P0002`). MUST insertar en `audit_events` una fila con `action = 'invitations.sent'`, `entity = 'memberships'`, `entity_id = p_membership_id`, `organization_id` de la membresía, `actor_id = auth.uid()` y `payload = jsonb_build_object('delivery', p_delivery, 'account', p_account)` (exactamente esas dos claves: no recibe JSON libre). `EXECUTE` MUST revocarse de `PUBLIC`, `anon` y `service_role` y otorgarse a `authenticated`.
+La base SHALL exponer `public.admin_record_invitation(p_membership_id uuid, p_delivery text, p_account text, p_resend boolean default false) returns void`, `security definer` con `set search_path = ''`, que exige `private.is_platform_admin()` (si no, `42501`). MUST validar `p_delivery` en (`email`, `link`) y `p_account` en (`new`, `pending`) (si no, `22023`), que un reenvío (`p_resend = true`) venga con `p_account = 'pending'` (si no, `22023`) y que la membresía exista (si no, `P0002`). MUST insertar en `audit_events` una fila con `action = 'invitations.sent'` (o `'invitations.resent'` si `p_resend`), `entity = 'memberships'`, `entity_id = p_membership_id`, `organization_id` de la membresía, `actor_id = auth.uid()` y `payload = jsonb_build_object('delivery', p_delivery, 'account', p_account)` (exactamente esas dos claves: no recibe JSON libre). `EXECUTE` MUST revocarse de `PUBLIC`, `anon` y `service_role` y otorgarse a `authenticated`.
 
 #### Scenario: Invitación por link
 - **WHEN** el `platform_admin` llama `admin_record_invitation(m, 'link', 'new')`
 - **THEN** existe un evento `invitations.sent` con la organización de `m`, su `actor_id` y `payload = {"delivery": "link", "account": "new"}`
 
+#### Scenario: Reenvío
+- **WHEN** el `platform_admin` llama `admin_record_invitation(m, 'email', 'pending', p_resend => true)`
+- **THEN** existe un evento `invitations.resent` con la organización de `m`, su `actor_id` y `payload = {"delivery": "email", "account": "pending"}`, y ningún `invitations.sent` nuevo
+
 #### Scenario: Valores fuera de la lista
-- **WHEN** llama con `p_delivery = 'sms'` o con una membresía inexistente
-- **THEN** falla con `22023` o `P0002` y no se registra nada
+- **WHEN** llama con `p_delivery = 'sms'`, con `p_resend = true` y `p_account = 'new'`, o con una membresía inexistente
+- **THEN** falla con `22023`, `22023` o `P0002` y no se registra nada
 
 #### Scenario: El owner ve la invitación en su historial
-- **WHEN** el `owner` de A consulta `audit_events` después de una invitación a A
-- **THEN** ve el evento `invitations.sent`, que no contiene ningún email, link ni token
+- **WHEN** el `owner` de A consulta `audit_events` después de una invitación y de un reenvío a A
+- **THEN** ve los eventos `invitations.sent` e `invitations.resent`, que no contienen ningún email, link ni token
+
+### Requirement: Deshabilitar y reactivar una membresía con la sesión del super-admin
+El `platform_admin` SHALL poder cambiar `memberships.status` en las dos direcciones (`active` → `disabled` y `disabled` → `active`) con un `UPDATE` común desde su propia sesión (privilegio de columna `status` y política ADM de `UPDATE` de C-04), sin RPC nueva y sin la secret key. Cada cambio MUST quedar registrado por el trigger de C-04 como `memberships.update` con `payload = {"status": {"old": …, "new": …}}` y `actor_id = auth.uid()`. Un `UPDATE` filtrado por el estado de origen que no encuentra fila (ya estaba en el estado pedido) MUST afectar 0 filas y no registrar ningún evento. Reactivar MUST NOT tocar `membership_locations`. Para cualquier otro rol (`owner`, `manager`, `employee`) el mismo `UPDATE` MUST afectar 0 filas. El acceso del miembro MUST cortarse o volver en la consulta siguiente (los helpers leen `memberships.status` en cada consulta, RN-AU-04).
+
+#### Scenario: Deshabilitar y reactivar
+- **WHEN** el `platform_admin` pone en `disabled` la membresía de `beto` (`employee` de A en L1) y después la vuelve a `active`
+- **THEN** tras el primer cambio `private.org_role(A)` de `beto` es NULL y no lee L1; tras el segundo vuelve a ser `employee`, lee L1 y sus `membership_locations` siguen iguales; existen dos eventos `memberships.update` con `{status: {old: active, new: disabled}}` y `{status: {old: disabled, new: active}}`, los dos con el `actor_id` del admin
+
+#### Scenario: Reactivar una membresía activa
+- **WHEN** el `platform_admin` ejecuta `update memberships set status = 'active' where id = m and status = 'disabled'` sobre una membresía ya activa
+- **THEN** afecta 0 filas y no se registra ningún evento
+
+#### Scenario: Un owner intenta reactivar
+- **WHEN** el `owner` de A ejecuta el mismo `UPDATE` sobre una membresía deshabilitada de A
+- **THEN** afecta 0 filas y la membresía sigue `disabled`

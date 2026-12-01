@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  parseInviteDelivery,
   parsePublicEnv,
   parseServerEnv,
   readPublicEnv,
@@ -156,4 +157,37 @@ describe("readPublicEnv", () => {
       ),
     );
   });
+});
+
+describe("parseInviteDelivery", () => {
+  it.each([
+    ["ausente", undefined, "email"],
+    ["vacía", "", "email"],
+    ["solo espacios", "   ", "email"],
+    ["email", "email", "email"],
+    ["link", "link", "link"],
+    ["con espacios alrededor", " link ", "link"],
+  ] as const)("%s -> %s", (_label, value, expected) => {
+    expect(parseInviteDelivery({ INVITE_DELIVERY: value })).toBe(expected);
+  });
+
+  it("sin la variable en el entorno también vale email", () => {
+    expect(parseInviteDelivery({})).toBe("email");
+  });
+
+  it.each(["whatsapp", "LINK", "Email", "true", "1"])(
+    "un valor inválido (%s) falla nombrando la variable y sin repetir el valor",
+    (value) => {
+      const call = () => parseInviteDelivery({ INVITE_DELIVERY: value });
+
+      expect(call).toThrow(
+        new Error("Variables de entorno inválidas: INVITE_DELIVERY"),
+      );
+      try {
+        call();
+      } catch (error) {
+        expect(String(error)).not.toContain(value);
+      }
+    },
+  );
 });

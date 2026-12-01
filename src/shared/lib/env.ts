@@ -67,3 +67,28 @@ export function parseServerEnv(source: EnvSource): ServerEnv {
     supabaseSecretKey: env.SUPABASE_SECRET_KEY,
   };
 }
+
+export type InviteDelivery = "email" | "link";
+
+const inviteDeliverySchema = z.object({
+  // Vacía o ausente = `email`: un olvido nunca muestra credenciales en pantalla.
+  INVITE_DELIVERY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) =>
+      value === undefined || value === "" ? "email" : value,
+    )
+    .pipe(z.enum(["email", "link"])),
+});
+
+/**
+ * Cómo se entrega una invitación: `email` (lo manda Supabase) o `link` (la app
+ * muestra el link para copiarlo; staging). Variable SOLO de servidor. Un valor
+ * inválido falla nombrando la variable, nunca su valor.
+ */
+export function parseInviteDelivery(source: EnvSource): InviteDelivery {
+  const result = inviteDeliverySchema.safeParse(source);
+  if (!result.success) throw invalidEnvError(result.error);
+  return result.data.INVITE_DELIVERY;
+}

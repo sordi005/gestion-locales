@@ -16,7 +16,14 @@ const KB_VARIABLES = [
 // Solo para los tests E2E (C-05): el buzón local de los emails de Auth.
 const E2E_ONLY_VARIABLES = ["MAILPIT_URL"] as const;
 
-const EXPECTED_VARIABLES = [...KB_VARIABLES, ...E2E_ONLY_VARIABLES].sort();
+// Solo de servidor (C-07): cómo se entrega la invitación (`email` o `link`).
+const SERVER_ONLY_VARIABLES = ["INVITE_DELIVERY"] as const;
+
+const EXPECTED_VARIABLES = [
+  ...KB_VARIABLES,
+  ...E2E_ONLY_VARIABLES,
+  ...SERVER_ONLY_VARIABLES,
+].sort();
 
 // Sensibles: nunca llevan valor en `.env.example`.
 const SENSITIVE_VARIABLES = ["SUPABASE_SECRET_KEY", "SENTRY_DSN"] as const;
@@ -48,7 +55,7 @@ function loadEnvExample(): Map<string, string> {
 }
 
 describe(".env.example", () => {
-  it("declara exactamente las seis variables de KB 08 más MAILPIT_URL (solo E2E)", () => {
+  it("declara exactamente las seis variables de KB 08 más MAILPIT_URL (solo E2E) e INVITE_DELIVERY (solo servidor)", () => {
     const variables = loadEnvExample();
     expect([...variables.keys()].sort()).toEqual(EXPECTED_VARIABLES);
   });
@@ -56,6 +63,21 @@ describe(".env.example", () => {
   it("documenta MAILPIT_URL con el valor local de Mailpit (la usan solo los E2E, siempre contra local)", () => {
     const variables = loadEnvExample();
     expect(variables.get("MAILPIT_URL")).toBe("http://127.0.0.1:54324");
+  });
+
+  it("documenta INVITE_DELIVERY vacía (= email), con su comentario y sin prefijo NEXT_PUBLIC_", () => {
+    const text = readFileSync(fileURLToPath(envExampleUrl), "utf8");
+    const variables = loadEnvExample();
+
+    // Sin valor: local y CI usan `email` sin configurar nada.
+    expect(variables.get("INVITE_DELIVERY")).toBe("");
+    expect(variables.has("NEXT_PUBLIC_INVITE_DELIVERY")).toBe(false);
+
+    const comment = /((?:^#.*\r?\n)+)^INVITE_DELIVERY=/m.exec(text)?.[1] ?? "";
+    expect(comment).toMatch(/email/);
+    expect(comment).toMatch(/link/);
+    expect(comment).toMatch(/staging/i);
+    expect(comment).toMatch(/NEXT_PUBLIC_/);
   });
 
   it("deja sin valor la secret key y el DSN de Sentry", () => {

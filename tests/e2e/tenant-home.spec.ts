@@ -4,8 +4,8 @@ import { SESSION_COOKIE } from "./support/auth-ui";
 import { storageStateFor } from "./support/storage-state";
 import type { StorageStateUser } from "./support/storage-state";
 
-// Spec tenant-context "Redirección de inicio por rol y dispositivo" y "Pantalla
-// provisoria del super-admin": cada persona del seed entra por `/` y llega a su
+// Spec tenant-context "Redirección de inicio por rol y dispositivo" y spec
+// platform-admin-area "Inicio del super-admin" (C-07: ya no hay pantalla provisoria): cada persona del seed entra por `/` y llega a su
 // inicio. Corre en `desktop-keyboard` y en `mobile` (Pixel 7, `Sec-CH-UA-Mobile: ?1`):
 // mientras vender, caja y estadísticas no existan, el destino es el mismo en los dos.
 // Las sesiones guardadas son de solo lectura: acá solo se abre `/`.
@@ -84,20 +84,18 @@ test.describe("owner.sur (dueño con dos locales)", () => {
 test.describe("admin (super-admin sin locales)", () => {
   test.use({ storageState: storageStateFor("admin") });
 
-  test("/ muestra la pantalla provisoria con su nombre y sigue con la sesión abierta", async ({
+  test("/ termina en el listado de organizaciones del admin, con su nombre, y sigue con la sesión abierta", async ({
     page,
     context,
   }) => {
     await page.goto("/");
 
     // No es falta de acceso: no se lo manda a la salida ni se le cierra la sesión.
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/admin/organizaciones");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Hola, Admin Demo" }),
+      page.getByRole("heading", { level: 1, name: "Organizaciones" }),
     ).toBeVisible();
-    await expect(
-      page.getByText("El panel de administración llega en un próximo paso."),
-    ).toBeVisible();
+    await expect(page.getByText("Admin Demo", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Cerrar sesión" }),
     ).toBeVisible();
@@ -107,8 +105,9 @@ test.describe("admin (super-admin sin locales)", () => {
     ).toBe(true);
     // Y la sesión sigue sirviendo al recargar.
     await page.reload();
+    await expect(page).toHaveURL("/admin/organizaciones");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Hola, Admin Demo" }),
+      page.getByRole("heading", { level: 1, name: "Organizaciones" }),
     ).toBeVisible();
   });
 });

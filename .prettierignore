@@ -1,6 +1,7 @@
 # Generado o de terceros
 node_modules/
 .next/
+.next-link/
 pnpm-lock.yaml
 next-env.d.ts
 coverage/

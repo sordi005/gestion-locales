@@ -73,11 +73,27 @@ El área `/admin` SHALL dibujarse dentro de `AdminShell` (de `src/features/platf
 - **THEN** las dos respuestas son el 404 uniforme
 
 ### Requirement: Equipo de la organización
-El detalle de la organización SHALL mostrar su equipo leído con `admin_list_members`: nombre (o email si no tiene), email, rol, locales asignados (por nombre; "Todos los locales" para el `owner`), estado ("Activa" / "Deshabilitada") y la insignia "Invitación pendiente" cuando la cuenta nunca confirmó su email. Cada membresía activa MUST ofrecer "Deshabilitar" (ver `member-invitations`). Mientras la organización no tenga ningún local activo, el botón "Invitar" MUST estar deshabilitado con el texto "Primero agregá un local".
+El detalle de la organización SHALL mostrar su equipo leído con `admin_list_members`: nombre (o email si no tiene), email, rol, locales asignados (por nombre; "Todos los locales" para el `owner`), estado ("Activa" / "Deshabilitada") y la insignia "Invitación pendiente" cuando la cuenta nunca confirmó su email. Las acciones de cada fila MUST depender de su estado (ver `member-invitations`): una membresía activa con invitación pendiente ofrece "Reenviar invitación" (al lado de la insignia) y "Deshabilitar"; una activa ya aceptada ofrece solo "Deshabilitar"; una deshabilitada (pendiente o no) ofrece solo "Reactivar" y MUST NOT ofrecer "Reenviar invitación". "Deshabilitar" y "Reactivar" MUST pedir confirmación con un `AlertDialog`; "Reenviar invitación" no pide confirmación, pero mientras la acción corre MUST mostrar un `Spinner` y quedar deshabilitado para evitar un doble envío. El resultado de cada acción (incluidos sus errores en castellano) MUST verse junto a la fila y el equipo MUST actualizarse sin recargar a mano. Mientras la organización no tenga ningún local activo, el botón "Invitar" MUST estar deshabilitado con el texto "Primero agregá un local".
 
 #### Scenario: Equipo con una invitación pendiente
 - **WHEN** el super-admin invitó a una persona que todavía no abrió el link
-- **THEN** la ve en el equipo con su email, su rol, sus locales y "Invitación pendiente"
+- **THEN** la ve en el equipo con su email, su rol, sus locales, "Invitación pendiente", "Reenviar invitación" y "Deshabilitar"
+
+#### Scenario: Persona que ya aceptó
+- **WHEN** el super-admin abre el equipo y una persona activa ya definió su contraseña
+- **THEN** su fila no tiene "Invitación pendiente" ni "Reenviar invitación" y ofrece "Deshabilitar"
+
+#### Scenario: Persona deshabilitada
+- **WHEN** el super-admin abre el equipo y una membresía está deshabilitada (con o sin invitación pendiente)
+- **THEN** su fila dice "Deshabilitada" y ofrece solo "Reactivar"
+
+#### Scenario: Reactivar desde el equipo
+- **WHEN** el super-admin toca "Reactivar" en una fila deshabilitada y confirma
+- **THEN** la fila pasa a "Activa" y ofrece "Deshabilitar" (y "Reenviar invitación" si la invitación sigue pendiente)
+
+#### Scenario: Reenviar en curso
+- **WHEN** el super-admin toca "Reenviar invitación"
+- **THEN** el botón muestra un `Spinner` y queda deshabilitado hasta que la acción responde, y un segundo toque en ese lapso no dispara otro envío
 
 #### Scenario: Organización sin locales
 - **WHEN** el super-admin abre el detalle de una organización recién creada sin locales

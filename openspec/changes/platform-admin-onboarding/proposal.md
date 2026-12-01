@@ -11,8 +11,9 @@ Hoy no hay forma de dar de alta un comercio desde la app: las organizaciones, lo
 - **Entrega de la invitación según el entorno** (variable de servidor `INVITE_DELIVERY`):
   - `email` (local, CI y producción cuando C-36 sume SMTP propio; valor por defecto): `auth.admin.inviteUserByEmail` con las plantillas de `supabase/templates/`.
   - `link` (staging, plan Free sin plantillas propias): `auth.admin.generateLink({ type: "invite" })`, **sin email**; la app arma `<origen>/auth/confirm?token_hash=…&type=invite` y se lo muestra una sola vez al super-admin con un botón de copiar, para mandarlo por WhatsApp. El link nunca se guarda, ni se registra en logs ni en `audit_events`.
-- **Deshabilitar una membresía**: corta el acceso en la siguiente consulta (RN-AU-04), con confirmación.
-- **Auditoría (RN-AU-05)**: las altas y cambios de tenancy ya quedan registrados por el trigger de C-04 con el super-admin como actor; se suma un evento `invitations.sent` (modo de entrega y tipo de cuenta, nunca el link ni el email) para cada invitación entregada.
+- **Deshabilitar y reactivar una membresía**: deshabilitar corta el acceso en la siguiente consulta (RN-AU-04); reactivar (sumado por el fundador el 2026-11-24) lo devuelve con el mismo rol y los mismos locales. Las dos con confirmación y con la sesión del super-admin.
+- **Reenviar la invitación** (sumado por el fundador el 2026-11-24) a una persona con "Invitación pendiente": mismo modo de entrega del entorno (email nuevo o link nuevo copiable), sin crear membresía ni cuenta.
+- **Auditoría (RN-AU-05)**: las altas y cambios de tenancy ya quedan registrados por el trigger de C-04 con el super-admin como actor; se suma un evento `invitations.sent` (modo de entrega y tipo de cuenta, nunca el link ni el email) para cada invitación entregada e `invitations.resent` para cada reenvío.
 - **Base**: una migración nueva con RPCs solo para el super-admin: alta atómica de membresía con locales, búsqueda de cuenta por email (para el caso "ya tiene cuenta"), listado del equipo de una organización con su email y estado de la invitación, y registro del evento de invitación.
 - **Primer super-admin**: script `scripts/bootstrap-platform-admin.ts` con la secret key, **fuera del SQL versionado**, idempotente y con guardia del proyecto destino.
 - **Frontera de la secret key**: solo `src/shared/db/admin.ts` la usa; una regla de ESLint (`no-restricted-imports`) limita quién importa `@/shared/db/admin` a un único adaptador de invitaciones; un chequeo de CI escanea el bundle del cliente después del build y falla si aparece la clave.
@@ -22,11 +23,11 @@ Hoy no hay forma de dar de alta un comercio desde la app: las organizaciones, lo
 
 ### New Capabilities
 - `platform-admin-area`: el área `/admin` (marco, menú, guardas, 404 uniforme sin `loading`), el listado y alta de organizaciones y locales desde la UI, y la pantalla del equipo de una organización.
-- `member-invitations`: el flujo de invitación (validación, cuenta nueva vs. existente, compensación si falla), los dos modos de entrega y su selección por entorno, el link copiable de un solo uso visual, la deshabilitación de membresías y el evento `invitations.sent`.
+- `member-invitations`: el flujo de invitación (validación, cuenta nueva vs. existente, compensación si falla), los dos modos de entrega y su selección por entorno, el link copiable de un solo uso visual, el reenvío de una invitación pendiente, deshabilitar y reactivar membresías y los eventos `invitations.sent` / `invitations.resent`.
 - `secret-key-boundary`: quién puede usar la secret key en `src/`, la regla de lint de imports, el escaneo del bundle del cliente y el script de bootstrap del primer super-admin.
 
 ### Modified Capabilities
-- `org-provisioning`: suma las RPCs del super-admin para membresías (alta atómica con locales, búsqueda de cuenta por email, equipo de una organización, registro de invitación), con sus errores en español y su auditoría.
+- `org-provisioning`: suma las RPCs del super-admin para membresías (alta atómica con locales, búsqueda de cuenta por email, equipo de una organización, registro de invitación y de reenvío) y el cambio de estado de una membresía en las dos direcciones con la sesión del super-admin, con sus errores en español y su auditoría.
 - `tenancy-model`: el registro de auditoría admite, además del trigger, filas escritas por funciones `security definer` que antes verificaron al super-admin (como ya hace C-64).
 - `tenant-context`: el super-admin sin locales va a `/admin`; se elimina el requisito de la pantalla provisoria.
 - `app-shell`: el marco del admin es uno de los marcos que dibuja su propio `<main id="contenido">`.

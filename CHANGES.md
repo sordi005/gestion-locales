@@ -563,7 +563,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-07] `platform-admin-onboarding`
-- **Estado**: `[~]` propuesto (2026-11-20, en `openspec/changes/platform-admin-onboarding/`) · Prioridad **D1**
+- **Estado**: `[~]` implementado en la rama `feat/C-07-platform-admin-onboarding-apply` (2026-11-30; propuesta del 2026-11-20 en `openspec/changes/platform-admin-onboarding/`) · Prioridad **D1**. PR de la implementación pendiente (con el OK del fundador); después del merge, la prueba en staging (tarea 9.3) y recién ahí el archivo
 - **Scope**: Alta de clientes por el super-admin (US-001, F-01)
   - `/admin/organizaciones`: crear organización (nombre, slug, zona horaria) y locales vía RPC `create_organization`/`create_location` (C-04); listado
   - Invitar usuarios: Server Action **server-only** (`shared/db/admin.ts` con la secret key) → `auth.admin.inviteUserByEmail` → `profiles`, `memberships` (`owner`/`manager`/`employee`) y `membership_locations`; si el email ya existe en otra organización, solo se agrega la membresía; deshabilitar una membresía
@@ -579,6 +579,13 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
     - **Staging con la plantilla estándar (D8):** el plan Free con el SMTP por defecto no permite plantillas propias (desde 2026-06-03). Una invitación creada con `inviteUserByEmail` no puede usar PKCE (no hay navegador que guarde el verificador), así que con la plantilla estándar el link vuelve con los tokens en el **fragmento** de la URL (`#access_token=…`), que el servidor no ve. C-07 tiene que resolver las invitaciones de staging con plantilla propia (requiere SMTP propio) o con otro mecanismo; en local y en el CI ya funcionan con las plantillas de `supabase/templates/`.
     - **Límite del PKCE en staging:** `/auth/callback` canjea el código sin `flowId`; si alguien pide dos links de recupero y abre primero el más viejo, fallan los dos (documentado en `design.md`, Risks). Si el SMTP propio (C-36) no lo resuelve, evaluar pasar el `sb_flow_id` que auth-js agrega al `redirectTo`.
     - **Seed intacto:** los E2E nunca crean usuarios `@demo.test` ni piden recuperos para los del seed (lo exige `090-dev-seed.test.sql`); usan `e2e-<aleatorio>@e2e.test` y los borran.
+  - **Notas de C-07 para los changes siguientes (2026-11-30)**:
+    - **Resultado:** alta de organizaciones, locales y equipo desde `/admin/organizaciones`, con invitación por email (`INVITE_DELIVERY=email`) o por link (`link`, para staging), cuenta existente (solo se suma la membresía), "Reenviar invitación", "Deshabilitar" y "Reactivar" (estos dos últimos entraron en C-07 por decisión del fundador del 2026-11-24). Bootstrap del primer super-admin con `scripts/bootstrap-platform-admin.ts`. Verificación final: Vitest 6733, pgTAP 2157 (19 archivos), Playwright 316 pasan / 0 fallas, lint, typecheck, build y escaneo del bundle en verde; `judgment-day` aprobado en 2 rondas.
+    - **Para C-36:** ver su entrada (`INVITE_DELIVERY` en producción, SMTP propio, bootstrap con `--confirm-host`, `otp_expiry`).
+    - **Para C-09 y C-46:** PQ-28 (el dueño de una organización sin locales activos cuenta como "sin acceso"; la UI del admin no deja invitar sin un local activo).
+    - **Para después (todavía sin número en el roadmap):** cambiar el rol o los locales de una membresía existente, sacar a alguien de **un** local (`membership_locations` sigue sin `DELETE`) y suspender una organización o un local desde la UI (respuesta 4 del fundador y lista de fuera de alcance). "Reactivar" y "Reenviar invitación" **ya están hechos** en C-07.
+    - **INFO de la revisión doble a tener presente:** los listados no tienen paginación (alcanza para el piloto); las organizaciones `e2e-…` creadas por las pruebas no se pueden borrar en local (las limpia un `db reset`); reactivar una membresía de una organización suspendida no está bloqueado.
+    - **Entorno de desarrollo (para futuras sesiones):** Playwright ahora levanta **dos servidores** (el proyecto `link-mode` usa el suyo, con `INVITE_DELIVERY=link` y `.next-link`); en esta máquina `pnpm` por corepack puede estar roto (usar los binarios de `node_modules/.bin`); staging recibe las migraciones solo después del merge a `main` (`deploy-staging.yml`), por eso la prueba 9.3 va después del merge.
 - **Dependencias**: C-05
 - **Governance**: CRITICO
 - **Leer antes**:
@@ -637,6 +644,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
     - **C-52** (precio masivo): reutilizar `marginBasisPoints` (`money.ts`), `belowCost` y `resolveProductCost` (`catalog/domain/cost.ts`; hoy recibe `lastPurchaseCostCents: null`, C-32 lo completa).
     - **C-53** (historial): la ficha muestra los últimos 20 de `price_changes` (`PRICE_HISTORY_LIMIT`, `toPriceHistoryEntry`, "Otra persona"/"Sistema"); el historial completo y la reversión son de C-53.
     - **Pendientes que quedaron fuera** (riesgo bajo, no bloquean el piloto): el alta no es atómica (si falla un paso posterior al `INSERT` del producto que no sea la carrera del código, devuelve error con el producto creado; la RPC atómica de la pregunta 9 lo resolvería); dos personas cargando a la vez el primer código de un producto chocan con el índice de principal y ven `CA-E10`; apagar "Controla stock" conserva los mínimos guardados; en el área de organización "Cambiar de local" solo cuenta los locales de esa organización; la búsqueda por nombre distingue acentos (pregunta 12).
+  - **Notas de C-07 (PQ-28)**: el dueño de una organización sin locales activos hoy cuenta como "sin acceso" y la UI del admin no deja invitar sin un local activo; qué debe ver ese dueño (aviso, crear su primer local u otra cosa) se resuelve acá o en C-46 (`knowledge-base/10_preguntas_abiertas.md` PQ-28).
 - **Dependencias**: C-08, C-06, C-03
 - **Governance**: BAJO
 - **Leer antes**:
@@ -1295,6 +1303,12 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
     - **Inferencia de cuentas por la API pública de Auth:** fuera de la app todavía se puede saber si un email tiene cuenta (`/auth/v1/otp` responde `signup_disabled` para un email desconocido; `/recover` da 429 por usuario; el tiempo de respuesta de `requestPasswordReset` cambia según mande o no el email). Evaluar mitigaciones: SMTP propio, captcha y latencia constante en el recupero.
     - **Guardia contra `supabase config push`:** la configuración local sube límites de `[auth.rate_limit]` muy altos (solo para la suite E2E, que sale de una sola IP). Un `supabase config push` los llevaría a staging o producción y debilitaría el freno a la fuerza bruta: agregar una guardia (test o paso de CI) que lo impida.
     - **Pantallas de auth:** `noindex` y un título propio por página (hoy todas comparten el del layout raíz).
+  - **Notas de C-07 (para este change)**:
+    - **Checklist (sin código, respuesta 6 del fundador):** en producción `INVITE_DELIVERY` debe estar sin definir o en `email`; `link` es solo para staging.
+    - **SMTP propio antes de invitar a usuarios reales:** sin él, las invitaciones por email no salen bien.
+    - **Bootstrap del fundador en producción:** `scripts/bootstrap-platform-admin.ts` con `--confirm-host` (el host de producción) y `NEXT_PUBLIC_SITE_URL` igual al origen de producción.
+    - **Confirmar el `otp_expiry` del panel de Auth de producción:** el diálogo del link dice "1 hora" (texto fijo).
+    - **Rotar la secret key de staging antes del Día 1:** quedó expuesta en un chat. Rotarla en el panel de Supabase de staging y actualizarla en Vercel y en el Environment `staging` de GitHub.
 - **Dependencias**: C-02, C-07
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1479,6 +1493,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - `/org/estadisticas`: rangos hoy / ayer / semana / mes / personalizado con comparación (RN-ES-12), tarjetas y gráficos (shadcn charts), límite de 12 meses por consulta, excluye anuladas; `manager` solo sus locales; `employee` sin acceso (RN-ES-11); pasa a ser el inicio del `owner` en celular (C-06)
   - Seed: 30 días de ventas con distribución horaria realista, pagos combinados y ventas anuladas
   - Tests: Vitest de tabla (buckets en UTC−3, cruce de medianoche), pgTAP de agregados con RLS A↔B, Playwright
+  - **Nota de C-07 (PQ-28)**: el dueño de una organización sin locales activos cuenta como "sin acceso"; la pantalla de inicio del `owner` debe tolerarlo (ver PQ-28).
 - **Dependencias**: C-15, C-17, C-06
 - **Governance**: MEDIO
 - **Leer antes**:

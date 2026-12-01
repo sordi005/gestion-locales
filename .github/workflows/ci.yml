@@ -122,7 +122,11 @@ jobs:
       # GitHub y hace que Playwright use `pnpm start`.
       - name: Build de producción
         run: pnpm build
-      - name: Playwright (desktop-keyboard, mobile y api)
+      # La secret key nunca puede llegar al navegador (C-07, D7): falla si .next/static
+      # trae su valor, el prefijo o el nombre de la variable (sin imprimir el valor).
+      - name: Buscar la secret key en el bundle del navegador
+        run: pnpm check:client-bundle
+      - name: Playwright (desktop-keyboard, mobile, link-mode y api)
         run: pnpm test:e2e
       - name: Subir reporte y trazas
         if: failure()

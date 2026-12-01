@@ -25,7 +25,9 @@ import ts from "typescript";
  *   nombre no es una guarda.
  * - Bajo `/l/[locationId]/**` la guarda tiene que ser `requireLocationContext` o
  *   `requireLocationRole`; bajo `/org/[orgId]/**`, `requireOrgContext` (una guarda
- *   general como `requireUser` no valida el id de la URL).
+ *   general como `requireUser` no valida el id de la URL); bajo
+ *   `src/app/(app)/admin/**` y en `src/features/platform-admin/actions.ts`,
+ *   `requirePlatformAdmin` (ninguna otra guarda prueba que sea super-admin).
  * - `"use server"` dentro de una función (acciones en línea) está prohibido en
  *   todo `src/`: difíciles de auditar.
  * - Las excepciones (rutas y marcos públicos, acciones sin sesión) viven en una
@@ -55,6 +57,7 @@ const LOCATION_GUARDS: ReadonlySet<string> = new Set([
   "requireLocationRole",
 ]);
 const ORG_GUARDS: ReadonlySet<string> = new Set(["requireOrgContext"]);
+const ADMIN_GUARDS: ReadonlySet<string> = new Set(["requirePlatformAdmin"]);
 
 const HTTP_METHODS: ReadonlySet<string> = new Set([
   "GET",
@@ -68,15 +71,20 @@ const HTTP_METHODS: ReadonlySet<string> = new Set([
 
 const LOCATION_TREE = /(?:^|\/)src\/app\/(?:.+\/)?l\/\[locationId\](?:\/|$)/;
 const ORG_TREE = /(?:^|\/)src\/app\/(?:.+\/)?org\/\[orgId\](?:\/|$)/;
+/** El área del super-admin (`src/app/(app)/admin/**`) y las acciones de su feature. */
+const ADMIN_TREE = /(?:^|\/)src\/app\/\(app\)\/admin(?:\/|$)/;
+const ADMIN_ACTIONS = /(?:^|\/)src\/features\/platform-admin\/actions\.tsx?$/;
 
 /**
  * Las guardas que valen en `file`: bajo `/l/[locationId]/` las del local, bajo
- * `/org/[orgId]/` la de la organización y en el resto cualquiera de las conocidas.
+ * `/org/[orgId]/` la de la organización, bajo `(app)/admin/` y en las acciones de
+ * `platform-admin` solo `requirePlatformAdmin`, y en el resto cualquiera de las conocidas.
  */
 export function requiredGuardsFor(file: string): ReadonlySet<string> {
   const path = file.replaceAll("\\", "/");
   if (LOCATION_TREE.test(path)) return LOCATION_GUARDS;
   if (ORG_TREE.test(path)) return ORG_GUARDS;
+  if (ADMIN_TREE.test(path) || ADMIN_ACTIONS.test(path)) return ADMIN_GUARDS;
   return GUARD_NAMES;
 }
 

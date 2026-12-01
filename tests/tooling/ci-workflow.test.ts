@@ -260,6 +260,12 @@ describe("ci.yml", () => {
       expect(run).toBeGreaterThan(build);
     });
 
+    it("el paso de Playwright nombra todos los proyectos, también link-mode", () => {
+      const step = (e2e.steps ?? []).find((s) => s.run === "pnpm test:e2e");
+
+      expect(step?.name).toContain("link-mode");
+    });
+
     // El job levanta el Supabase local que necesitan los E2E (D15): Postgres, Auth,
     // la Data API y Mailpit; el resto se excluye con `-x` para que arranque rápido.
     const START_PREFIX = "pnpm exec supabase start";
@@ -278,6 +284,29 @@ describe("ci.yml", () => {
       // Las variables NEXT_PUBLIC_* se fijan al compilar: el entorno va antes del build.
       expect(build, "pnpm build").toBeGreaterThan(env);
       expect(run, "pnpm test:e2e").toBeGreaterThan(build);
+    });
+
+    // C-07 (D7): la secret key nunca puede llegar al bundle del navegador. El buscador
+    // corre justo después del build y antes de Playwright; el `.env.local` (donde está
+    // el valor de la clave) lo lee el propio script de `package.json`.
+    it("busca la secret key en el bundle del navegador justo después del build", () => {
+      const lines = runLines(e2e);
+      const build = lines.indexOf("pnpm build");
+      const scan = lines.indexOf("pnpm check:client-bundle");
+      const run = lines.indexOf("pnpm test:e2e");
+
+      expect(scan, "pnpm check:client-bundle").toBe(build + 1);
+      expect(run, "pnpm test:e2e").toBeGreaterThan(scan);
+    });
+
+    it("el script check:client-bundle corre el buscador versionado con el .env.local", () => {
+      const pkg = JSON.parse(readText(new URL("package.json", ROOT))) as {
+        scripts?: Record<string, string>;
+      };
+      const script = pkg.scripts?.["check:client-bundle"];
+
+      expect(script).toContain("scripts/ci/scan-client-bundle.ts");
+      expect(script).toContain(".env.local");
     });
 
     it("el arranque deja Auth, Kong, la Data API y Mailpit, y solo excluye servicios que la CLI conoce", () => {
