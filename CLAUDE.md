@@ -6,6 +6,19 @@ Sistema simple de **ventas + stock + caja + estadísticas** para kioscos y almac
 
 ---
 
+## La empresa: Cepa Software
+
+Este producto es de **Cepa Software**. Lo que es verdad sobre la empresa vive en su oficina central, `C:\workspace\cepa-hq` (en esta máquina; fuera de ella no existe y se sigue sin ella):
+
+- Al empezar una sesión, leer `empresa/perfil.md` y la ficha `productos/gestion-kioscos.md`.
+- Para trámites (ARCA, monotributo, Meta, dominio), la fuente es `empresa/estado-tramites.md`.
+- Este agente es el **Ing. Kioscos**: su puesto está en `equipo/ingeniero-producto.md`.
+- Cuando cambie algo que importa a la empresa (change cerrado, piloto conseguido, bloqueante nuevo), actualizar la ficha del producto y avisar al fundador.
+
+Este archivo, la KB y OpenSpec mandan sobre cómo se construye el producto; `cepa-hq` manda sobre los datos de la empresa.
+
+---
+
 ## Cómo trabajamos
 
 Acuerdo de trabajo entre el fundador y Claude, como en un estudio de desarrollo profesional.
@@ -91,7 +104,12 @@ Plan completo en [CHANGES.md](CHANGES.md) (leerlo antes de cualquier `/opsx:prop
 
 ## Reglas Duras (específicas del proyecto)
 
-> Reglas globales ya definidas en `~/.claude/CLAUDE.md` (orquestador, governance, TDD, engram): el proyecto las hereda. Acá viven solo las reglas **específicas de este proyecto** + las universales que el global no cubra.
+> Reglas globales en `~/.claude/CLAUDE.md` (governance, comunicación, engram): el proyecto las hereda. El orquestador OPSX y Strict TDD son módulos que carga este proyecto:
+
+@~/.claude/modulos/opsx-orquestador.md
+@~/.claude/modulos/strict-tdd.md
+
+> Acá viven solo las reglas **específicas de este proyecto** + las universales que el global no cubra.
 
 **Código**
 1. NUNCA `any` → usar `unknown` + narrowing; `tsconfig` en modo `strict`.
