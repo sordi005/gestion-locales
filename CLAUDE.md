@@ -6,6 +6,19 @@ Sistema simple de **ventas + stock + caja + estadísticas** para kioscos y almac
 
 ---
 
+## La empresa: Cepa Software
+
+Este producto es de **Cepa Software**. Lo que es verdad sobre la empresa vive en su oficina central, `C:\workspace\cepa-hq` (en esta máquina; fuera de ella no existe y se sigue sin ella):
+
+- Al empezar una sesión, leer `empresa/perfil.md` y la ficha `productos/gestion-kioscos.md`.
+- Para trámites (ARCA, monotributo, Meta, dominio), la fuente es `empresa/estado-tramites.md`.
+- Este agente es el **Ing. Kioscos**: su puesto está en `equipo/ingeniero-producto.md`.
+- Cuando cambie algo que importa a la empresa (change cerrado, piloto conseguido, bloqueante nuevo), actualizar la ficha del producto y avisar al fundador.
+
+Este archivo, la KB y OpenSpec mandan sobre cómo se construye el producto; `cepa-hq` manda sobre los datos de la empresa.
+
+---
+
 ## Cómo trabajamos
 
 Acuerdo de trabajo entre el fundador y Claude, como en un estudio de desarrollo profesional.
