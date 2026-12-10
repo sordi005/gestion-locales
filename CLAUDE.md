@@ -104,7 +104,12 @@ Plan completo en [CHANGES.md](CHANGES.md) (leerlo antes de cualquier `/opsx:prop
 
 ## Reglas Duras (específicas del proyecto)
 
-> Reglas globales ya definidas en `~/.claude/CLAUDE.md` (orquestador, governance, TDD, engram): el proyecto las hereda. Acá viven solo las reglas **específicas de este proyecto** + las universales que el global no cubra.
+> Reglas globales en `~/.claude/CLAUDE.md` (governance, comunicación, engram): el proyecto las hereda. El orquestador OPSX y Strict TDD son módulos que carga este proyecto:
+
+@~/.claude/modulos/opsx-orquestador.md
+@~/.claude/modulos/strict-tdd.md
+
+> Acá viven solo las reglas **específicas de este proyecto** + las universales que el global no cubra.
 
 **Código**
 1. NUNCA `any` → usar `unknown` + narrowing; `tsconfig` en modo `strict`.
