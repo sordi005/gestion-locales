@@ -563,7 +563,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-07] `platform-admin-onboarding`
-- **Estado**: `[~]` implementado en la rama `feat/C-07-platform-admin-onboarding-apply` (2026-11-30; propuesta del 2026-11-20 en `openspec/changes/platform-admin-onboarding/`) · Prioridad **D1**. PR de la implementación pendiente (con el OK del fundador); después del merge, la prueba en staging (tarea 9.3) y recién ahí el archivo
+- **Estado**: `[x]` completado (archivado 2026-12-10, PR #51 mergeado el 2026-12-01 con 525d707; en `openspec/changes/archive/2026-12-10-platform-admin-onboarding/`; prueba en staging hecha el 2026-12-10, tarea 9.3) · Prioridad **D1**
 - **Scope**: Alta de clientes por el super-admin (US-001, F-01)
   - `/admin/organizaciones`: crear organización (nombre, slug, zona horaria) y locales vía RPC `create_organization`/`create_location` (C-04); listado
   - Invitar usuarios: Server Action **server-only** (`shared/db/admin.ts` con la secret key) → `auth.admin.inviteUserByEmail` → `profiles`, `memberships` (`owner`/`manager`/`employee`) y `membership_locations`; si el email ya existe en otra organización, solo se agrega la membresía; deshabilitar una membresía
@@ -1309,6 +1309,9 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
     - **Bootstrap del fundador en producción:** `scripts/bootstrap-platform-admin.ts` con `--confirm-host` (el host de producción) y `NEXT_PUBLIC_SITE_URL` igual al origen de producción.
     - **Confirmar el `otp_expiry` del panel de Auth de producción:** el diálogo del link dice "1 hora" (texto fijo).
     - **Rotar la secret key de staging antes del Día 1:** quedó expuesta en un chat. Rotarla en el panel de Supabase de staging y actualizarla en Vercel y en el Environment `staging` de GitHub.
+    - **Production de Vercel apunta PROVISORIAMENTE a Supabase staging** (variables con target Production y `INVITE_DELIVERY=link` en Production, desde el 2026-12-10, para la cuenta de demo): antes del Día 1 hay que reemplazarlas por las de producción y dejar `INVITE_DELIVERY` sin definir o en `email`.
+    - **Los deploys de Production de main fallaban** porque no había variables de Production en Vercel (visto el 2026-12-09).
+    - **Supabase staging en plan Free se pausa tras 7 días sin uso;** con Pro deja de pasar.
 - **Dependencias**: C-02, C-07
 - **Governance**: ALTO
 - **Leer antes**:

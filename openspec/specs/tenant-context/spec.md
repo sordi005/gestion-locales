@@ -75,7 +75,7 @@ Toda ruta bajo `/l/[locationId]` SHALL validar el `locationId` en el servidor co
 ### Requirement: Redirección de inicio por rol y dispositivo
 `/` SHALL ser una página protegida que carga el contexto, detecta el dispositivo y redirige según una función pura (`decideHome`). El dispositivo MUST detectarse en el servidor: es `phone` si la pista `Sec-CH-UA-Mobile` vale `?1` o si el User-Agent es de un celular; si no, `desktop` (una tablet cuenta como `desktop`). La regla MUST ser:
 - sin acceso a ningún local y sin ser super-admin → salida por falta de acceso;
-- super-admin sin locales → pantalla provisoria del super-admin (sin cerrar la sesión);
+- super-admin sin locales → redirección a `/admin` (el área del super-admin de C-07), sin cerrar la sesión;
 - más de un local entre todas sus organizaciones → selector `/locales`;
 - un solo local → la sección de inicio del rol en ese dispositivo: `employee` y `manager` → vender; `owner` → estadísticas de su organización en `phone` y vender en `desktop` (**Suposición** de la KB, a confirmar).
 Cada destino MUST elegirse entre las secciones **construidas** del registro de secciones, en este orden de preferencia: `owner` en `phone`: estadísticas, caja, vender; resto: vender, caja. Si ninguna está construida, el destino es el inicio del local `/l/[id]`.
@@ -106,7 +106,7 @@ Cada destino MUST elegirse entre las secciones **construidas** del registro de s
 
 #### Scenario: Super-admin
 - **WHEN** `admin@demo.test` ingresa y llega a `/`
-- **THEN** ve la pantalla provisoria del super-admin con su nombre y "Cerrar sesión", y su sesión sigue abierta
+- **THEN** es redirigido a `/admin` (y de ahí a `/admin/organizaciones`), con su sesión abierta y sin pasar por `/auth/sin-acceso`
 
 ### Requirement: Selector de local
 `/locales` SHALL ser una página protegida que lista los locales del contexto agrupados por organización (nombre del local y de la organización, con el aviso de suspendida si corresponde), cada uno con un enlace a su inicio `/l/[id]`. Con un solo local MUST redirigir a su inicio; sin ninguno, a la salida por falta de acceso. MUST usarse solo con teclado en PC y mostrar el nombre de la persona y "Cerrar sesión".
@@ -153,13 +153,6 @@ Cuando una guarda detecta que la persona tiene sesión pero ningún acceso (toda
 - **WHEN** alguien sin sesión abre `/auth/sin-acceso`
 - **THEN** el proxy lo lleva a `/login` (el `next` filtrado vuelve a `/`, nunca a la salida)
 
-### Requirement: Pantalla provisoria del super-admin
-Mientras C-07 no construya `/admin`, un super-admin sin locales que abre `/` SHALL ver una pantalla protegida con el nombre del producto, "Hola, {nombre}", el texto "El panel de administración llega en un próximo paso." y "Cerrar sesión". MUST NOT tratarse como falta de acceso.
-
-#### Scenario: Super-admin en el inicio
-- **WHEN** `admin@demo.test` abre `/` con sesión
-- **THEN** ve "Hola, Admin Demo" y el botón "Cerrar sesión", y no es redirigido a `/auth/sin-acceso`
-
 ### Requirement: 404 uniforme en el área de organización
 El 404 de `requireOrgContext` SHALL responder con estado HTTP 404 real en todas las rutas de `/org/[orgId]/**`: ningún `loading.tsx` MUST envolver ese segmento (ni en él, ni en un ancestro como `org/`, `(app)/` o la raíz, ni en un descendiente), porque con streaming un `notFound()` lanzado después del primer byte responde 200. El test de tooling que hoy vigila `/l/[locationId]` MUST cubrir también `/org/[orgId]`. Una organización ajena, una inexistente, un id mal formado y un rol que no alcanza MUST dar la misma respuesta.
 
@@ -170,4 +163,3 @@ El 404 de `requireOrgContext` SHALL responder con estado HTTP 404 real en todas 
 #### Scenario: Mismo 404 para todo lo que no es propio
 - **WHEN** `owner.norte@demo.test` abre `/org/<Almacén Demo Sur>/catalogo`, `/org/<uuid inexistente>/catalogo` y `/org/no-es-uuid/catalogo`, y `employee.norte@demo.test` abre `/org/<Kiosco Demo Norte>/catalogo`
 - **THEN** las cuatro respuestas tienen estado 404 y el mismo contenido
-

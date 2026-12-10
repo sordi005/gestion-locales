@@ -68,11 +68,15 @@ Si la organización activa no es `writable`, el marco SHALL mostrar arriba del c
 - **THEN** no aparece ningún aviso de suspensión
 
 ### Requirement: Contenido principal y salto en cada marco
-El layout raíz SHALL conservar el enlace "Saltar al contenido" y dejar de envolver todo en `<main>`: cada marco (`AuthShell`, `AppShell`, el selector, la pantalla del super-admin y las páginas de error y de "no encontrada") MUST dibujar un único `<main id="contenido">`, así la navegación del marco queda fuera del contenido principal.
+El layout raíz SHALL conservar el enlace "Saltar al contenido" y dejar de envolver todo en `<main>`: cada marco (`AuthShell`, `AppShell`, el selector, el marco del admin `AdminShell` y las páginas de error y de "no encontrada") MUST dibujar un único `<main id="contenido">`, así la navegación del marco queda fuera del contenido principal. Las páginas que se dibujan dentro de un marco MUST NOT dibujar otro `<main>`.
 
 #### Scenario: Un solo main por pantalla
 - **WHEN** se dibujan `/login`, el inicio de un local y la página 404
 - **THEN** cada una tiene exactamente un `<main id="contenido">` y el enlace "Saltar al contenido" lleva a él
+
+#### Scenario: Un solo main en el admin
+- **WHEN** se dibujan `/admin/organizaciones` y `/admin/base-de-productos`
+- **THEN** cada una tiene exactamente un `<main id="contenido">`, el de `AdminShell`, y el menú del admin queda fuera de él
 
 ### Requirement: Marco del área de organización
 Las pantallas bajo `/org/[orgId]` SHALL usar el mismo `AppShell` con un modelo armado por `buildOrgShellModel(orgContext, SECTIONS)` desde el layout `src/app/(app)/org/[orgId]/layout.tsx` (que llama a `requireOrgContext` con los roles de las secciones de organización construidas). En este marco no hay local activo: el encabezado MUST mostrar la organización (y no un local), las secciones de alcance `org` construidas y permitidas para el rol, y las de alcance `location` MUST aparecer solo si la persona tiene exactamente un local activo en esa organización (enlazadas a ese local); con más de un local MUST ofrecer "Cambiar de local" (`/locales`). El modelo MUST seguir cruzando al cliente solo nombres, ids, rol, `writable` y secciones, y el aviso de organización suspendida MUST verse igual que en el marco del local.
@@ -88,4 +92,3 @@ Las pantallas bajo `/org/[orgId]` SHALL usar el mismo `AppShell` con un modelo a
 #### Scenario: Organización suspendida en el área de organización
 - **WHEN** el `owner` de una organización suspendida abre el catálogo
 - **THEN** el marco muestra el aviso de suspensión
-

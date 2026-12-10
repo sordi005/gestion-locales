@@ -5,6 +5,7 @@ Define el recupero de contraseña, las plantillas de correo en castellano, la co
 
 ## Requirements
 
+
 ### Requirement: Pedido de recupero con respuesta neutra
 `/recuperar-contrasena` SHALL ofrecer un formulario con el email que se envía a una Server Action. La acción MUST validar el email con Zod, pedir el link con `resetPasswordForEmail` usando como `redirectTo` `<origen>/auth/callback` (el origen es el header `Origin` de la request si es una URL http(s) válida y, si falta, `NEXT_PUBLIC_SITE_URL`) y responder **siempre** con el mismo mensaje: "Si ese email tiene una cuenta, te mandamos un link para elegir una contraseña nueva. Revisá también el correo no deseado.", exista o no la cuenta e incluso si Supabase rechaza el pedido por frecuencia. El error real MUST registrarse en el servidor sin el email.
 
@@ -100,11 +101,19 @@ Todo link de email que no se pueda usar (vencido, ya usado, adulterado o abierto
 - **THEN** la sesión temporal se cierra y se vuelve a `/login`
 
 ### Requirement: Invitación recibida
-Una persona invitada (la invitación la crea C-07; los tests la simulan con la secret key) SHALL poder abrir el link del email, tocar "Continuar", definir su contraseña en `/actualizar-contrasena` e ingresar con ella. Si el link de invitación venció o ya se usó, MUST poder pedir un link nuevo ella misma desde `/recuperar-contrasena` (el usuario ya existe, así que Supabase manda un link de recupero), sin depender del super-admin.
+Una persona invitada (la invitación la crea el super-admin desde `/admin` con C-07; los tests también la simulan con la secret key) SHALL poder abrir el link, tocar "Continuar", definir su contraseña en `/actualizar-contrasena` e ingresar con ella. El link MUST ser el mismo `/auth/confirm?token_hash=…&type=invite` en los dos modos de entrega: el del email (plantilla con `{{ .TokenHash }}`) y el que arma la app con el `hashed_token` de `auth.admin.generateLink({ type: "invite" })` para copiarlo (modo `link`, staging); `/auth/confirm` y `confirmLink` MUST NOT cambiar para aceptarlo. Si el link de invitación venció, el super-admin MAY reenviarla desde `/admin` ("Reenviar invitación", C-07), que entrega un link nuevo a la misma cuenta por el mismo camino. Si el link de invitación venció o ya se usó, la persona también MUST poder pedir un link nuevo ella misma desde `/recuperar-contrasena` (el usuario ya existe, así que Supabase manda un link de recupero), sin depender del super-admin.
 
 #### Scenario: Invitación completa
 - **WHEN** se invita `e2e-<aleatorio>@e2e.test` con `full_name` "Invitada E2E", la persona abre el link, toca "Continuar", define su contraseña e ingresa
 - **THEN** llega a `/` y ve "Hola, Invitada E2E"
+
+#### Scenario: Link armado con generateLink
+- **WHEN** se genera una invitación con `generateLink({ type: "invite" })` para `e2e-<aleatorio>@e2e.test`, se arma `<origen>/auth/confirm?token_hash=<hashed_token>&type=invite`, la persona lo abre, toca "Continuar" y define su contraseña
+- **THEN** ingresa con su nombre visible y no se mandó ningún email
+
+#### Scenario: Invitación reenviada
+- **WHEN** el super-admin reenvía la invitación de `e2e-<aleatorio>@e2e.test` antes de que la acepte y la persona abre el link nuevo, toca "Continuar" y define su contraseña
+- **THEN** ingresa con su nombre visible, sin que se haya creado otra cuenta
 
 #### Scenario: Invitación vencida o usada
 - **WHEN** el link de invitación ya no sirve y la persona pide un link nuevo con su email en `/recuperar-contrasena`
