@@ -60,6 +60,10 @@ El área `/admin` SHALL dibujarse dentro de `AdminShell` (de `src/features/platf
 - **WHEN** el nombre es "  Almacén  Doña Rosa "
 - **THEN** el slug sugerido es `almacen-dona-rosa`
 
+#### Scenario: "Nueva organización" avisa mientras abre
+- **WHEN** el super-admin hace clic (o toca) "Nueva organización" y el servidor tarda en responder
+- **THEN** el ícono "+" del botón se cambia enseguida por una ruedita y su nombre accesible empieza con "Abriendo…", y al llegar la respuesta se ve `/admin/organizaciones/nueva` (fix post-archivo del 2026-12-11: sin `loading.tsx` la pantalla no se precarga y el botón parecía no responder en staging)
+
 ### Requirement: Detalle de la organización con sus locales
 `/admin/organizaciones/[orgId]` SHALL validar `orgId` con Zod (uuid) y mostrar el 404 uniforme si está mal formado o no existe. MUST mostrar los datos de la organización, sus locales (nombre, dirección, estado) y un formulario "Agregar local" (nombre obligatorio de 1 a 120 caracteres, dirección opcional de hasta 200) que llama a `create_location` con la sesión del super-admin. Los errores MUST traducirse en castellano (`23505` → "Ya existe un local con ese nombre en este comercio"). Después de agregar, el local MUST verse en la lista sin recargar a mano.
 
