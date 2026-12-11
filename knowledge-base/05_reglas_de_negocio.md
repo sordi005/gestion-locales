@@ -20,7 +20,7 @@ Dominios: TE (tenancy) · AU (usuarios y acceso) · CA (catálogo) · PC (precio
 ## Usuarios y acceso (RN-AU)
 
 - **RN-AU-01** [R] No hay registro público. Los usuarios entran **por invitación** (email), que emite el super-admin en la Etapa 0.
-- **RN-AU-02** [S] Cada persona tiene su **usuario individual**, para que cada venta, anulación y arqueo quede trazable (`created_by`). Pendiente de validar (PQ-05).
+- **RN-AU-02** [S] Cada persona tiene su **usuario individual**, para que cada venta, anulación y arqueo quede trazable (`created_by`). No se relevó en las visitas: queda como SU-16 (DD-36).
 - **RN-AU-03** [S] La sesión persiste en el dispositivo. En el cambio de turno, quien sale **cierra su caja con arqueo** y cierra sesión; quien entra inicia sesión y abre la caja. La UI muestra siempre quién tiene la sesión abierta.
 - **RN-AU-04** [K] Deshabilitar una membresía revoca el acceso de inmediato (RLS valida `status = 'active'` en cada consulta).
 - **RN-AU-05** [K] El super-admin no es un rol de organización. Todas sus escrituras sobre datos de un cliente se registran en `audit_events`.

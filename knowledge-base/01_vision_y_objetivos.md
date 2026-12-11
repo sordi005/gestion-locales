@@ -59,7 +59,7 @@ Detalle del dominio de ventas, pagos y caja: `13_ventas_pagos_y_caja.md`.
 
 - **Facturación electrónica ARCA** (Etapa 2; puerta abierta con `fiscal_document_id`).
 - **Integración con Mercado Pago Point / QR o posnet** (Etapa 2; puerta abierta con `external_provider` / `external_id`).
-- **Fiado / cuenta corriente de clientes** (a preguntar a los pilotos, PQ-02) y **cuenta corriente con proveedores** (PQ-14).
+- **Fiado / cuenta corriente de clientes** (DD-35: el comercio lo sigue llevando por su cuenta; se revisa en la Etapa 1) y **cuenta corriente con proveedores** (PQ-14).
 - **Catálogo maestro compartido** entre clientes (idea para la Etapa 1, PQ-21).
 - Registro por cuenta propia, suscripciones y cobro dentro del producto (Etapa 2); cobro manual desde la Etapa 1.
 - Modo sin conexión **completo** (offline-first de toda la app). La venta sin conexión: Etapa 0 **solo en línea** (DD-31), Etapa 1 cola (DD-20, opción B).

@@ -13,7 +13,7 @@
 | Cliente final | Ninguno (no es usuario) | — | Compra en el mostrador. Recibe el comprobante interno *"no válido como factura"* si lo pide. | Indirecta. |
 | Mercado Pago / banco / posnet | Sistemas externos (sin integración en la Etapa 0) | — | Por donde entran los cobros electrónicos. El cajero marca el medio a mano y controla los totales por fuera. | Indirecta: control manual con los totales por medio (RN-CJ-10). |
 
-**Suposición:** hay más de un turno y, a veces, más de un empleado por local; el número exacto se releva en cada piloto (PQ-05).
+**Relevado (2026-12, DD-36):** de 2 a 3 turnos y de 1 a 4 empleados por local; el número exacto se confirma en cada piloto.
 **Suposición:** cada persona tiene su **usuario individual** (email + contraseña) para que cada venta, anulación y arqueo quede trazable (RN-AU-02). El cambio rápido de usuario con PIN en la PC compartida es candidato para la Etapa 1 (PQ-05).
 
 ## Modelo de pertenencia
