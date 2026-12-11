@@ -87,3 +87,12 @@ Un **sistema de gestión SIMPLE** para el comercio independiente: **ventas + sto
 - El adaptador de **ventas de DEBO** y la importación de ventas como fuente principal del stock. Ahora las ventas nacen en la app.
 - Todo lo específico de YES/DEBO (riesgo RE-01, Gate 0 de DEBO, PQ-01/02 sobre DEBO).
 - **Se mantiene:** el stack, multi-tenant + RLS, los roles, el catálogo, las compras con lotes y vencimientos, las mermas, los conteos, el motor de importación genérico (ahora solo para el catálogo), Strict TDD y OpenSpec.
+
+## 8. Primera ronda de visitas (2026-12)
+
+- **Visitas:** 3 charlas completas registradas en la planilla de la guía, más lo que el fundador vio en otros kioscos del barrio. Ninguno se sumó al piloto solo con la presentación.
+- **Turnos y caja:** de 2 a 3 turnos y de 1 a 4 empleados. Unos kioscos cuentan la plata en cada cambio de turno; otros, una sola vez al final del día.
+- **Fiado:** dos de tres lo dan, a unos 3 o 4 clientes, en una libreta. **Decisión (DD-35):** no entra en la Etapa 0; la venta fiada se registra con el medio "Fiado (libreta)" (SU-17).
+- **Medios de pago:** efectivo y Mercado Pago en todos; varios usan todos los medios.
+- **Equipos:** casi todos con celular; pocos con PC, y otros pueden conseguirla; muy pocos con lector. Sin wifi o conexión estable, no son pilotos.
+- **Decisión (DD-36):** se cierra el relevamiento y los pilotos se buscan en una segunda ronda, con la venta y la caja andando.

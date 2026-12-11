@@ -327,6 +327,7 @@ Construir **A** para el día 1 con todos los invariantes, y dejar **B** diseñad
 - **Beneficio:** elimina el riesgo de medios marcados mal (RE-05) y habilita la conciliación automática.
 
 ### 9.3 Fiado (cuenta corriente de clientes) — según PQ-02
+- **Decisión (DD-35, 2026-12-11):** fuera de la Etapa 0. El comercio sigue con su libreta, y la venta fiada se registra con un medio propio "Fiado (libreta)", de tipo `other` y con el nombre del cliente como referencia opcional (SU-17; el detalle lo define C-15). Este esbozo queda para la Etapa 1.
 - **Esbozo:** tabla `customers`; un `kind` nuevo `customer_account` en `payment_methods`; el "pago" con fiado genera un cargo en la cuenta del cliente; cuando el cliente paga su deuda, un movimiento de caja nuevo (`customer_payment`, si es en efectivo) o un pago por otro medio. El modelo actual lo admite sin cambios de fondo.
 
 ### 9.4 Cuenta corriente con proveedores — según PQ-14

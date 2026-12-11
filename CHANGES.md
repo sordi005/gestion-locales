@@ -85,7 +85,7 @@ C-08 catalog-schema-rls
 
 ```
 C-14 cash-sessions-schema                                 (+ C-08)
-  └── C-15 sales-payments-schema                          ⚠ PQ-02 / PQ-04 / PQ-05
+  └── C-15 sales-payments-schema                          ✅ PQ-02 / PQ-04 / PQ-05
         ├── C-16 register-sale-rpc                        (+ C-13)
         │     ├── C-18 void-sale-rpc                      (+ C-17)
         │     └── C-24 sale-receipt                       (+ C-20)
@@ -199,11 +199,11 @@ C-21 + C-23 + C-25 + C-26 + C-29 + C-33 + C-34 + C-35 + C-36   →   C-37 day1-e
 | Change | Estado | Pregunta(s) | Qué hacer mientras tanto |
 |---|---|---|---|
 | C-59 `cart-price-override` | ⛔ **BLOQUEADO** | PQ-11 (¿se permite cambiar el precio de una línea? ¿quién? ¿descuentos o redondeo del total?) | No proponer. Cambiar el precio vía catálogo (C-09) o vender como ítem manual (`F8`) |
-| C-15 `sales-payments-schema` | ⚠ CONDICIONAL | PQ-02 **fiado**: si algún piloto lo exige en la Etapa 0, hay que decidirlo **antes de proponer C-15** (agrega `kind = customer_account`, `customers` y un change nuevo no planificado; el modelo lo admite sin cambios de fondo, 13 §9.3). PQ-04 medios reales. PQ-05 ¿el `employee` ve las ventas del local o solo su sesión? | Construir con los 6 medios por defecto y `employee` con lectura del local (propuesta de 04 §RLS) |
-| C-14 `cash-sessions-schema` | ⚠ CONDICIONAL | PQ-05 (¿un solo cajón? ¿turnos?) | Una caja por local, modelo listo para varias (DD-16) |
-| C-19 `pos-sale-screen` | ⚠ CONDICIONAL | PQ-03 **dispositivos** (PC, lector, celular) y PQ-12 (productos por peso). Los atajos son una propuesta que se valida en la visita | Implementar el mapa de atajos de 08 como datos configurables |
+| C-15 `sales-payments-schema` | ✅ RESPONDIDA (2026-12-11) | ✅ PQ-02 (DD-35, fiado fuera; venta fiada con el medio "Fiado (libreta)", SU-17), PQ-04 (6 medios por defecto), PQ-05 (DD-36). Dejar el tipo de medio de pago extensible para una futura cuenta corriente | Construir con los 6 medios por defecto más "Fiado (libreta)" y `employee` con lectura del local (propuesta de 04 §RLS) |
+| C-14 `cash-sessions-schema` | ✅ RESPONDIDA (2026-12-11) | ✅ PQ-05 respondida (DD-36, SU-04); supuestos SU-03 un cajón, SU-16 email por empleado | Una caja por local, modelo listo para varias (DD-16) |
+| C-19 `pos-sale-screen` | ⚠ CONDICIONAL | ✅ PQ-03 (DD-36: casi todos con celular, pocos con PC o lector). Sigue PQ-12 (productos por peso, parcial). Los atajos son una propuesta que se valida en la visita | Implementar el mapa de atajos de 08 como datos configurables |
 | C-20 `pos-checkout-payments-ui` | ⚠ CONDICIONAL | PQ-06 (efectivo con vuelto, Propuesta LT), PQ-04 | Construir según 13 §3; ajustar medios en la visita |
-| C-21 `pos-mobile-layout` | ⚠ CONDICIONAL | PQ-03: si ningún piloto cobra desde el celular el Día 1, se puede pasar a S1 sin riesgo | Mantener en D1 hasta conocer los dispositivos (el hito KB exige venta mobile) |
+| C-21 `pos-mobile-layout` | ✅ RESPONDIDA (2026-12-11) | ✅ PQ-03 (DD-36): casi todos cobran con el celular, pocos con PC o lector. Sigue abierta solo PQ-24 (impresora), que es de C-24 | Se mantiene en D1: el celular es la entrada principal |
 | C-22 / C-23 `cash-*-ui` | ⚠ CONDICIONAL | PQ-05 (turnos, quién ve montos), PQ-15 (arqueo ciego y tolerancia) | Arqueo ciego (DD-15) y tolerancia $0 por defecto, ambos parametrizables |
 | C-18 / C-25 `void-sale-*` | ⚠ CONDICIONAL | PQ-06 (venta que se anula, no se edita), PQ-07 (ventana de 10 min para el cajero) | `sale_void_window_minutes = 10` como parámetro de la organización |
 | C-24 `sale-receipt` | ⚠ CONDICIONAL | PQ-03 (¿hay impresora?), PQ-24 (impresión silenciosa) | Comprobante en pantalla + impresión del navegador |
@@ -844,7 +844,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-14] `cash-sessions-schema`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-05
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-05 respondida (DD-36, SU-04); supuestos SU-03 un cajón, SU-16 email por empleado
 - **Scope**: Cajas, sesiones y movimientos (base de US-040, US-041)
   - Migración: `cash_registers` (trigger `AFTER INSERT` sobre `locations` crea la "Caja 1" + backfill, DD-16), `cash_sessions` (índice único parcial `(register_id) WHERE status = 'open'`; `previous_session_id`, `opening_expected`, `opening_difference`), `cash_movements` (`expense`/`supplier_payment`/`withdrawal`/`deposit`/`refund`; `CHECK` de descripción obligatoria en gasto; `purchase_id` y `sale_id` sin FK por ahora: las agregan C-31 y C-15)
   - `private.session_is_open(session)`; RLS según 04 §RLS; `cash_movements` con privilegios por columna y trigger que solo permite anular
@@ -864,7 +864,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-15] `sales-payments-schema`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-02 (decidir el fiado **antes** de proponer), PQ-04, PQ-05
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-02 (DD-35, fiado fuera; venta fiada con el medio "Fiado (libreta)", SU-17), PQ-04 (6 medios por defecto), PQ-05 (DD-36). Dejar el tipo de medio de pago extensible para una futura cuenta corriente
 - **Scope**: Tablas de ventas, pagos y medios con las invariantes de dinero en la base
   - Migración: `payment_methods` (trigger `AFTER INSERT` sobre `organizations` crea los 6 medios por defecto en orden + backfill; `UNIQUE (organization_id) WHERE kind = 'cash' AND is_active`; `requires_reference`), `sales` (`id` lo genera el cliente, `sale_number`, `sold_at`, `status`, `origin` online/offline_queue, `late_sync`, `fiscal_document_id NULL`, columnas de anulación), `sale_items` (`item_type` product/manual, `list_price`, `unit_cost`, `cost_basis`, `sold_at` copiado, `UNIQUE (sale_id, line_no)`), `payments` (`method_kind`, `cash_received`, `change_given`, `reference`, `external_provider`/`external_id` NULL, índice único parcial), `fiscal_documents` (placeholder sin políticas de escritura)
   - **Constraint triggers `DEFERRABLE INITIALLY DEFERRED`**: ≥ 1 línea, Σ pagos confirmados = total, ≤ 1 pago en efectivo; CHECKs de pago y vuelto
@@ -949,7 +949,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 > C-19 abre la fase; después C-20, C-26 y la rama de caja (C-22 → C-23) corren en paralelo. C-21, C-24 y C-34 esperan a C-20.
 
 ### [C-19] `pos-sale-screen`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-03, PQ-12
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-03 (DD-36) · ⚠ CONDICIONAL PQ-12 (por peso, parcial)
 - **Scope**: Pantalla de venta, layout de PC con teclado y lector (US-020, US-092, parte de US-093)
   - Ruta `/l/[locationId]/vender`; si no hay sesión de caja abierta, lleva a `/l/[id]/caja` (apertura, C-22)
   - Estado del carrito (reducer) sobre el dominio de C-13, **persistido en IndexedDB** a cada cambio y recuperado al recargar (RN-OF-03); `id` de venta UUID v7 al abrir el carrito (DD-31)
@@ -995,7 +995,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-21] `pos-mobile-layout`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-03 (si ningún piloto cobra desde el celular el Día 1, puede pasar a S1)
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-03 (DD-36): casi todos cobran con el celular
 - **Scope**: Layout de celular de la pantalla de venta (US-021, US-095)
   - Mismo dominio y mismos componentes que C-19/C-20: cámara continua arriba (`<Scanner/>`), lista de carrito colapsable, total y botón "Cobrar" fijos abajo, botones grandes, una mano
   - Cobro en celular: botones de medios, teclado numérico propio, montos sugeridos, botones de billetes, "Confirmar"
@@ -1791,7 +1791,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 
 - **Etapa 1 — 5 a 20 locales** (alta asistida, cobro manual):
   - **Cola de ventas sin conexión** (outbox en IndexedDB + sincronizador idempotente por `id`, `late_sync` y `has_late_sales`, "ventas a revisar", refresco de sesión; 13 §8.4): el diseño "listo para la cola" ya está en C-13, C-16 y C-11 (DD-31). ALTO, se adelanta si los pilotos muestran cortes relevantes.
-  - **Fiado** (cuenta corriente de clientes: `customers`, `kind = customer_account`, `customer_payment`; PQ-02) y **cuenta corriente con proveedores** (PQ-14). Si PQ-02 lo adelanta a la Etapa 0, decidirlo antes de proponer C-15.
+  - **Fiado** (cuenta corriente de clientes: `customers`, `kind = customer_account`, `customer_payment`; PQ-02) y **cuenta corriente con proveedores** (PQ-14). PQ-02 decidida (DD-35): fuera de la Etapa 0; se revisa en la Etapa 1.
   - Catálogo maestro compartido entre clientes (PQ-21), gestión de usuarios por el `owner` y cambio rápido de usuario con PIN (PQ-05), notificaciones, términos y privacidad publicados (PQ-18), importación de stock inicial desde el Excel (PQ-23), impresión silenciosa o ESC/POS (PQ-24), administración de plantillas globales de importación, cobro manual del servicio.
 - **Etapa 2 — SaaS** (registro por cuenta propia): **facturación ARCA** (`fiscal_documents`, nota de crédito, 13 §9.1), **integración con Mercado Pago Point / QR dinámico / posnet** (`external_provider`/`external_id`, 13 §9.2), landing, planes y suscripciones, onboarding autoservicio.
 - **Fuera de alcance en todas las etapas hasta que el uso real lo pida**: app nativa, descuentos y promociones configurables, listas de precios por cliente, transferencias entre locales, órdenes de compra, varias cajas por local.
@@ -1817,14 +1817,14 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 | C-11 | `catalog-local-cache` | 2 | D1 | MEDIO | C-08, C-06, C-03 | — |
 | C-12 | `product-quick-create` | 2 | D1 | BAJO | C-09, C-10, C-11, C-64 | — |
 | C-13 | `pos-payments-domain` | 3 | D1 | MEDIO | C-03 | — |
-| C-14 | `cash-sessions-schema` | 3 | D1 | ALTO | C-04, C-08 | ⚠ PQ-05 |
-| C-15 | `sales-payments-schema` | 3 | D1 | ALTO | C-14, C-08 | ⚠ PQ-02, PQ-04, PQ-05 |
+| C-14 | `cash-sessions-schema` | 3 | D1 | ALTO | C-04, C-08 | ✅ PQ-05 (DD-36) |
+| C-15 | `sales-payments-schema` | 3 | D1 | ALTO | C-14, C-08 | ✅ PQ-02 (DD-35), PQ-04, PQ-05 (DD-36) |
 | C-16 | `register-sale-rpc` | 3 | D1 | ALTO | C-15, C-13 | — |
 | C-17 | `cash-close-rpc` | 3 | D1 | ALTO | C-15 | — |
 | C-18 | `void-sale-rpc` | 3 | D1 | ALTO | C-16, C-17 | ⚠ PQ-06, PQ-07 |
-| C-19 | `pos-sale-screen` | 4 | D1 | MEDIO | C-10, C-11, C-12, C-13, C-14, C-06, C-65 | ⚠ PQ-03, PQ-12 |
+| C-19 | `pos-sale-screen` | 4 | D1 | MEDIO | C-10, C-11, C-12, C-13, C-14, C-06, C-65 | ⚠ PQ-12 (PQ-03 ✅) |
 | C-20 | `pos-checkout-payments-ui` | 4 | D1 | MEDIO | C-19, C-16, C-13 | ⚠ PQ-04, PQ-06 |
-| C-21 | `pos-mobile-layout` | 4 | D1 | MEDIO | C-19, C-20 | ⚠ PQ-03 |
+| C-21 | `pos-mobile-layout` | 4 | D1 | MEDIO | C-19, C-20 | ✅ PQ-03 (DD-36) |
 | C-22 | `cash-open-movements-ui` | 4 | D1 | ALTO | C-14, C-17, C-09 | ⚠ PQ-05, PQ-15 |
 | C-23 | `cash-close-arqueo-ui` | 4 | D1 | ALTO | C-22, C-17 | ⚠ PQ-15 |
 | C-24 | `sale-receipt` | 4 | D1 | BAJO | C-16, C-20 | ⚠ PQ-03, PQ-24 |
@@ -1871,7 +1871,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 | C-65 | `tolerant-name-search` | 2 | D1 | MEDIO | C-11, C-12, C-64 | — |
 
 **Governance**: 3 CRITICO (C-04, C-05, C-07) · 19 ALTO · 34 MEDIO · 9 BAJO.
-**Bloqueado (⛔)**: C-59 (PQ-11). **Condicionales (⚠)**: ver "Bloqueos y condicionales por preguntas abiertas" (fiado PQ-02 sobre C-15; dispositivos PQ-03 sobre C-19, C-21, C-24; PQ-08 sobre la importación C-27 a C-29). **PQ-01 y PQ-19: decididas** (DD-31 y decisión de infraestructura del fundador).
+**Bloqueado (⛔)**: C-59 (PQ-11). **Condicionales (⚠)**: ver "Bloqueos y condicionales por preguntas abiertas" (impresora PQ-24 sobre C-24; PQ-12 sobre C-19; PQ-08 sobre la importación C-27 a C-29). **PQ-01 y PQ-19: decididas** (DD-31 y decisión de infraestructura del fundador).
 
 **Primer change recomendado**: `C-01` (`foundation-setup`).
 

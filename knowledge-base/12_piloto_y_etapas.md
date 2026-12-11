@@ -30,10 +30,10 @@ Visita de configuración ──► Día 1: abrir caja y VENDER ──► Todos l
 | # | Condición | Pregunta |
 |---|---|---|
 | G-1 | **Decisión de venta sin conexión** tomada e implementada en su alcance | **Decidida (DD-31)**: solo en línea (Etapa 0), cola en Etapa 1 |
-| G-2 | Pilotos elegidos y fecha fijada | PQ-09 |
-| G-3 | Dispositivos e internet de cada piloto verificados (celular y cámara; PC y lector si hay; impresora; señal) | PQ-03 |
+| G-2 | Pilotos elegidos y fecha fijada | PQ-09: segunda ronda de visitas con la venta y la caja andando (DD-36) |
+| G-3 | Dispositivos e internet de cada piloto verificados (celular y cámara; PC y lector si hay; impresora; señal) | PQ-03 (relevado en general, DD-36; se verifica en cada piloto) |
 | G-4 | Catálogo disponible (archivo o plan de alta por escaneo) | PQ-08 |
-| G-5 | Medios de pago, turnos y usuarios relevados | PQ-04, PQ-05 |
+| G-5 | Medios de pago, turnos y usuarios relevados | **Relevados (DD-36)**: PQ-04, PQ-05; fiado fuera (DD-35) |
 | G-6 | Propuestas del lead técnico validadas por el fundador | PQ-06 |
 | G-7 | Acuerdo de piloto por escrito (duración, datos, confidencialidad; el sistema no factura) | PQ-18, PQ-25 |
 | G-8 | Producción en planes pagos con backups | PQ-19 |
@@ -117,7 +117,7 @@ Visita de configuración ──► Día 1: abrir caja y VENDER ──► Todos l
 **Etapa 0 (piloto):**
 - Registro por cuenta propia, suscripciones, planes y cobro del servicio.
 - Facturación ARCA e integración con Mercado Pago / posnet (solo las puertas en el modelo, DD-05).
-- Fiado y cuenta corriente con proveedores (salvo que PQ-02 lo adelante).
+- Fiado (DD-35: lo lleva el comercio por su cuenta) y cuenta corriente con proveedores.
 - Catálogo maestro compartido.
 - Descuentos y promociones configurables; listas de precios por cliente; varias cajas por local.
 - Gestión de usuarios por el cliente (la hace el super-admin). **Suposición.**
