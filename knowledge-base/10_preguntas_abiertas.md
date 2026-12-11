@@ -24,7 +24,7 @@
 **Fuente A:** las ventas restan stock. **Fuente B:** el ítem manual no tiene producto y los servicios no tienen stock. **Resolución propuesta:** ambos se venden sin afectar stock (RN-VT-04, RN-CA-09) y el monto vendido como ítem manual se informa en calidad de datos (RN-ES-10).
 
 ### IN-07 — Nombre del repositorio vs. nombre del producto
-**Fuente A:** el repositorio se llama con la marca del cliente anterior. **Fuente B:** el pivot dice que ya no representa al producto. **Resolución propuesta:** usar `[NOMBRE-PRODUCTO]` en código visible, manifest y documentación hasta resolver PQ-16; evaluar renombrar el repositorio entonces.
+**Fuente A:** el repositorio se llama con la marca del cliente anterior. **Fuente B:** el pivot dice que ya no representa al producto. **Resolución propuesta:** usar `[NOMBRE-PRODUCTO]` en código visible, manifest y documentación hasta resolver PQ-16; evaluar renombrar el repositorio entonces. **Actualización (2026-12-11):** PQ-16 decidida, el producto se llama **Vendí** (DD-37). El reemplazo de `[NOMBRE-PRODUCTO]` y el posible cambio de nombre del repositorio los coordina el lead técnico.
 
 ## Preguntas abiertas (priorizadas)
 
@@ -45,7 +45,7 @@
 | PQ-13 | Media | Reglas de la **actualización masiva**: ¿redondeo a $10, $50 o $100? ¿Por categoría, por proveedor o ambos? ¿Revisan producto por producto? | RN-PC-03, RN-PC-04 | Fundador con pilotos |
 | PQ-14 | Media | **Cuenta corriente con proveedores** (deudas, pagos por transferencia): ¿Etapa 1? | RN-CJ-05; alcance de la Etapa 1 | Fundador |
 | PQ-15 | Media | **Arqueo:** ¿ciego o mostrando el esperado? ¿El cajero ve su diferencia? ¿Tolerancia que no exige nota? | RN-CJ-08, RN-CJ-09, DD-15 | Fundador con pilotos |
-| PQ-16 | Media | ¿Cuál es el **nombre del producto**? | Manifest de la PWA, dominio, marca (hasta entonces `[NOMBRE-PRODUCTO]`) | Fundador |
+| **PQ-16** | **DECIDIDA (2026-12-11)** | ~~¿Cuál es el nombre del producto?~~ **Respuesta del fundador (DD-37):** **Vendí** (en dominios y direcciones, sin tilde: `vendi`). Bajada: "Ventas, caja y stock para tu kiosco". | Ya no bloquea. C-35 (manifest) y el reemplazo de `[NOMBRE-PRODUCTO]` | Fundador (decidida) |
 | PQ-17 | Media | ¿Cuál es el **precio** para kioscos independientes y la propuesta después del piloto? | Cierre del piloto (antes del día 30) | Fundador |
 | PQ-18 | Media | **Legal:** términos de uso, política de privacidad (Ley 25.326), acuerdo de piloto (datos y confidencialidad), aclaración de que el sistema es de control interno y no reemplaza la facturación. | Cobro (Etapa 1); acuerdo de piloto antes del día 1 | Fundador con asesor legal/contable |
 | **PQ-19** | **DECIDIDA (2026-10-01)** | ~~Infraestructura paga desde el piloto: Supabase Pro (backups, sin pausa) y Vercel Pro (uso comercial). ¿Se asume el costo?~~ **Respuesta (DD-32):** planes pagos de Supabase Pro y Vercel Pro desde el Día 1 del piloto; costo asumido por el fundador. | Ya no bloquea. | Fundador (decidida) |

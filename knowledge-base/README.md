@@ -1,6 +1,6 @@
 # [NOMBRE-PRODUCTO] — Base de Conocimiento
 
-> Nombre del producto pendiente (PQ-16). El nombre del repositorio es técnico y **ya no representa al producto**: no usar la marca del cliente anterior en ningún lugar visible.
+> El producto se llama **Vendí** (DD-37; resuelve PQ-16). El nombre del repositorio es técnico y **ya no representa al producto**: no usar la marca del cliente anterior en ningún lugar visible.
 > **Fuente autoritativa:** `docs/relevamiento-pivot-2026-10-01.md` (pivot del 2026-10-01). `docs/relevamiento-inicial.md` es solo histórico (ver 09 §Historia).
 
 ## Resumen ejecutivo
