@@ -844,7 +844,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-14] `cash-sessions-schema`
-- **Estado**: `[~]` propuesta lista en la rama `feat/C-14-cash-sessions-schema` (2026-12-11), esperando el OK del fundador para el PR · Prioridad **D1** · ✅ PQ-05 respondida (DD-36, SU-04); supuestos SU-03 un cajón, SU-16 email por empleado. Decisiones del fundador (2026-12-11): sesión olvidada = abierta hace más de 16 h; el retiro lo registra cualquier rol
+- **Estado**: `[~]` propuesta aprobada por el fundador, en el PR #55 (2026-12-11), esperando el merge · Prioridad **D1** · ✅ PQ-05 respondida (DD-36, SU-04); supuestos SU-03 un cajón, SU-16 email por empleado. Decisiones del fundador (2026-12-11): sesión olvidada = abierta hace más de 16 h; el retiro lo registra cualquier rol
 - **Scope**: Cajas, sesiones y movimientos (base de US-040, US-041)
   - Migración: `cash_registers` (trigger `AFTER INSERT` sobre `locations` crea la "Caja 1" + backfill, DD-16), `cash_sessions` (índice único parcial `(register_id) WHERE status = 'open'`; `previous_session_id`, `opening_expected`, `opening_difference`), `cash_movements` (`expense`/`supplier_payment`/`withdrawal`/`deposit`/`refund`; `CHECK` de descripción obligatoria en gasto; `purchase_id` y `sale_id` sin FK por ahora: las agregan C-31 y C-15)
   - `private.session_is_open(session)`; RLS según 04 §RLS; `cash_movements` con privilegios por columna y trigger que solo permite anular
