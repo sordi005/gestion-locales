@@ -4,8 +4,9 @@
 
 ## 0. Aprobación y punto de partida
 
-- [ ] 0.1 **[CHECKPOINT — fundador]** El "Resumen para el fundador" de `design.md` se le muestra a Santiago en la sesión de propuesta, que espera su OK antes de abrir el PR. Anotar acá su respuesta y, si cambia algo, actualizar specs, design y estas tareas antes de la 0.2.
+- [x] 0.1 **[CHECKPOINT — fundador]** El "Resumen para el fundador" de `design.md` se le muestra a Santiago en la sesión de propuesta, que espera su OK antes de abrir el PR. Anotar acá su respuesta y, si cambia algo, actualizar specs, design y estas tareas antes de la 0.2.
   - Respuestas previas del fundador (2026-12-11): sesión olvidada = abierta hace más de 16 horas; el retiro lo registra cualquier rol.
+  - Respuesta del fundador (2026-12-11): diseño aprobado sin cambios ("Aprobado, subila").
 - [ ] 0.2 Mirar qué ya está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`) y confirmar que el PR de esta propuesta está mergeado en `main`. Medir la red de seguridad (Vitest, pgTAP avisando antes, lint, typecheck, build) y anotar los números; si algo falla, PARAR y reportarlo como falla previa.
 - [ ] 0.3 Leer las migraciones de C-04 y C-08 para copiar sus convenciones (normalización de textos, auditoría, nombres de constraints, `revoke`/`grant`) y la estructura de `022-tenancy-rls.test.sql` y `041-catalog-rls.test.sql` para los tests A↔B.
 
