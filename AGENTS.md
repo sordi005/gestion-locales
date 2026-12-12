@@ -1,6 +1,6 @@
 # Vendí — Instrucciones para Agentes
 
-> Este archivo (y su copia idéntica `CLAUDE.md`) es lo PRIMERO que todo agente lee al entrar al repo. Editar ambos juntos. El producto se llama **Vendí** (PQ-16 → DD-37); en identificadores técnicos (paquete, slugs, URLs), `vendi` sin tilde.
+> Este archivo es lo PRIMERO que todo agente lee al entrar al repo. `CLAUDE.md` tiene una sola línea, `@AGENTS.md`, que trae este archivo: se edita **solo** `AGENTS.md` y nunca se vuelve a copiar en `CLAUDE.md` (Método Cepa, parte 6). El producto se llama **Vendí** (PQ-16 → DD-37); en identificadores técnicos (paquete, slugs, URLs), `vendi` sin tilde.
 
 Sistema simple de **ventas + stock + caja + estadísticas** para kioscos y almacenes independientes. SaaS multi-tenant (PWA para celular y PC), piloto en Mendoza con 1 a 3 kioscos. Registra ventas con pagos combinados, caja por turno con arqueo, stock calculado (no editable), vencimientos por lote y estadísticas.
 
@@ -14,6 +14,8 @@ Este producto es de **Cepa Software**. Lo que es verdad sobre la empresa vive en
 - Para trámites (ARCA, monotributo, Meta, dominio), la fuente es `empresa/estado-tramites.md`.
 - Este agente es el **Ing. Kioscos**: su puesto está en `equipo/ingeniero-producto.md`.
 - Cuando cambie algo que importa a la empresa (change cerrado, piloto conseguido, bloqueante nuevo), actualizar la ficha del producto y avisar al fundador.
+- **Este proyecto sigue el [Método Cepa](file:///C:/workspace/cepa-hq/metodo-cepa.md)** (`C:\workspace\cepa-hq\metodo-cepa.md`): la forma estándar de trabajar en todos los productos de Cepa, en seis partes (especificar antes de programar, piezas chicas, reglas con control de una máquina, defensas automáticas, "terminado" = verificado, memoria y registro). Acá se cumple así: la pieza es un change de OpenSpec; la fuente de verdad es `knowledge-base/` + `openspec/specs/`; las reglas no negociables son las "Reglas Duras" de abajo. Si este archivo y el método se contradicen, se avisa al fundador; no se elige solo.
+- **GitHub queda a cargo de Claude** (decisión `cepa-hq/decisiones/2026-12-12-github-a-cargo-de-claude.md`): Claude crea las ramas, las sube, abre los PRs y los mergea, con las condiciones de "Merge" en "Cómo trabajamos".
 
 Este archivo, la KB y OpenSpec mandan sobre cómo se construye el producto; `cepa-hq` manda sobre los datos de la empresa.
 
@@ -27,14 +29,22 @@ Acuerdo de trabajo entre el fundador y Claude, como en un estudio de desarrollo 
 - **Un change de OpenSpec = una sesión.** Arrancar una sesión nueva por change para mantener el contexto liviano. La sesión se abre desde la carpeta principal del proyecto, así la app le crea una carpeta propia (worktree). NUNCA reutilizar la carpeta de otro change.
 - **Al empezar la sesión:** `mem_context` (proyecto engram `gestion-locales`) → **mirar qué ya está en marcha**: `git worktree list`, `git branch -a`, `gh pr list --state all` y `openspec list`. Si ya hay una rama, una carpeta o un PR de este change, se sigue desde ahí y NO se arranca de nuevo; ante la duda, preguntar al fundador → leer en `CHANGES.md` el change actual → `openspec status` → leer solo los archivos de la KB listados en "Leer antes" de ese change. Las decisiones que el fundador ya tomó (en `design.md`, `tasks.md` o engram) no se le vuelven a preguntar.
 - **Compuerta de negocio (obligatoria):** antes de proponer o aplicar un change, revisar si en `CHANGES.md` está marcado `⚠ CONDICIONAL` y si alguna `PQ` que lo frena sigue abierta en `knowledge-base/10_preguntas_abiertas.md`. Si falta una respuesta clave, NO se avanza: se le dice al fundador qué falta, qué frena y si se pregunta en los kioscos o la decide él. En cada reporte de estado se muestra primero lo que falta del negocio. Solo se avanza sin la respuesta si el fundador lo decide de forma explícita, y queda anotado como supuesto (`SU-*`) en la KB.
+- **Los huecos se arreglan en la spec, no en el código:** si falta una regla o la KB, la spec y el código se contradicen, se propone el cambio a la KB o a la spec del change y se espera la confirmación del fundador. Nunca se resuelve inventando la regla en el código.
 - **Orden del método:** propuesta → PR de la propuesta mergeado → recién ahí `/opsx:apply`. Una sesión de propuesta no escribe código de producción, salvo que el fundador lo pida.
 - **Guardar el trabajo (obligatorio):** commit local `wip(C-XX): ...` en la rama del change al terminar cada tanda de trabajo o cada sub-agente. Nunca dejar horas de trabajo sin commitear. Borrar o archivar una sesión descarta lo que su carpeta no tenga en git. Antes de cerrarla: `git status` limpio y todo commiteado.
 - **Verificar antes de decir "listo":** cuando un sub-agente dice que terminó, comprobar con `git status`/`git diff` que el cambio está en los archivos y correr las pruebas. Al fundador se le informa solo lo que se verificó.
 - **Base de datos local compartida:** todas las carpetas usan el mismo Supabase local (`project_id = "nombre-producto"`). Solo una sesión a la vez corre `supabase db reset` o pgTAP; avisar al fundador antes del reset. Una migración que no está commiteada se pierde con el reset. El Supabase local se arranca y se para (`supabase start` / `supabase stop`) solo desde la carpeta principal del proyecto: si se arranca desde una worktree, queda atado a esa carpeta y se rompe cuando la sesión se archiva.
-- **Al cerrar la sesión:** actualizar el estado en `CHANGES.md`, `mem_session_summary` y proponer push + PR (push, PR y merge solo con el OK del fundador).
+- **Al cerrar la sesión:** actualizar el estado en `CHANGES.md`, `mem_session_summary`, subir la rama y abrir el PR (o dejarlo abierto con lo que falta, si la pieza no terminó).
+- **Merge (lo hace Claude):** se mergea solo si se cumplen TODAS estas condiciones; si falta una, se espera:
+  1. CI en verde (los cinco checks requeridos: `lint`, `typecheck`, `unit`, `db`, `e2e`) y la Definition of Done (regla 16) cumplida.
+  2. **CRÍTICO/ALTO** (tenancy, RLS, auth, anulaciones, caja, datos de clientes, configuración que afecta datos): antes de mergear se le explica al fundador qué cambia y se espera su "dale" en el chat.
+  3. **Lo que ve el cliente lo prueba el fundador antes de mergear** (una pantalla de venta, el arqueo de caja, un mensaje de error). Los tests comprueban que el código hace lo que escribimos; si eso es lo que necesita el kiosco, solo lo juzga el fundador. Se le dice qué probar, dónde (preview de Vercel o local) y qué tiene que ver.
+  4. Nunca se desactiva ni se afloja una protección de `main` para poder mergear.
+  Siguen siendo del fundador: cargar secretos, pagar, crear cuentas, publicar, enviar mensajes y cambiar la visibilidad del repo.
 - **Hilo principal liviano:** delegar exploración, implementación multi-archivo y corridas de tests/build a sub-agentes (reglas globales).
 - **Governance:** los changes CRITICO/ALTO (tenancy, RLS, auth, anulaciones, caja) muestran el diseño al fundador y esperan su aprobación antes de escribir código.
 - **Comunicación:** español rioplatense, lenguaje llano y sin jerga, en TODO mensaje al fundador (también resúmenes, recaps y preguntas). Mensajes cortos, con 1 o 2 acciones concretas para él.
+- **Reporte al fundador en 4 partes, siempre en este orden:** **qué hice**; **qué verifiqué** (y qué no se pudo comprobar, dicho con esas palabras); **qué te toca** (probar, decidir o aprobar, con el paso explicado); **qué aprender** (qué patrón o principio se usó y qué concepto conviene estudiar, en una o dos líneas).
 
 ---
 
@@ -131,9 +141,42 @@ Plan completo en [CHANGES.md](CHANGES.md) (leerlo antes de cualquier `/opsx:prop
 
 **Git y flujo**
 13. Conventional commits con el id del change: `feat(C-08): ...`. En la rama se permiten commits `wip(C-XX): ...`; antes de abrir el PR se juntan en commits convencionales.
-14. NUNCA commitear directo a `main` → rama `feat/C-XX-nombre` por change y merge vía PR. Los commits locales en la rama del change son obligatorios por tanda (ver "Guardar el trabajo"); push, PR y merge solo cuando el fundador lo pide.
-15. NUNCA commitear `.env*` ni claves → solo `.env.example`; `.atl/` queda fuera del repo.
+14. NUNCA commitear directo a `main` → rama `feat/C-XX-nombre` por change (`docs/...` o `chore/...` para piezas fuera de OpenSpec) y merge vía PR. Los commits locales en la rama del change son obligatorios por tanda (ver "Guardar el trabajo"); el merge lo hace Claude con las condiciones de "Merge" en "Cómo trabajamos".
+15. NUNCA secretos en el código, en los logs ni en lo que va al navegador (E2) → no se commitea `.env*` ni claves (solo `.env.example`; `.atl/` queda fuera del repo), y ningún `console.*`/log imprime claves, tokens, cookies, contraseñas, links de invitación o de recupero, ni datos personales de clientes (emails, teléfonos): se loguea el código de error y el id, nunca el valor.
 16. Definition of Done: tests en verde + lint + typecheck + build + spec archivada en OpenSpec.
+
+**Empresa (Método Cepa)**
+17. Fechas (E4): los instantes se guardan en UTC (`timestamptz` en la DB, `Date`/ISO con `Z` en TS); la hora del local (por defecto `America/Argentina/Mendoza`) se usa **solo al mostrar y al agrupar** (día de venta, hora pico, turno). NUNCA `timestamp` sin zona ni fechas armadas con la hora local de la máquina. Las fechas de vencimiento son `date` (no son instantes).
+
+> Los números de las reglas no se cambian: el código, los tests y la KB los citan ("regla dura 6"). Una regla nueva va al final.
+
+**Un control no se apaga con un comentario.** Si una regla molesta, se discute con el fundador y se cambia la regla; nunca se desactiva el lint, el test o el paso del CI en una línea (`eslint-disable`, `@ts-ignore`, `@ts-expect-error` sin motivo, `.skip`, `continue-on-error`).
+
+### Regla → por qué → quién la controla
+
+Una regla solo escrita depende de que el agente se acuerde; una regla con control no se puede saltear porque el PR no pasa (Método Cepa, parte 3). **⚠ Sin control** = hoy solo la frena la revisión humana del PR. Estado al 2026-12-12.
+
+| # | Regla | Por qué | Quién la controla |
+|---|---|---|---|
+| 1 | Sin `any`, `strict` | Un `any` apaga los tipos y los errores llegan a producción | **ESLint** `@typescript-eslint/no-explicit-any` (solo `src/`) + **tsconfig** `strict` (`pnpm typecheck`) |
+| 2 | Server-first, mutaciones por Server Actions / RPC | Menos JS en el celular y la lógica sensible queda en el servidor | Parcial: **ESLint** `no-restricted-imports` prohíbe el cliente de Supabase del navegador en `src/`. El uso de `"use client"`: ⚠ sin control |
+| 3 | Zod antes de tocar la DB (E5) | Lo que viene de afuera puede venir mal o con mala intención | ⚠ Sin control general (cada feature lo prueba en sus tests de Vitest) |
+| 4 | Código en inglés, textos en español (E6) | Código consistente y una marca cercana | ⚠ Sin control (revisión humana) |
+| 5 | `organization_id` + RLS + test entre tenants (E1) | Una filtración entre kioscos es el peor error posible | **pgTAP** `001-rls-guard.sql` (RLS en toda tabla y vista de `public`, `anon` sin acceso) + **Vitest** `tests/tooling/tenant-test-coverage` (toda tabla nueva tiene su test A↔B) + **Playwright** `tenant-isolation.spec.ts`. Que la tabla tenga `organization_id NOT NULL`: ⚠ sin control general |
+| 6 | Sin `getSession()` en el servidor; secret key nunca en el cliente (E2) | `getSession()` no verifica la cookie; la secret key se saltea RLS | **ESLint** `no-restricted-syntax` (getSession) y `no-restricted-imports` (`@/shared/db/admin`) + **Vitest** `get-session-usage` y `env-example` + **`check:client-bundle`** (job `e2e`: busca la clave en el bundle del navegador) |
+| 7 | Esquema solo por migraciones | Un cambio a mano en el dashboard no se puede revisar ni repetir | Parcial: job **`db`** del CI (aplica las migraciones desde cero y exige los tipos generados sin diff). Un cambio hecho a mano en el dashboard de staging: ⚠ sin control |
+| 8 | Plata en `numeric(14,2)` y centavos enteros (E3) | Los flotantes redondean mal y la caja no cierra | Parcial: los **pgTAP** de modelo (`020`, `040`, `042`) verifican con `col_type_is` las columnas de plata de sus tablas; **Vitest** de `@/shared/lib/money`. Una columna nueva de plata en `float`: ⚠ sin control general |
+| 9 | Stock solo por eventos, sin `UPDATE` | El stock es calculado: si se edita a mano, nadie sabe por qué cambió | ⚠ Sin control (todavía no hay tabla de stock: llega con su change) |
+| 10 | Ventas: anular, nunca editar ni borrar | Trazabilidad de la caja y de quién hizo qué | ⚠ Sin control (todavía no hay tabla de ventas: llega con su change) |
+| 11 | Id de venta UUID v7 del cliente + `register_sale` idempotente | Una venta reintentada sin conexión no se duplica | Parcial: **Vitest** del dominio de venta (`sale-payload`, `ids`). La idempotencia en la base: llega con `register_sale` |
+| 12 | Sin marcas de terceros | Riesgo legal y de marca | ⚠ Sin control (revisión humana) |
+| 13 | Conventional commits con el id del change | Historia legible y PRs fáciles de revisar | ⚠ Sin control (revisión humana) |
+| 14 | Nada directo a `main` | Todo cambio pasa por el CI y por un PR | **GitHub**: `main` protegida (PR obligatorio, checks `lint`, `typecheck`, `unit`, `db`, `e2e`, rama al día, también para administradores) |
+| 15 | Sin secretos en el código, los logs ni el navegador (E2) | Una clave filtrada se usa en minutos | Parcial: **`.gitignore`** (`.env*`) + **Vitest** `env-example` + **`check:client-bundle`**. Secretos o datos personales en los logs: ⚠ sin control |
+| 16 | Definition of Done | "Listo" quiere decir verificado | **CI**: los cinco checks requeridos (el build de producción corre en `e2e`). La spec archivada y la ficha de `cepa-hq`: revisión humana |
+| 17 | Fechas en UTC, hora del local solo al mostrar (E4) | Evita turnos y cierres de caja corridos de hora | Parcial: los **pgTAP** de modelo verifican con `col_type_is` las columnas de fecha de sus tablas, y **Vitest** `@/shared/lib/dates` la conversión a la hora del local. Una columna nueva `timestamp` sin zona o una fecha armada con la hora de la máquina: ⚠ sin control general |
+
+Qué controles conviene sumar (propuesta al fundador, sin implementar): [docs/metodo-cepa-propuestas.md](docs/metodo-cepa-propuestas.md).
 
 ---
 
@@ -141,8 +184,8 @@ Plan completo en [CHANGES.md](CHANGES.md) (leerlo antes de cualquier `/opsx:prop
 
 ```
 KB relevante → CHANGES.md (dependencias + "Leer antes") → /opsx:propose <change>
-  → PR de la propuesta (con aprobación) → /opsx:apply (Strict TDD, cargando skills, commit wip por tanda)
-  → PR de la implementación (con aprobación) → /opsx:archive <change> → PR del archivo (con aprobación)
+  → PR de la propuesta (merge con las condiciones de "Merge") → /opsx:apply (Strict TDD, cargando skills, commit wip por tanda)
+  → PR de la implementación (ídem; si lo ve el cliente, lo prueba el fundador) → /opsx:archive <change> → PR del archivo
 ```
 
 Ante conflicto entre la KB y este archivo, las reglas duras prevalecen.
