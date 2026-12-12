@@ -256,7 +256,7 @@ test.describe("configuración local de Auth (D12)", () => {
       const message = await waitForEmail(email);
 
       expect(message.subject).toMatch(/invitaron/i);
-      expect(message.subject).toContain("[NOMBRE-PRODUCTO]");
+      expect(message.subject).toContain("Vendí");
       expect(message.html).toContain("contraseña");
 
       const link = new URL(extractLink(message));

@@ -231,7 +231,7 @@ describe("AppShell — revisión de interfaz (7.6)", () => {
   it("el nombre del producto del menú no se traduce automáticamente", () => {
     const { sidebar } = renderShell();
 
-    expect(within(sidebar).getByText("[NOMBRE-PRODUCTO]")).toHaveAttribute(
+    expect(within(sidebar).getByText("Vendí")).toHaveAttribute(
       "translate",
       "no",
     );
@@ -292,7 +292,7 @@ describe("AppShell — aviso de organización suspendida", () => {
 
     const banner = screen.getByRole("status");
     expect(banner).toHaveTextContent(
-      "La cuenta de Kiosco Demo Norte está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con [NOMBRE-PRODUCTO].",
+      "La cuenta de Kiosco Demo Norte está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Vendí.",
     );
   });
 
@@ -421,7 +421,7 @@ describe("AppShell — sin local (área de organización)", () => {
     const main = screen.getByRole("main");
     const banner = screen.getByRole("status");
     expect(banner).toHaveTextContent(
-      "La cuenta de Kiosco Demo Norte está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con [NOMBRE-PRODUCTO].",
+      "La cuenta de Kiosco Demo Norte está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Vendí.",
     );
     expect(main.firstElementChild).toBe(banner);
   });

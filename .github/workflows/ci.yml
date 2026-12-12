@@ -1,4 +1,4 @@
-# CI de [NOMBRE-PRODUCTO]: cinco jobs independientes que corren en paralelo.
+# CI de Vendí: cinco jobs independientes que corren en paralelo.
 # Los ids de los jobs (lint, typecheck, unit, db, e2e) son los checks requeridos
 # del ruleset que protege `main`: NO renombrarlos sin actualizar el ruleset.
 #

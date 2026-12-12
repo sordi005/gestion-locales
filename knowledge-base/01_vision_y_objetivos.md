@@ -1,6 +1,6 @@
 # 01 — Visión y Objetivos
 
-> **Producto:** **Vendí**, de Cepa Software (DD-37). Hasta que el lead técnico haga el reemplazo, el código y parte de la documentación todavía dicen `[NOMBRE-PRODUCTO]`. El nombre del repositorio no representa al producto.
+> **Producto:** **Vendí**, de Cepa Software (DD-37). El nombre del repositorio no representa al producto.
 > **Fuente autoritativa:** `docs/relevamiento-pivot-2026-10-01.md` (decisiones del fundador + propuestas del lead técnico). `docs/relevamiento-inicial.md` es solo contexto histórico (ver 09 §Historia).
 > Toda inferencia está marcada con **Suposición:**. Las propuestas del lead técnico que el fundador todavía tiene que validar están marcadas como **Propuesta (LT)**.
 
@@ -8,7 +8,7 @@
 
 **Sistema de gestión SIMPLE para el comercio independiente (kioscos y almacenes): ventas + stock + caja + estadísticas, en el celular y en la PC.**
 
-Los kioscos y almacenes independientes no tienen sistema, o llevan todo a mano o en Excel: no saben cuánto venden por medio de pago, no controlan la plata del turno, no saben qué stock tienen y no ven lo que pierden (sobre todo por **vencidos**). `[NOMBRE-PRODUCTO]` es la **caja registradora** del comercio (escanear → carrito → cobrar, con **pagos combinados**), lleva la **caja por turno con arqueo**, calcula el **stock** a partir de ventas, compras, mermas y conteos, avisa los **vencimientos por lote** y muestra **estadísticas** simples: cuánto se vendió, cuánto se ganó, qué se vende, qué no rota y cuánto se perdió.
+Los kioscos y almacenes independientes no tienen sistema, o llevan todo a mano o en Excel: no saben cuánto venden por medio de pago, no controlan la plata del turno, no saben qué stock tienen y no ven lo que pierden (sobre todo por **vencidos**). **Vendí** es la **caja registradora** del comercio (escanear → carrito → cobrar, con **pagos combinados**), lleva la **caja por turno con arqueo**, calcula el **stock** a partir de ventas, compras, mermas y conteos, avisa los **vencimientos por lote** y muestra **estadísticas** simples: cuánto se vendió, cuánto se ganó, qué se vende, qué no rota y cuánto se perdió.
 
 Mensaje comercial (**Suposición**, a validar con los pilotos): *"Cobrá, controlá la caja y sabé cuánto ganás y cuánto perdés. Simple, en el celular o en la PC, y te lo configuramos en persona."*
 

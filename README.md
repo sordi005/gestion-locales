@@ -1,8 +1,10 @@
-# [NOMBRE-PRODUCTO]
+# Vendí
+
+> Ventas, caja y stock para tu kiosco.
 
 Sistema simple de **ventas, stock, caja y estadísticas** para kioscos y almacenes independientes. Es una app web multi-tenant (PWA, anda en celular y en PC), con un piloto en Mendoza con 1 a 3 kioscos.
 
-> El nombre del producto todavía no está definido (PQ-16). Hasta que se decida se usa siempre `[NOMBRE-PRODUCTO]`; vive en un solo lugar: `src/shared/lib/brand.ts`.
+> El producto se llama **Vendí** (DD-37). En la app el nombre vive en un solo lugar: `src/shared/lib/brand.ts`; las plantillas de email de Supabase lo repiten a mano.
 
 Stack: Next.js (App Router) + React 19 + TypeScript estricto, Supabase (Postgres, Auth, RLS), shadcn/ui + Tailwind, Vitest y Playwright.
 
@@ -274,7 +276,7 @@ Todo lo que sigue se hace en el navegador. **No pegues ninguna contraseña, toke
 
    En **Settings** → **Build and Deployment** → **Node.js Version** elegí **24.x**, y en **Deployment Protection** revisá que **Vercel Authentication** y **Git Fork Protection** estén activados (vienen así por defecto).
 
-8. **Comprobar.** Abrí un PR: Vercel comenta con un enlace **Preview**. Abrilo y tiene que verse `[NOMBRE-PRODUCTO]`. En producción de Vercel no tiene que quedar ninguna variable de Supabase.
+8. **Comprobar.** Abrí un PR: Vercel comenta con un enlace **Preview**. Abrilo y tiene que verse `Vendí`. En producción de Vercel no tiene que quedar ninguna variable de Supabase.
 
 ### Auth de staging (una sola vez, la hace el fundador)
 
@@ -297,7 +299,7 @@ La configuración de Auth de `supabase/config.toml` (alta cerrada, contraseña d
 
 **Paso 3. Comprobar en el preview.**
 
-1. Abrí el link **Preview** del PR (Vercel puede pedirte entrar con tu cuenta). Tenés que ver la pantalla de ingreso con `[NOMBRE-PRODUCTO]`.
+1. Abrí el link **Preview** del PR (Vercel puede pedirte entrar con tu cuenta). Tenés que ver la pantalla de ingreso con `Vendí`.
 2. Ingresá con el usuario del paso 1.5: tiene que decir "Hola, " y tu email.
 3. Tocá **Cerrar sesión**: volvés al ingreso, y si abrís el link del preview de nuevo seguís en el ingreso.
 4. Tocá **¿Olvidaste tu contraseña?**, escribí tu email y mandalo: aparece el mensaje "Si ese email tiene una cuenta…".

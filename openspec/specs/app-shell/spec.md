@@ -57,7 +57,7 @@ Las pantallas bajo `/l/[locationId]` SHALL compartir un marco (`AppShell`, compo
 - **THEN** ve el encabezado "Local Centro" y el texto de "muy pronto"
 
 ### Requirement: Aviso de organización suspendida en el marco
-Si la organización activa no es `writable`, el marco SHALL mostrar arriba del contenido, en todas sus pantallas, el aviso "La cuenta de {organización} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con [NOMBRE-PRODUCTO]." con rol `status`, usando `PRODUCT_NAME`.
+Si la organización activa no es `writable`, el marco SHALL mostrar arriba del contenido, en todas sus pantallas, el aviso "La cuenta de {organización} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Vendí." con rol `status`, usando `PRODUCT_NAME`.
 
 #### Scenario: Aviso visible
 - **WHEN** se dibuja el marco con una organización `suspended`

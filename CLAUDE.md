@@ -1,6 +1,6 @@
-# [NOMBRE-PRODUCTO] — Instrucciones para Agentes
+# Vendí — Instrucciones para Agentes
 
-> Este archivo (y su copia idéntica `CLAUDE.md`) es lo PRIMERO que todo agente lee al entrar al repo. Editar ambos juntos. Nombre del producto pendiente (PQ-16): usar siempre `[NOMBRE-PRODUCTO]`, nunca "YES".
+> Este archivo (y su copia idéntica `CLAUDE.md`) es lo PRIMERO que todo agente lee al entrar al repo. Editar ambos juntos. El producto se llama **Vendí** (PQ-16 → DD-37); en identificadores técnicos (paquete, slugs, URLs), `vendi` sin tilde.
 
 Sistema simple de **ventas + stock + caja + estadísticas** para kioscos y almacenes independientes. SaaS multi-tenant (PWA para celular y PC), piloto en Mendoza con 1 a 3 kioscos. Registra ventas con pagos combinados, caja por turno con arqueo, stock calculado (no editable), vencimientos por lote y estadísticas.
 
@@ -127,7 +127,7 @@ Plan completo en [CHANGES.md](CHANGES.md) (leerlo antes de cualquier `/opsx:prop
 9. NUNCA un `UPDATE` directo de stock → solo se mueve por eventos (venta, compra, merma, conteo).
 10. NUNCA editar ni borrar una venta → anular con motivo y rehacer; sin hard delete de datos de negocio.
 11. Los ids de venta son UUID v7 generados en el cliente + creación idempotente (`register_sale`) (DD-31).
-12. NUNCA marcas de terceros ("YES", etc.) → usar `[NOMBRE-PRODUCTO]`.
+12. NUNCA marcas de terceros ("YES", etc.): el producto es "Vendí" (`vendi` en identificadores técnicos), y el nombre vive en `src/shared/lib/brand.ts`.
 
 **Git y flujo**
 13. Conventional commits con el id del change: `feat(C-08): ...`. En la rama se permiten commits `wip(C-XX): ...`; antes de abrir el PR se juntan en commits convencionales.

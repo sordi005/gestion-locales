@@ -26,11 +26,11 @@ Define el recupero de contraseña, las plantillas de correo en castellano, la co
 - **THEN** el `redirectTo` es `https://pr-12-equipo.vercel.app/auth/callback` en el primer caso y `<NEXT_PUBLIC_SITE_URL>/auth/callback` en los otros dos
 
 ### Requirement: Plantillas de invitación y recupero en castellano
-`supabase/templates/invite.html` y `supabase/templates/recovery.html` SHALL ser las plantillas de Auth de local y CI (configuradas en `supabase/config.toml` con asunto en castellano), con el nombre `[NOMBRE-PRODUCTO]` y un botón que apunta a `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite` y `...&type=recovery` respectivamente. MUST NOT usar `{{ .ConfirmationURL }}`, cuyo link se gasta con un simple GET.
+`supabase/templates/invite.html` y `supabase/templates/recovery.html` SHALL ser las plantillas de Auth de local y CI (configuradas en `supabase/config.toml` con asunto en castellano), con el nombre `Vendí` y un botón que apunta a `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite` y `...&type=recovery` respectivamente. MUST NOT usar `{{ .ConfirmationURL }}`, cuyo link se gasta con un simple GET.
 
 #### Scenario: Email de invitación
 - **WHEN** se invita un email nuevo contra Supabase local
-- **THEN** el email que llega a Mailpit está en castellano, nombra `[NOMBRE-PRODUCTO]` y su link es `/auth/confirm?token_hash=...&type=invite`
+- **THEN** el email que llega a Mailpit está en castellano, nombra `Vendí` y su link es `/auth/confirm?token_hash=...&type=invite`
 
 #### Scenario: Plantillas sin el link que se gasta solo
 - **WHEN** un test de tooling lee las dos plantillas
@@ -45,7 +45,7 @@ Define el recupero de contraseña, las plantillas de correo en castellano, la co
 
 #### Scenario: Texto según el tipo
 - **WHEN** se abre `/auth/confirm` con `type=invite` y con `type=recovery`
-- **THEN** se ve "Te invitaron a [NOMBRE-PRODUCTO]. Tocá Continuar para crear tu contraseña." y "Tocá Continuar para elegir una contraseña nueva." respectivamente, cada uno con el botón "Continuar"
+- **THEN** se ve "Te invitaron a Vendí. Tocá Continuar para crear tu contraseña." y "Tocá Continuar para elegir una contraseña nueva." respectivamente, cada uno con el botón "Continuar"
 
 #### Scenario: Parámetros inválidos
 - **WHEN** se abre `/auth/confirm` sin `token_hash`, con `type=signup` o con caracteres no permitidos en el token

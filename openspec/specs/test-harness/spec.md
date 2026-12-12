@@ -22,7 +22,7 @@ El proyecto `dom` SHALL incluir al menos un test real de componente que renderic
 
 #### Scenario: Renderizado del marco de autenticación
 - **WHEN** el test renderiza `AuthShell` con un contenido de prueba usando Testing Library
-- **THEN** encuentra por rol `heading` de nivel 1 el texto `[NOMBRE-PRODUCTO]` y el contenido de prueba
+- **THEN** encuentra por rol `heading` de nivel 1 el texto `Vendí` y el contenido de prueba
 
 ### Requirement: Playwright con proyectos setup, desktop-keyboard, mobile y api
 El repo SHALL tener Playwright configurado con `baseURL`, un `webServer` que levanta la app, `forbidOnly` y `retries` según CI, `trace: 'on-first-retry'`, y cuatro proyectos: `setup` (solo los archivos `*.setup.ts`: ingresa una vez por la UI con cada usuario del seed que usan los E2E y guarda su `storageState` en `playwright/.auth/<rol>.json`, carpeta ignorada por git), `desktop-keyboard` (viewport de PC, uso solo con teclado), `mobile` (dispositivo móvil emulado) y `api` (sin navegador, solo los archivos `*.api.spec.ts`, para pruebas por HTTP contra Supabase local). `desktop-keyboard` y `mobile` MUST depender de `setup` (`dependencies`) e ignorar los `*.api.spec.ts` y los `*.setup.ts`; el ingreso por la UI no usa `globalSetup`. Un test que necesita una sesión ya iniciada MUST tomarla con `test.use({ storageState })`; los tests que prueban el ingreso, el cierre de sesión o el recupero MUST arrancar sin sesión guardada, y ninguna sesión guardada MUST usarse para cerrar sesión (revocaría la sesión compartida por los demás tests). Fuera de CI el `webServer` MUST usar `pnpm dev` y reutilizar un servidor existente; en CI (`CI` definido) MUST servir el build de producción con `pnpm start` (el build lo hace un paso previo del job) y MUST NOT reutilizar servidores. En CI el reporter SHALL combinar anotaciones de GitHub con un reporte HTML que no se abre solo (`open: 'never'`), para subirlo como artefacto. La configuración MUST cargar `.env.local` si existe (con `process.loadEnvFile` de Node, sin pisar variables ya definidas) y un `globalSetup` MUST cortar la corrida con un mensaje claro ("Levantá Supabase local: pnpm exec supabase start") si faltan las variables de Supabase o Supabase local no responde: los E2E corren contra Supabase local real.
@@ -33,7 +33,7 @@ El repo SHALL tener Playwright configurado con `baseURL`, un `webServer` que lev
 
 #### Scenario: Pantalla de ingreso en el navegador
 - **WHEN** el test de humo navega a `/` sin sesión
-- **THEN** termina en `/login`, ve el encabezado `[NOMBRE-PRODUCTO]` y el `<html>` tiene `lang="es"`
+- **THEN** termina en `/login`, ve el encabezado `Vendí` y el `<html>` tiene `lang="es"`
 
 #### Scenario: Navegación solo con teclado en PC
 - **WHEN** en el proyecto `desktop-keyboard` el test presiona `Tab` desde el inicio de `/login`

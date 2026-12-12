@@ -26,7 +26,7 @@ Prepará esto la noche anterior. Te lleva 20 minutos y te ahorra papelones en el
 
 **Qué llevar:**
 - Celular cargado al 100 % y, si podés, un cargador portátil.
-- Un álbum "Demo" en la galería del celular con 3 capturas de la web de presentación: "Una venta en cuatro toques", "Un turno, de principio a fin" y "Los números del negocio, sin pedirle a nadie" (sin la parte de arriba, donde dice [NOMBRE-PRODUCTO]).
+- Un álbum "Demo" en la galería del celular con 3 capturas de la web de presentación: "Una venta en cuatro toques", "Un turno, de principio a fin" y "Los números del negocio, sin pedirle a nadie" (sin la parte de arriba, donde dice Vendí).
 - Esta guía a mano, en el celular o impresa.
 - La planilla para anotar: impresa con lapicera, o en el celular.
 - Efectivo para comprar algo en cada kiosco (2.000 a 3.000 pesos por visita).
