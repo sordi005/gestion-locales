@@ -1,6 +1,6 @@
 # 01 — Visión y Objetivos
 
-> **Producto:** `[NOMBRE-PRODUCTO]` (nombre pendiente, ver PQ-16). El nombre del repositorio no representa al producto.
+> **Producto:** **Vendí**, de Cepa Software (DD-37). Hasta que el lead técnico haga el reemplazo, el código y parte de la documentación todavía dicen `[NOMBRE-PRODUCTO]`. El nombre del repositorio no representa al producto.
 > **Fuente autoritativa:** `docs/relevamiento-pivot-2026-10-01.md` (decisiones del fundador + propuestas del lead técnico). `docs/relevamiento-inicial.md` es solo contexto histórico (ver 09 §Historia).
 > Toda inferencia está marcada con **Suposición:**. Las propuestas del lead técnico que el fundador todavía tiene que validar están marcadas como **Propuesta (LT)**.
 
