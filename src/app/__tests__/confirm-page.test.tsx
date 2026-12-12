@@ -56,7 +56,7 @@ describe("página /auth/confirm: GET con parámetros válidos", () => {
 
     expect(
       screen.getByText(
-        "Te invitaron a [NOMBRE-PRODUCTO]. Tocá Continuar para crear tu contraseña.",
+        "Te invitaron a Vendí. Tocá Continuar para crear tu contraseña.",
       ),
     ).toBeInTheDocument();
     expect(createClient).not.toHaveBeenCalled();

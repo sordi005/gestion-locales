@@ -67,7 +67,7 @@ test.describe("pedido de recupero", () => {
     );
 
     const message = await waitForEmail(isolatedUser.email);
-    expect(message.subject).toBe("Elegí tu contraseña en [NOMBRE-PRODUCTO]");
+    expect(message.subject).toBe("Elegí tu contraseña en Vendí");
     expect(message.html).toContain('lang="es"');
     expect(message.html).toContain("Pediste elegir una contraseña nueva");
     const link = new URL(toBaseURL(extractLink(message), baseURL ?? ""));

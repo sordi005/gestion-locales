@@ -1,6 +1,6 @@
 # CHANGES — Secuencia de Implementación
 
-> Índice canónico de todos los changes del proyecto **[NOMBRE-PRODUCTO]** (repo `gestion-yes`; PQ-16 define el nombre, no usar la marca del cliente anterior en ningún lugar visible).
+> Índice canónico de todos los changes del proyecto **Vendí** (repo `gestion-yes`; nombre decidido en DD-37, no usar la marca del cliente anterior en ningún lugar visible).
 > **Regenerado el 2026-10-01** a partir de la KB reescrita tras el pivot (comercio independiente: ventas + pagos combinados + caja + stock + estadísticas). La versión anterior de este archivo (capa de control sobre un POS ajeno) quedó obsoleta y fue reemplazada por completo.
 > Cada change es atómico: un agente puede implementarlo en una sesión (~4-6 horas), con Strict TDD (RED → GREEN → TRIANGULATE → REFACTOR).
 > Alcance detallado: **Etapa 0 (piloto)**. Las Etapas 1 y 2 figuran solo como "futuro" al final.
@@ -210,7 +210,7 @@ C-21 + C-23 + C-25 + C-26 + C-29 + C-33 + C-34 + C-35 + C-36   →   C-37 day1-e
 | C-26 `pos-owner-config` | ⚠ CONDICIONAL | PQ-04, PQ-06 (venta rápida, Propuesta LT), PQ-12 | Medios por defecto; botones configurables |
 | C-27 / C-28 / C-29 importación | ⚠ CONDICIONAL | PQ-08 (¿los pilotos tienen lista Excel/CSV?). Degradables | Si no hay lista, se difieren a S1 y el catálogo se arma escaneando |
 | C-34 `connection-guard-retry` | ✅ PQ-01 decidida | PQ-03: verificar la estabilidad de internet de cada piloto (criterio de elección) | Construir según DD-31 |
-| C-35 `pwa-installable` | ⚠ CONDICIONAL (cosmético) | PQ-16 (nombre del producto) | Nombre en una constante única `[NOMBRE-PRODUCTO]` |
+| C-35 `pwa-installable` | ✅ PQ-16 decidida (DD-37) | Nombre "Vendí"; `vendi` en `short_name`/`id` técnicos | Nombre en una constante única (`PRODUCT_NAME` en `brand.ts`) |
 | C-36 `production-environment-setup` | ✅ PQ-19 decidida por el fundador | Pago de Supabase Pro y Vercel Pro **desde el Día 1** (pendiente reflejarlo en KB 09/10) | Desarrollo y staging en planes gratuitos |
 | C-39 / C-57 vencimientos | ⚠ CONDICIONAL | PQ-20 (umbrales y categorías sin vencimiento) | Defaults 7 y 3 días (SU-08), ajustables en la semana 1 |
 | C-52 `price-bulk-update` | ⚠ CONDICIONAL | PQ-06 (Propuesta LT), PQ-13 (redondeo) | Redondeos `none` / `up_10` / `up_50` / `up_100` |
@@ -1269,9 +1269,9 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-35] `pwa-installable`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-16 (cosmético)
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · PQ-16 decidida (DD-37: "Vendí")
 - **Scope**: PWA instalable en celular y PC (US-090)
-  - `app/manifest.ts` (`display: standalone`, íconos, nombre `[NOMBRE-PRODUCTO]` en una constante única hasta PQ-16) para Android, iOS y PC (Chrome/Edge)
+  - `app/manifest.ts` (`display: standalone`, íconos, nombre "Vendí" desde la constante única `PRODUCT_NAME`) para Android, iOS y PC (Chrome/Edge)
   - Service worker mínimo (Serwist u otro mantenido; no `next-pwa`) solo para instalabilidad y activos estáticos; **nunca** cachea HTML ni datos autenticados; sin cola sin conexión
   - Aviso de instalación y guía para iOS ("Añadir a pantalla de inicio"); `navigator.storage.persist()`
   - Tests: Playwright (manifest válido, SW registrado, rutas autenticadas no cacheadas); Lighthouse PWA informativo
@@ -1297,7 +1297,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Checklist de la visita de configuración (12 §6) versionada en `docs/`
   - Tests: verificación automatizada de headers y de que ningún `NEXT_PUBLIC_*` contiene secretos; smoke de login en el despliegue
   - **Notas de C-05 (para este change)**:
-    - **Plantillas y SMTP:** cargar en producción las plantillas de invitación y recupero (`supabase/templates/{invite,recovery}.html`, en castellano; repiten `[NOMBRE-PRODUCTO]` a mano, ver `brand.ts`, así que un cambio de nombre las toca) junto con el SMTP propio. Con eso desaparecen las limitaciones de staging (emails en inglés con la plantilla estándar, recupero solo en el mismo navegador por PKCE, invitaciones con tokens en el fragmento).
+    - **Plantillas y SMTP:** cargar en producción las plantillas de invitación y recupero (`supabase/templates/{invite,recovery}.html`, en castellano; repiten "Vendí" a mano, ver `brand.ts`, así que un cambio de nombre las toca) junto con el SMTP propio. Con eso desaparecen las limitaciones de staging (emails en inglés con la plantilla estándar, recupero solo en el mismo navegador por PKCE, invitaciones con tokens en el fragmento).
     - **Redirect URLs exactas, sin comodines:** staging usa el patrón `https://<proyecto>-*-<equipo>.vercel.app/**` (aceptable solo porque son usuarios de prueba y el equipo de Vercel es del fundador); producción usa URLs exactas. Alta pública apagada y contraseña mínima de 8 también en el panel de producción (RN-AU-01).
     - **IP real en el ingreso:** el ingreso sale del servidor (Vercel), así que el límite por IP de Auth lo comparten todos los usuarios: reenviar la IP real con `Sb-Forwarded-For` exige la secret key en el cliente de ingreso y habilitarlo en el panel de Supabase. Evaluar.
     - **Headers de seguridad:** además de la CSP, `Referrer-Policy` y `X-Frame-Options` / `frame-ancestors` (hoy ninguna pantalla de auth los lleva; `/auth/confirm` solo declara `referrer: no-referrer` porque el token viaja en la URL).

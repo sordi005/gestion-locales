@@ -61,7 +61,7 @@ El repo SHALL estar vinculado a un proyecto de Vercel (plan Hobby mientras se de
 
 #### Scenario: Preview de un PR
 - **WHEN** se abre un PR en GitHub
-- **THEN** Vercel publica un deployment de preview, su URL aparece en el PR y al abrirla sin sesión se llega a `/login`, que muestra `[NOMBRE-PRODUCTO]`
+- **THEN** Vercel publica un deployment de preview, su URL aparece en el PR y al abrirla sin sesión se llega a `/login`, que muestra `Vendí`
 
 #### Scenario: Variables del preview
 - **WHEN** el fundador revisa las variables del proyecto en Vercel

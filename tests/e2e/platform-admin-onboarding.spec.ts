@@ -31,7 +31,7 @@ import { test } from "./support/tenant-fixture";
 // un `supabase db reset`; a la persona se la bloquea al terminar (`retireUser`).
 
 const NOT_FOUND_TITLE = "No encontramos esta página";
-const INVITE_SUBJECT = "Te invitaron a [NOMBRE-PRODUCTO]";
+const INVITE_SUBJECT = "Te invitaron a Vendí";
 const PERSON_NAME = "Ana E2E";
 const LOCATION_NAME = "Local Centro";
 

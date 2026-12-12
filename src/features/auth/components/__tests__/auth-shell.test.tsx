@@ -17,7 +17,7 @@ describe("AuthShell", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "[NOMBRE-PRODUCTO]" }),
+      screen.getByRole("heading", { level: 1, name: "Vendí" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Contenido de prueba")).toBeVisible();
   });

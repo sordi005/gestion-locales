@@ -1,4 +1,4 @@
--- Datos de desarrollo LOCAL ([NOMBRE-PRODUCTO]). Se carga con `supabase start` /
+-- Datos de desarrollo LOCAL (Vendí). Se carga con `supabase start` /
 -- `supabase db reset` y con el job `db` del CI. NUNCA va a staging ni a producción
 -- (`deploy-staging` no usa `--include-seed` ni `db reset`), y no debe copiarse a una
 -- migración.

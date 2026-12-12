@@ -171,7 +171,7 @@ test.describe("organización suspendida (tenant descartable)", () => {
       hasText: `La cuenta de ${tenant.organization.name} está suspendida`,
     });
     await expect(banner).toHaveText(
-      `La cuenta de ${tenant.organization.name} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con [NOMBRE-PRODUCTO].`,
+      `La cuenta de ${tenant.organization.name} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Vendí.`,
     );
   });
 });
