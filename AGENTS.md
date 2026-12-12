@@ -41,7 +41,27 @@ Acuerdo de trabajo entre el fundador y Claude, como en un estudio de desarrollo 
   3. **Lo que ve el cliente lo prueba el fundador antes de mergear** (una pantalla de venta, el arqueo de caja, un mensaje de error). Los tests comprueban que el código hace lo que escribimos; si eso es lo que necesita el kiosco, solo lo juzga el fundador. Se le dice qué probar, dónde (preview de Vercel o local) y qué tiene que ver.
   4. Nunca se desactiva ni se afloja una protección de `main` para poder mergear.
   Siguen siendo del fundador: cargar secretos, pagar, crear cuentas, publicar, enviar mensajes y cambiar la visibilidad del repo.
-- **Hilo principal liviano:** delegar exploración, implementación multi-archivo y corridas de tests/build a sub-agentes (reglas globales).
+- **Hilo principal liviano: qué se delega y con qué modelo** ([Método Cepa, parte 6, regla 5a](file:///C:/workspace/cepa-hq/metodo-cepa.md)). Un subagente trabaja aparte y devuelve solo la conclusión; lo que devuelve se verifica con `git diff` y las pruebas antes de creerle.
+
+  | Se delega | Subagente y modelo |
+  |---|---|
+  | Buscar en muchos archivos (dónde se usa algo, qué toca un change) | `Explore` · sonnet |
+  | Leer documentación externa (Supabase, Next.js en `node_modules/next/dist/docs/`, Vercel) | `general-purpose` · sonnet |
+  | Fases de OpenSpec: explorar · proponer · aplicar · archivar | `general-purpose` con la skill `openspec-*` · sonnet · opus · sonnet · haiku (tabla del orquestador OPSX) |
+  | Implementar en varios archivos (una tanda de `tasks.md`) | `general-purpose` · sonnet, con commit `wip(C-XX)` al terminar |
+  | Correr checks largos: `pnpm check`, `pnpm build`, `pnpm test:e2e`, `pnpm check:client-bundle` | `general-purpose` · haiku; devuelve solo lo que falló |
+  | `pnpm test:db` (pgTAP) | `general-purpose` · haiku, y solo si ninguna otra sesión usa el Supabase local |
+  | Revisar un diff largo | skill `judgment-day` (dos jueces en paralelo) |
+
+  Queda en la sesión principal: diseño y decisiones, hablar con el fundador, cambios de 1 a 3 archivos, el ciclo de un test puntual (`pnpm test <archivo>`), git, PRs y la verificación final. Si el resultado lo necesita esta sesión para seguir, es un subagente; si es una pieza con su rama y su PR, es otra sesión.
+- **Traspaso de sesión** ([Método Cepa, parte 6, regla 5b](file:///C:/workspace/cepa-hq/metodo-cepa.md)). **Cuándo se ofrece:** al terminar una tanda de `tasks.md` o una fase del change (propuesta → apply → archivo), si la sesión ya se compactó una vez, o si se nota cargada. Se le pregunta al fundador "esta sesión ya está cargada, ¿abro un Ing. Kioscos nuevo con el traspaso?" y se abre solo si acepta. **Antes de irse:** commit `wip(C-XX)` en la rama del change, `git status` limpio, rama subida y `mem_session_summary` (proyecto `gestion-locales`). **La nota de traspaso** va como pedido inicial de la sesión nueva, con cinco partes:
+  1. qué se hizo y en qué rama, carpeta (worktree) o PR quedó;
+  2. qué falta, en orden (las tareas sin tildar de `tasks.md`);
+  3. decisiones que el fundador ya tomó (no se le vuelven a preguntar);
+  4. qué leer primero: el change en `CHANGES.md`, `openspec status`, los archivos de "Leer antes" y la memoria de Engram;
+  5. trampas encontradas ("ojo, esto se rompe si...": el Supabase local compartido, una migración sin commitear, un test que falla por otra cosa).
+
+  **La sesión nueva** se abre desde la carpeta principal del proyecto, sigue en la misma rama del change (es el mismo change en otra sesión, no uno nuevo; git no deja tomar una rama que otra carpeta tiene abierta, así que primero se archiva la sesión vieja, que ya dejó todo commiteado y subido), lee el traspaso y le confirma al fundador en 3 líneas qué entendió (dónde quedó, qué sigue, qué trampa tiene en cuenta) antes de tocar nada.
 - **Governance:** los changes CRITICO/ALTO (tenancy, RLS, auth, anulaciones, caja) muestran el diseño al fundador y esperan su aprobación antes de escribir código.
 - **Comunicación:** español rioplatense, lenguaje llano y sin jerga, en TODO mensaje al fundador (también resúmenes, recaps y preguntas). Mensajes cortos, con 1 o 2 acciones concretas para él.
 - **Reporte al fundador en 4 partes, siempre en este orden:** **qué hice**; **qué verifiqué** (y qué no se pudo comprobar, dicho con esas palabras); **qué te toca** (probar, decidir o aprobar, con el paso explicado); **qué aprender** (qué patrón o principio se usó y qué concepto conviene estudiar, en una o dos líneas).
