@@ -169,7 +169,7 @@ Una regla solo escrita depende de que el agente se acuerde; una regla con contro
 | 9 | Stock solo por eventos, sin `UPDATE` | El stock es calculado: si se edita a mano, nadie sabe por qué cambió | ⚠ Sin control (todavía no hay tabla de stock: llega con su change) |
 | 10 | Ventas: anular, nunca editar ni borrar | Trazabilidad de la caja y de quién hizo qué | ⚠ Sin control (todavía no hay tabla de ventas: llega con su change) |
 | 11 | Id de venta UUID v7 del cliente + `register_sale` idempotente | Una venta reintentada sin conexión no se duplica | Parcial: **Vitest** del dominio de venta (`sale-payload`, `ids`). La idempotencia en la base: llega con `register_sale` |
-| 12 | Sin marcas de terceros | Riesgo legal y de marca | ⚠ Sin control (revisión humana) |
+| 12 | Sin marcas de terceros; el producto es "Vendí" | Riesgo legal y de marca | Parcial: el nombre sale solo de `brand.ts` y **Vitest**/**Playwright** verifican "Vendí" en la pantalla de ingreso y los emails. Marcas de terceros: ⚠ sin control (revisión humana) |
 | 13 | Conventional commits con el id del change | Historia legible y PRs fáciles de revisar | ⚠ Sin control (revisión humana) |
 | 14 | Nada directo a `main` | Todo cambio pasa por el CI y por un PR | **GitHub**: `main` protegida (PR obligatorio, checks `lint`, `typecheck`, `unit`, `db`, `e2e`, rama al día, también para administradores) |
 | 15 | Sin secretos en el código, los logs ni el navegador (E2) | Una clave filtrada se usa en minutos | Parcial: **`.gitignore`** (`.env*`) + **Vitest** `env-example` + **`check:client-bundle`**. Secretos o datos personales en los logs: ⚠ sin control |
