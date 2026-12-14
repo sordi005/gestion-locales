@@ -4,7 +4,7 @@
 -- revierte.
 begin;
 
-select plan(79);
+select plan(87);
 
 -- ---------------------------------------------------------------------------
 -- Organizaciones y locales
@@ -740,6 +740,98 @@ select results_eq(
 select is_empty(
   $$ select * from public.lookup_shared_product('7797000000101') $$,
   'base compartida demo: la entrada retirada no se devuelve'
+);
+
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+-- ---------------------------------------------------------------------------
+-- Caja demo (C-14): "Caja 1" de cada local, una sesión abierta en Norte y ninguna en Sur
+-- ---------------------------------------------------------------------------
+
+select results_eq(
+  $$ select l.id::text, r.name, r.status, count(*) over (partition by l.id)::int
+       from public.locations l
+       join public.cash_registers r on r.location_id = l.id
+      where l.organization_id in ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000002')
+      order by l.id $$,
+  $$ values ('00000000-0000-4000-b000-000000000001'::text, 'Caja 1'::text, 'active'::text, 1),
+            ('00000000-0000-4000-b000-000000000002', 'Caja 1', 'active', 1),
+            ('00000000-0000-4000-b000-000000000003', 'Caja 1', 'active', 1) $$,
+  'caja demo: cada uno de los tres locales demo tiene una "Caja 1" activa (la creó el trigger del alta)'
+);
+
+select results_eq(
+  $$ select s.status, s.opening_float, s.opened_by::text, s.location_id::text,
+            s.previous_session_id is null, s.opening_expected is null, s.opening_difference is null
+       from public.cash_sessions s
+      where s.organization_id = '00000000-0000-4000-a000-000000000001' $$,
+  $$ values ('open'::text, 20000.00::numeric, '00000000-0000-4000-c000-000000000004'::text,
+             '00000000-0000-4000-b000-000000000001'::text, true, true, true) $$,
+  'caja demo: Norte tiene una única sesión, abierta por employee.norte con $20.000 y sin cierre anterior'
+);
+
+select results_eq(
+  $$ select s.id::text like '00000000-0000-4000-e300-%'
+       from public.cash_sessions s
+      where s.organization_id = '00000000-0000-4000-a000-000000000001' $$,
+  $$ values (true) $$,
+  'caja demo: la sesión demo tiene id fijo con prefijo e300'
+);
+
+select results_eq(
+  $$ select m.type, m.amount, m.status
+       from public.cash_movements m
+      where m.organization_id = '00000000-0000-4000-a000-000000000001'
+      order by m.type $$,
+  $$ values ('deposit'::text, 3000.00::numeric, 'registered'::text),
+            ('expense', 1500.00, 'registered'),
+            ('supplier_payment', 8000.00, 'registered'),
+            ('withdrawal', 5000.00, 'registered') $$,
+  'caja demo: la sesión de Norte tiene un aporte, un gasto, un pago a proveedor y un retiro'
+);
+
+select results_eq(
+  $$ select count(*)::int,
+            count(*) filter (where m.id::text like '00000000-0000-4000-e300-%')::int,
+            count(*) filter (where m.cash_session_id in (select id from public.cash_sessions where status = 'open'))::int,
+            count(*) filter (where m.type = 'expense' and m.description is not null)::int,
+            count(*) filter (where m.type = 'supplier_payment' and m.supplier_id in (select id from public.suppliers where organization_id = m.organization_id))::int
+       from public.cash_movements m $$,
+  $$ values (4, 4, 4, 1, 1) $$,
+  'caja demo: solo hay 4 movimientos, todos con id e300, en la sesión abierta; el gasto tiene descripción y el pago a proveedor, un proveedor demo de Norte'
+);
+
+select results_eq(
+  $$ select count(*)::int from public.cash_sessions
+      where organization_id = '00000000-0000-4000-a000-000000000002' $$,
+  $$ values (0) $$,
+  'caja demo: Almacén Demo Sur no tiene ninguna sesión (se ve el estado "abrir caja")'
+);
+
+-- El empleado demo de Norte ve su caja, con sus cuatro movimientos, y nada de Sur.
+select pg_temp.act_as_demo('employee.norte@demo.test');
+set local role authenticated;
+
+select results_eq(
+  $$ select (select count(*)::int from public.cash_sessions where status = 'open'),
+            (select count(*)::int from public.cash_movements),
+            (select count(*)::int from public.cash_registers),
+            (select count(*)::int from public.cash_registers where organization_id = '00000000-0000-4000-a000-000000000002') $$,
+  $$ values (1, 4, 1, 0) $$,
+  'caja demo: employee.norte@demo.test ve la sesión abierta de Norte con sus 4 movimientos, su caja y nada de Sur'
+);
+
+reset role;
+select pg_temp.act_as_demo('employee.sur@demo.test');
+set local role authenticated;
+
+select results_eq(
+  $$ select (select count(*)::int from public.cash_sessions),
+            (select count(*)::int from public.cash_movements),
+            (select count(*)::int from public.cash_registers) $$,
+  $$ values (0, 0, 1) $$,
+  'caja demo: employee.sur@demo.test no ve nada de la caja de Norte y ve la "Caja 1" de su local'
 );
 
 reset role;

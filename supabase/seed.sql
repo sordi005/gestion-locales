@@ -386,3 +386,37 @@ from (
     (1, 'Mermelada de frutilla', '00000000-0000-4000-a000-000000000001'),
     (2, 'Mermelada frutilla',    '00000000-0000-4000-a000-000000000002')
 ) as v (n, name, org);
+
+-- ---------------------------------------------------------------------------
+-- Caja demo (C-14)
+-- ---------------------------------------------------------------------------
+-- Cada local demo ya tiene su "Caja 1": la creó el trigger del alta del local, no este seed.
+-- Acá se carga solo la actividad, con INSERT comunes (corren los triggers de apertura y de
+-- movimientos; como no hay sesión, quién abrió y quién anotó se indican a mano):
+--   · Kiosco Demo Norte (Local Centro): una sesión ABIERTA en la "Caja 1", abierta por su
+--     employee con $20.000, con un gasto, un pago a un proveedor demo, un retiro y un aporte.
+--   · Almacén Demo Sur: ninguna sesión abierta (para ver el estado "abrir caja").
+-- La devolución necesita una venta: la siembra C-15 o C-18.
+-- Ids fijos con prefijo e300 (la sesión y los movimientos; las tablas son distintas de la cola
+-- de votos de arriba, que usa el mismo prefijo con otros números):
+--   sesión  00000000-0000-4000-e300-000000000101
+--   movimientos  00000000-0000-4000-e300-00000000011N  (N = 1..4)
+insert into public.cash_sessions (id, organization_id, location_id, register_id, opening_float, opened_by)
+select pg_temp.demo_id('e300', 101), r.organization_id, r.location_id, r.id, 20000,
+       '00000000-0000-4000-c000-000000000004'
+  from public.cash_registers r
+ where r.location_id = '00000000-0000-4000-b000-000000000001';
+
+insert into public.cash_movements
+  (id, organization_id, location_id, cash_session_id, type, amount, description, expense_category, supplier_id, created_by)
+select pg_temp.demo_id('e300', m.n), s.organization_id, s.location_id, s.id, m.type, m.amount,
+       m.description, m.category, m.supplier_id, '00000000-0000-4000-c000-000000000004'
+  from public.cash_sessions s
+ cross join (
+   values
+     (111, 'expense',          1500.00, 'Artículos de limpieza', 'Limpieza', null::uuid),
+     (112, 'supplier_payment', 8000.00, 'Pago de reparto',       null,       pg_temp.demo_id('e100', 1)),
+     (113, 'withdrawal',       5000.00, 'Retiro del dueño',      null,       null),
+     (114, 'deposit',          3000.00, 'Aporte para cambio',    null,       null)
+ ) as m (n, type, amount, description, category, supplier_id)
+ where s.id = pg_temp.demo_id('e300', 101);
