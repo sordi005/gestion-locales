@@ -30,7 +30,7 @@
 | Campo | Valor | Por qué |
 |---|---|---|
 | `name` | `PRODUCT_NAME` ("Vendí") | Regla dura 12: una sola fuente del nombre |
-| `short_name` | `PRODUCT_NAME` ("Vendí") | Es el texto que se ve **debajo del ícono**: es texto visible, no un identificador (ver "Para confirmar" abajo) |
+| `short_name` | `PRODUCT_NAME` ("Vendí") | Es el texto que se ve **debajo del ícono**: es texto visible, no un identificador. Decidido por el fundador (2026-12-14) |
 | `id` | `/vendi` | Identidad técnica de la app instalada, sin tilde (DD-37). No cambia aunque cambie `start_url` |
 | `description` | `PRODUCT_TAGLINE` ("Ventas, caja y stock para tu kiosco", DD-37) | Nueva constante en `brand.ts` |
 | `start_url` / `scope` | `/` | `/` ya lleva a cada persona a su local o a `/login` (C-06, D7) |
@@ -43,7 +43,7 @@ No se fija `orientation`: en la PC se usa apaisado y en el celular vertical.
 
 **Alternativa descartada:** `manifest.json` estático en `app/`. No puede importar `PRODUCT_NAME` y repetiría el nombre a mano (regla 12).
 
-**Para confirmar con el fundador (no frena la propuesta):** CHANGES.md dice "`vendi` en `short_name`/`id`". DD-37 dice que va sin tilde "en dominios, direcciones e identificadores técnicos". El `short_name` no es un identificador: es el nombre que aparece debajo del ícono en el celular. La propuesta usa **"Vendí" con tilde** en `short_name` y deja `vendi` solo en `id`. Si el fundador prefiere `vendi`, es cambiar una línea.
+**Decidido por el fundador (2026-12-14):** debajo del ícono va **"Vendí" con tilde** (`short_name` = `PRODUCT_NAME`). `vendi` sin tilde queda solo en el `id`, que es un identificador técnico (DD-37). CHANGES.md decía `vendi` en `short_name`; se corrigió.
 
 ### D2. Íconos: PNG fijos en `public/icons/`, provisorios, generados por script
 
@@ -114,11 +114,10 @@ Nada que migrar. Al mergear, Vercel publica el manifest, los íconos y el worker
 ## Open Questions
 
 - **Logo**: ¿hay un logo de Vendí o seguimos con el monograma provisorio para el Día 1? (no frena; se pregunta al fundador en el PR).
-- **`short_name`**: confirmar "Vendí" con tilde debajo del ícono (D1).
 
 ## Resumen para el fundador
 
 - **Qué es**: hacer que Vendí se pueda "instalar": queda como un ícono en el celular o la PC y se abre como una app, sin la barra del navegador.
 - **Qué vas a ver**: en el menú de la app, "Instalar la app". En Android y en la PC aparece un botón "Instalar"; en iPhone te explica los dos toques para agregarla al inicio.
 - **Qué no hace**: no funciona sin internet (eso es para más adelante) y no guarda en el teléfono ninguna venta, precio ni dato del kiosco: solo los archivos de la app, que son iguales para todos.
-- **Qué te toca**: decirnos si hay logo o usamos una "V" provisoria, y si debajo del ícono va "Vendí" con tilde (recomendado).
+- **Qué te toca**: decirnos si hay logo o usamos una "V" provisoria. (Debajo del ícono va "Vendí" con tilde: decidido el 2026-12-14.)

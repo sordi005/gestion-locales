@@ -4,7 +4,7 @@
 
 ## 0. Punto de partida
 
-- [ ] 0.1 Mirar qué ya está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`) y confirmar que el PR de esta propuesta está mergeado en `main`. Anotar las respuestas del fundador sobre el logo y el `short_name` (design "Open Questions"); si cambian algo, actualizar specs y design antes de seguir.
+- [ ] 0.1 Mirar qué ya está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`) y confirmar que el PR de esta propuesta está mergeado en `main`. Anotar la respuesta del fundador sobre el logo (design "Open Questions"; el `short_name` "Vendí" con tilde ya está decidido); si cambian algo, actualizar specs y design antes de seguir.
 - [ ] 0.2 Medir la red de seguridad (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`) y anotar los números; si algo falla, PARAR y reportarlo como falla previa.
 - [ ] 0.3 Releer en `node_modules/next/dist/docs/01-app/` la guía `02-guides/progressive-web-apps.md` y `03-api-reference/03-file-conventions/01-metadata/{manifest,app-icons}.md`, y el `matcher` de `src/proxy.ts`.
 
