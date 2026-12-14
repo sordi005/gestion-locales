@@ -39,7 +39,7 @@ Un movimiento SHALL registrarse solo en una sesión `open`: la política de `INS
 
 #### Scenario: Movimiento en una sesión cerrada
 - **WHEN** un usuario de L1 intenta registrar un aporte en una sesión `closed` de L1
-- **THEN** la inserción falla por RLS, y como `postgres` falla con `hint = 'CJ-E04'`
+- **THEN** la inserción falla con `55000` y `hint = 'CJ-E04'`, tanto por la API como como `postgres` (el trigger corre antes que la política, que igual exige la sesión abierta)
 
 ### Requirement: Cualquier rol registra movimientos
 La política de `INSERT` de `cash_movements` SHALL permitir a cualquier rol con acceso al local (`owner`, `manager`, `employee`) registrar cualquier tipo de movimiento, incluido el retiro (decisión del fundador del 2026-12-11), siempre con la organización activa (RN-CJ-13).

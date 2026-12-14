@@ -845,7 +845,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-14] `cash-sessions-schema`
-- **Estado**: `[~]` propuesta aprobada por el fundador, en el PR #55 (2026-12-11), esperando el merge · Prioridad **D1** · ✅ PQ-05 respondida (DD-36, SU-04); supuestos SU-03 un cajón, SU-16 email por empleado. Decisiones del fundador (2026-12-11): sesión olvidada = abierta hace más de 16 h; el retiro lo registra cualquier rol
+- **Estado**: `[~]` propuesta mergeada (PR #55, 2026-12-11); implementación terminada en la rama `feat/C-14-cash-sessions-schema-apply` (2026-12-14), PR abierto esperando el CI y el "dale" del fundador (ALTO) · Prioridad **D1** · ✅ PQ-05 respondida (DD-36, SU-04); supuestos SU-03 un cajón, SU-16 email por empleado. Decisiones del fundador (2026-12-11): sesión olvidada = abierta hace más de 16 h; el retiro lo registra cualquier rol
 - **Scope**: Cajas, sesiones y movimientos (base de US-040, US-041)
   - Migración: `cash_registers` (trigger `AFTER INSERT` sobre `locations` crea la "Caja 1" + backfill, DD-16), `cash_sessions` (índice único parcial `(register_id) WHERE status = 'open'`; `previous_session_id`, `opening_expected`, `opening_difference`), `cash_movements` (`expense`/`supplier_payment`/`withdrawal`/`deposit`/`refund`; `CHECK` de descripción obligatoria en gasto; `purchase_id` y `sale_id` sin FK por ahora: las agregan C-31 y C-15)
   - `private.session_is_open(session)`; RLS según 04 §RLS; `cash_movements` con privilegios por columna y trigger que solo permite anular
@@ -853,6 +853,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Seed: una sesión abierta y movimientos de cada tipo (las sesiones cerradas las siembra C-17)
   - Tests pgTAP: una sola sesión abierta por caja (dos aperturas simultáneas → la segunda falla), sesión olvidada → CJ-E02, movimiento solo con sesión abierta, UPDATE de columnas de monto rechazado, RLS A↔B
   - Nota de C-04 (D11): el trigger `AFTER INSERT` sobre `locations` corre con los permisos de quien llama a `create_location` (el super-admin, `security invoker`). La función del trigger debe ser `security definer` en `private` (con `search_path = ''`, sin `EXECUTE` para `anon`) **o** `cash_registers` debe tener una política de inserción para el super-admin; si no, el alta de un local fallará por RLS. Probado en C-04 con un trigger de prueba: ve el alta y el id devuelto.
+  - **Notas para los que siguen (apply 2026-12-14)**: los códigos de dominio viajan en el `hint` (CJ-E01 a CJ-E04 y CJ-E08 en sesión cerrada); `has_late_sales` no existe todavía (lo trae el change de ventas tardías con su excepción a la inmutabilidad); el cierre forzado no existe (C-54). Fixtures para C-15, C-17 y C-22: `tests.cash_register_of`, `tests.open_cash_session` y `tests.close_cash_session_for_tests` (C-17 lo puede reemplazar por su RPC real). C-17: `authenticated` no tiene `UPDATE` sobre `cash_sessions`; el cierre entra con su RPC y el trigger de inmutabilidad ya deja pasar solo `open → closed` completo. C-22: el límite de 16 h se lee de `private.cash_session_forgotten_after()`; un movimiento en caja cerrada devuelve `55000` + CJ-E04 también por la API, y los CHECKs de datos por tipo tienen nombre para traducirlos a CJ-E06.
 - **Dependencias**: C-04, C-08
 - **Governance**: ALTO
 - **Leer antes**:
