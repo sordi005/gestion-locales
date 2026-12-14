@@ -390,8 +390,8 @@ select is(
          where p.pronamespace = 'private'::regnamespace
            and has_function_privilege('authenticated', p.oid, 'execute')
          order by p.proname),
-  array['can_view_profile', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role'],
-  'blindaje: authenticated ejecuta exactamente los seis helpers y normalize_text (las funciones de trigger no)'
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_forgotten_after', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
+  'blindaje: authenticated ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14 (las funciones de trigger no)'
 );
 
 select is(
@@ -400,8 +400,8 @@ select is(
          where p.pronamespace = 'private'::regnamespace
            and has_function_privilege('service_role', p.oid, 'execute')
          order by p.proname),
-  array['can_view_profile', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role'],
-  'blindaje: service_role ejecuta exactamente los seis helpers y normalize_text'
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_forgotten_after', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
+  'blindaje: service_role ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14'
 );
 
 select is(has_schema_privilege('anon', 'private', 'usage'), false, 'blindaje: anon no tiene USAGE sobre private');
