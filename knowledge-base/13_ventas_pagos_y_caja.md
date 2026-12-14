@@ -1,7 +1,7 @@
 # 13 — Ventas, Pagos y Caja
 
 > Dominio detallado del núcleo nuevo del producto: **ciclo de vida de la venta**, **pagos combinados**, **sesiones de caja**, **arqueo y conciliación**, **venta sin conexión** y **puertas al futuro** (ARCA, Mercado Pago Point / posnet, fiado). Reglas: RN-VT, RN-PA, RN-CJ, RN-OF (05). Modelo: `sales`, `sale_items`, `payments`, `payment_methods`, `cash_registers`, `cash_sessions`, `cash_movements`, `cash_session_method_totals`, `fiscal_documents` (04). Flujos: F-04 a F-08 y F-16 (07).
-> Lo marcado **Propuesta (LT)** lo propuso el lead técnico y lo valida el fundador (PQ-06).
+> Lo marcado **Propuesta (LT)** lo propuso el lead técnico; el fundador lo validó el 2026-12-14 (PQ-06, DD-38).
 
 ## 1. Principios del dominio
 
@@ -115,7 +115,7 @@ El servidor **recalcula** totales y vuelto con las mismas funciones puras que el
      COMPROBANTE NO VÁLIDO COMO FACTURA
 ```
 
-- Se muestra en pantalla después de cobrar y se imprime solo si hay impresora (SU-12, PQ-24).
+- Se muestra en pantalla después de cobrar y se imprime solo si hay impresora (SU-12; DD-38: impresión del navegador, sin impresora térmica configurada en la Etapa 0).
 - Una venta anulada se reimprime con la marca **ANULADA**, el motivo y la fecha.
 - Con la cola sin conexión, el número se reemplaza por un código provisorio (RN-OF-06).
 
@@ -171,7 +171,7 @@ pendiente = total − Σ pagos.amount
 | Rol | Puede anular | Condiciones |
 |---|---|---|
 | `owner`, `manager` | Cualquier venta de sus locales | Motivo obligatorio |
-| `employee` | **Suposición:** solo sus propias ventas | Sesión de la venta todavía abierta **y** dentro de `sale_void_window_minutes` (10 por defecto) (PQ-07) |
+| `employee` | Solo sus propias ventas (DD-38) | Sesión de la venta todavía abierta **y** dentro de `sale_void_window_minutes` (10 por defecto, configurable) |
 
 ### 4.2 Efectos
 
@@ -202,7 +202,7 @@ pendiente = total − Σ pagos.amount
 - Todos los dispositivos y usuarios del local venden en la misma sesión; cada venta registra quién la hizo.
 - Las ventas en efectivo **no** generan movimientos: suman al esperado por cálculo (DD-14).
 - Los movimientos manuales se registran en la sesión abierta (§7).
-- Pantalla de caja: esperado en vivo (oculto al `employee` si el arqueo es ciego, PQ-15), ventas por medio, movimientos.
+- Pantalla de caja: esperado en vivo (oculto al `employee`: arqueo ciego, DD-38), ventas por medio, movimientos.
 
 ### 5.4 Cierre con arqueo (RN-CJ-07 a RN-CJ-09)
 1. **Contar** (arqueo ciego, DD-15): el cajero ingresa el total contado o el detalle por denominación (`count_detail`).
