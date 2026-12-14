@@ -210,7 +210,7 @@ C-21 + C-23 + C-25 + C-26 + C-33 + C-34 + C-35 + C-36   →   C-37 day1-e2e-read
 | C-26 `pos-owner-config` | ⚠ CONDICIONAL (solo PQ-12) | ✅ PQ-04, ✅ PQ-06 (DD-38: venta rápida). Sigue PQ-12 (por peso, parcial; no frena) | Medios por defecto; botones configurables |
 | C-27 / C-28 / C-29 importación | ⏸ **S1** (DD-38) | PQ-08 parcial: el fundador los pasó a la semana 1. Se retoman cuando un kiosco muestre su lista | El catálogo del Día 1 se arma escaneando con la base compartida |
 | C-34 `connection-guard-retry` | ✅ PQ-01 decidida | PQ-03: verificar la estabilidad de internet de cada piloto (criterio de elección) | Construir según DD-31 |
-| C-35 `pwa-installable` | ✅ PQ-16 decidida (DD-37) | Nombre "Vendí"; `vendi` en `short_name`/`id` técnicos | Nombre en una constante única (`PRODUCT_NAME` en `brand.ts`) |
+| C-35 `pwa-installable` | ✅ PQ-16 decidida (DD-37) | Nombre "Vendí"; `short_name` "Vendí" con tilde (fundador, 2026-12-14); `vendi` solo en el `id` técnico | Nombre en una constante única (`PRODUCT_NAME` en `brand.ts`) |
 | C-36 `production-environment-setup` | ✅ PQ-19 decidida por el fundador | Pago de Supabase Pro y Vercel Pro **desde el Día 1** (pendiente reflejarlo en KB 09/10) | Desarrollo y staging en planes gratuitos |
 | C-39 / C-57 vencimientos | ⚠ CONDICIONAL | PQ-20 (umbrales y categorías sin vencimiento) | Defaults 7 y 3 días (SU-08), ajustables en la semana 1 |
 | C-52 `price-bulk-update` | ⚠ CONDICIONAL | ✅ PQ-06 (DD-38), PQ-13 (redondeo) | Redondeos `none` / `up_10` / `up_50` / `up_100` |
@@ -1269,7 +1269,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-35] `pwa-installable`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · PQ-16 decidida (DD-37: "Vendí")
+- **Estado**: `[~]` propuesta en `openspec/changes/pwa-installable/` (2026-12-14), PR de la propuesta abierto · Prioridad **D1** · PQ-16 decidida (DD-37: "Vendí"). Decisión del fundador (2026-12-14): debajo del ícono va "Vendí" con tilde. Para el fundador (no frena): ¿hay logo o va el monograma "V" provisorio?
 - **Scope**: PWA instalable en celular y PC (US-090)
   - `app/manifest.ts` (`display: standalone`, íconos, nombre "Vendí" desde la constante única `PRODUCT_NAME`) para Android, iOS y PC (Chrome/Edge)
   - Service worker mínimo (Serwist u otro mantenido; no `next-pwa`) solo para instalabilidad y activos estáticos; **nunca** cachea HTML ni datos autenticados; sin cola sin conexión
