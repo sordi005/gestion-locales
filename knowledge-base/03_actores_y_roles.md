@@ -45,13 +45,13 @@ Leyenda: **C** crear · **R** leer · **U** editar · **A** anular/desactivar ·
 | Historial de precios | R | R | R | — |
 | Costos (último y de referencia) | R | R U | R U | **Suposición:** C al cargar una compra; sin lectura agregada |
 | Proveedores | R | C R U A | C R U | C R (alta rápida) |
-| **Ventas** | R | C R A | C R A | C R (las de su local). A: **Suposición:** solo las propias, de la sesión abierta y dentro de la ventana de anulación (RN-VT-09, PQ-07) |
+| **Ventas** | R | C R A | C R A | C R (las de su local). A: solo las propias, de la sesión abierta y dentro de la ventana de anulación (RN-VT-09, DD-38) |
 | Precio de línea modificado en el carrito | — | X | X | **Suposición:** — (PQ-11) |
 | **Medios de pago** (configuración) | R | C R U A | R | R (al cobrar) |
 | Pagos de una venta | R | C R (con la venta) | C R | C R |
 | **Sesiones de caja**: abrir / cerrar con arqueo | R | X | X | X |
 | Sesiones de caja: cierre sin arqueo (forzado) | R | X | X | — |
-| Diferencia del arqueo | R | R | R | **Suposición:** R después de cerrar (arqueo ciego, RN-CJ-08, PQ-15) |
+| Diferencia del arqueo | R | R | R | R después de cerrar (arqueo ciego, RN-CJ-08, DD-38) |
 | **Movimientos de caja** (gasto, pago a proveedor, retiro, aporte) | R | C R A | C R A | C R. **Suposición:** sin A |
 | Compras (ingresos) | R | C R A | C R A | C R. **Suposición:** anula solo su propio borrador |
 | Lotes y acciones sobre alertas | R | R X | R X | R X |

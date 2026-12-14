@@ -54,28 +54,28 @@ El cajero puede marcar mal el medio (por ejemplo, un QR como efectivo). El arque
 ### DD-09 — Un lote sale de las alertas solo por confirmación humana — **Propuesta (KB)**
 **Contexto:** con ventas en tiempo real la estimación FEFO mejora, pero sigue suponiendo que se vende primero lo que vence primero. **Justificación:** una alerta de más es barata; una de menos cuesta plata. **Revisión:** el cierre automático por saldo estimado en 0 es candidato para la Etapa 1, con datos del piloto.
 
-### DD-10 — Una venta no se edita: se anula y se rehace — **Propuesta (LT)**
+### DD-10 — Una venta no se edita: se anula y se rehace — **Decidida** (2026-12-14, DD-38)
 **Decisión:** anulación con motivo, por roles determinados (RN-VT-09), con "anular y rehacer". **Justificación:** auditabilidad de la caja; evita fraudes por edición; coherente con DD-25 y con la futura nota de crédito fiscal. **Trade-offs:** una corrección son dos operaciones (mitigado con "anular y rehacer"); el cajero sin encargado presente depende de la ventana de anulación (PQ-07).
 
 ### DD-11 — Pagos combinados: N pagos por venta, medios configurables, marcado manual — **Decidida**
 **Decisión:** `payments` por venta con `payment_method_id`; medios por organización con un `kind` que define el comportamiento (RN-PA-03). **Alternativas:** un solo medio por venta (no resuelve "mitad MP, mitad efectivo"). **Trade-offs:** el cajero puede marcar mal (RE-05).
 
-### DD-12 — Efectivo con monto recibido y vuelto — **Propuesta (LT)**
+### DD-12 — Efectivo con monto recibido y vuelto — **Decidida** (2026-12-14, DD-38)
 **Decisión:** el pago en efectivo guarda el monto aplicado, el recibido y el vuelto; el esperado de caja usa el **aplicado**. **Justificación:** evita errores de vuelto y explica diferencias de caja. **Trade-offs:** un paso más en el cobro (mitigado: el recibido es opcional si es exacto).
 
-### DD-13 — Venta rápida e ítem manual para productos sin código — **Propuesta (LT)**
+### DD-13 — Venta rápida e ítem manual para productos sin código — **Decidida** (2026-12-14, DD-38)
 **Decisión:** botones de venta rápida (productos reales, con o sin stock) e ítem manual (descripción + importe, sin stock). **Justificación:** nunca frenar la venta. **Trade-offs:** el ítem manual no aporta stock ni margen; se controla en calidad de datos (RN-ES-10).
 
 ### DD-14 — Sesión de caja por turno; el efectivo esperado se deriva — **Decidida** (la derivación es Propuesta (KB))
 **Decisión:** las ventas en efectivo **no** generan movimientos de caja: el esperado se calcula desde los pagos y los movimientos manuales (`cash_session_balances`), y se congela al cerrar. **Justificación:** una sola fuente de verdad (como el stock); anular una venta corrige la caja sola. **Trade-offs:** el detalle de la caja es una consulta, no una tabla.
 
-### DD-15 — Arqueo ciego — **Propuesta (KB)**
+### DD-15 — Arqueo ciego — **Decidida** (2026-12-14, DD-38)
 **Decisión:** se pide lo contado antes de mostrar el esperado. **Justificación:** práctica estándar de control: evita "ajustar" el conteo al número esperado. **Trade-offs:** puede generar diferencias que el cajero vería "a mano"; se valida con los pilotos (PQ-15).
 
 ### DD-16 — Una caja por local en la Etapa 0, con el modelo listo para varias — **Propuesta (KB)**
 **Decisión:** `cash_registers` con una "Caja 1" por local; una sesión abierta por caja; varios dispositivos venden en la misma sesión. **Justificación:** un kiosco tiene un cajón; agregar cajas después no requiere migración. **Trade-offs:** dos cajeros simultáneos comparten responsabilidad del arqueo (PQ-05).
 
-### DD-17 — Actualización masiva de precios por % — **Propuesta (LT)**
+### DD-17 — Actualización masiva de precios por % — **Decidida** (2026-12-14, DD-38)
 **Decisión:** por categoría, proveedor habitual, selección o todo; previsualización obligatoria; redondeo opcional; historial y reversión. **Justificación:** en Argentina los precios cambian seguido; es una función de alto valor para el dueño. **Trade-offs:** un error afecta muchos precios (gobernanza HIGH, reversión).
 
 ### DD-18 — Importador genérico solo de catálogo — **Decidida** (reutiliza el motor ya diseñado)
@@ -139,6 +139,9 @@ El cajero puede marcar mal el medio (por ejemplo, un QR como efectivo). El arque
 
 ### DD-37 — El producto se llama "Vendí" — **Decidida** (2026-12-11; resuelve PQ-16)
 **Decisión:** el nombre del producto es **Vendí**, de Cepa Software. En dominios, direcciones e identificadores técnicos se escribe sin tilde (`vendi`). Bajada: *"Ventas, caja y stock para tu kiosco"*. **Contexto:** el fundador eligió un nombre propio, híbrido entre cercano y profesional: lo que dice el kiosquero contento, en formato de app. **Verificación (2026-12-11):** `vendi.com.ar` libre en NIC Argentina; sin marcas "VENDI" en INPI (búsqueda del fundador); sin sistemas con ese nombre en Argentina (hay nombres parecidos de otros rubros o países, como Vendty y VendiClient). `vendi.com` y `vendi.app` están tomados; `vendikiosco.com` y `holavendi.com` estaban libres. **Alternativas:** "Cuadra" (descartada: suena igual que Kuadra, una plataforma colombiana para micronegocios del mismo rubro, y sus dominios estaban tomados); "Caja Clara", "Mostra", "CuentaClara". **Trade-offs:** "Vendí" dice menos de la caja que "Caja Clara", pero suena más a producto de software. **Pendiente:** registrar `vendi.com.ar` (fundador) y, antes de cobrar, la marca en INPI en las clases 9 y 42.
+
+### DD-38 — Las 6 preguntas del camino al C-37 — **Decidida** (2026-12-14; resuelve PQ-06, PQ-07, PQ-15, PQ-24; PQ-08 para el Día 1)
+**Decisión:** el fundador aceptó las seis recomendaciones del lead técnico ("Sí a todas"). (1) **PQ-06:** se validan las cuatro propuestas: la venta no se edita, se anula y se rehace (DD-10); efectivo con monto recibido y vuelto (DD-12); botones de venta rápida e ítem manual (DD-13); actualización masiva de precios por % (DD-17). (2) **PQ-07:** el `employee` anula **solo sus propias ventas**, de la **sesión abierta** y dentro de los primeros **10 minutos** (`sale_void_window_minutes`, configurable por el dueño); después, solo `owner` o `manager`; si no hay ninguno en el local, la venta queda y el dueño la anula más tarde. (3) **PQ-15:** **arqueo ciego** (DD-15): se cuenta antes de ver el esperado; el `employee` ve su diferencia apenas cierra; **toda diferencia pide una nota** (`cash_difference_tolerance` = $0 por defecto) y el dueño puede fijar una tolerancia en pesos. (4) **PQ-08:** la importación de Excel/CSV (C-27, C-28, C-29) **sale del Día 1 y pasa a la semana 1**; el catálogo del Día 1 se arma escaneando, con la base de productos compartida (DD-34) y el alta rápida (C-12). Se retoma apenas un kiosco muestre su lista. (5) **Vencimientos y mermas** (C-38 a C-43) pasan a la **semana 1**; la carga de compras con vencimiento (C-33) queda en el Día 1. (6) **PQ-24:** en la Etapa 0, **comprobante en pantalla e impresión del navegador**; sin impresora térmica configurada ni impresión silenciosa. **Contexto:** mapa al C-37 del 2026-12-14 (brief de `cepa-hq`), para que el fundador contestara todo de una vez. **Trade-offs:** las reglas que eran suposición (ventana de 10 minutos, arqueo ciego, nota por cualquier diferencia) se observan en el piloto y se ajustan por configuración, sin cambiar el código.
 
 ## Supuestos inferidos
 

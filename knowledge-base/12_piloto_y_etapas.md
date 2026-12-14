@@ -32,9 +32,9 @@ Visita de configuración ──► Día 1: abrir caja y VENDER ──► Todos l
 | G-1 | **Decisión de venta sin conexión** tomada e implementada en su alcance | **Decidida (DD-31)**: solo en línea (Etapa 0), cola en Etapa 1 |
 | G-2 | Pilotos elegidos y fecha fijada | PQ-09: segunda ronda de visitas con la venta y la caja andando (DD-36) |
 | G-3 | Dispositivos e internet de cada piloto verificados (celular y cámara; PC y lector si hay; impresora; señal) | PQ-03 (relevado en general, DD-36; se verifica en cada piloto) |
-| G-4 | Catálogo disponible (archivo o plan de alta por escaneo) | PQ-08 |
+| G-4 | Catálogo disponible (archivo o plan de alta por escaneo) | PQ-08: el Día 1 se arma escaneando con la base compartida; la importación llega en la semana 1 (DD-38) |
 | G-5 | Medios de pago, turnos y usuarios relevados | **Relevados (DD-36)**: PQ-04, PQ-05; fiado fuera (DD-35) |
-| G-6 | Propuestas del lead técnico validadas por el fundador | PQ-06 |
+| G-6 | Propuestas del lead técnico validadas por el fundador | **Validadas (DD-38)**: PQ-06 |
 | G-7 | Acuerdo de piloto por escrito (duración, datos, confidencialidad; el sistema no factura) | PQ-18, PQ-25 |
 | G-8 | Producción en planes pagos con backups | PQ-19 |
 

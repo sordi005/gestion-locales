@@ -158,7 +158,7 @@ C-07 + C-17 + C-32 + C-43  →  C-51 pilot-usage-dashboard
 **Hito "Listo para el Día 1"**
 
 ```
-C-21 + C-23 + C-25 + C-26 + C-29 + C-33 + C-34 + C-35 + C-36   →   C-37 day1-e2e-readiness
+C-21 + C-23 + C-25 + C-26 + C-33 + C-34 + C-35 + C-36   →   C-37 day1-e2e-readiness
 ```
 
 ### Mapa de hitos de la KB (12 §4) a changes
@@ -184,13 +184,13 @@ C-21 + C-23 + C-25 + C-26 + C-29 + C-33 + C-34 + C-35 + C-36   →   C-37 day1-e
 
 | Nivel | Changes | Cantidad |
 |---|---|---|
-| **Hito completo "Listo para el Día 1"** | C-01 a C-37 + C-64 + C-65 | **39** |
+| **Hito completo "Listo para el Día 1"** | C-01 a C-37 + C-64 + C-65, menos la importación C-27 a C-29 (pasa a S1, DD-38) | **36** |
 | **Núcleo irreducible** (se puede abrir la caja y cobrar) | C-01 a C-26 + C-34, C-35, C-36, C-37, C-64, C-65 | **32** |
-| Diferible bajo presión, en este orden de recorte | 1) C-27, C-28, C-29 (importación; solo si PQ-08 = ningún piloto tiene lista: el catálogo se arma escaneando con C-12 + ítem manual) · 2) C-30, C-31, C-32, C-33 (compras con vencimiento: pasan a la semana 1; lo no cargado se recupera con los remitos y el conteo inicial) | 3 + 4 |
-| **Movidos de D1 (KB) a S1** por decisión del lead técnico (consumen lo que C-33 captura) | C-38 (FEFO), C-39 (panel), C-40 + C-41 (mermas), C-42 (esquema de conteos), C-43 (acciones sobre alertas). C-44 (conteo inicial) y C-45 (stock) ya eran semana 1 / M1 en la KB | 6 |
+| Diferible bajo presión, en este orden de recorte | 1) ~~C-27, C-28, C-29 (importación)~~: **ya diferidos a S1** por el fundador (DD-38); el catálogo del Día 1 se arma escaneando con la base compartida, C-12 e ítem manual · 2) C-30, C-31, C-32, C-33 (compras con vencimiento: pasan a la semana 1; lo no cargado se recupera con los remitos y el conteo inicial) | 3 + 4 |
+| **Movidos de D1 (KB) a S1** por propuesta del lead técnico, aprobada por el fundador (DD-38) (consumen lo que C-33 captura) | C-38 (FEFO), C-39 (panel), C-40 + C-41 (mermas), C-42 (esquema de conteos), C-43 (acciones sobre alertas). C-44 (conteo inicial) y C-45 (stock) ya eran semana 1 / M1 en la KB | 6 |
 | Nunca recortar | C-01 a C-26, C-34, C-35, C-36, C-37, C-64, C-65: multi-tenant + RLS, catálogo, base de productos compartida (DD-33: sin lector ni Excel, es la carga inicial), búsqueda por nombre tolerante, venta PC y celular, pagos combinados, anulación, caja con arqueo, PWA, producción, E2E | — |
 
-**Validar con el fundador:** mover panel, acciones y mermas a la semana 1 es una propuesta (la KB 06/12 los marca D1). La condición para que sea seguro: C-39 a C-43 tienen que estar listos **antes del primer vencimiento real** del comercio; C-33 (captura de lotes) se mantiene en el Día 1.
+**Aprobado por el fundador (2026-12-14, DD-38):** panel, acciones y mermas van a la semana 1 (la KB 06/12 los marcaba D1). La condición para que sea seguro: C-39 a C-43 tienen que estar listos **antes del primer vencimiento real** del comercio; C-33 (captura de lotes) se mantiene en el Día 1.
 
 ### Bloqueos y condicionales por preguntas abiertas
 
@@ -202,18 +202,18 @@ C-21 + C-23 + C-25 + C-26 + C-29 + C-33 + C-34 + C-35 + C-36   →   C-37 day1-e
 | C-15 `sales-payments-schema` | ✅ RESPONDIDA (2026-12-11) | ✅ PQ-02 (DD-35, fiado fuera; venta fiada con el medio "Fiado (libreta)", SU-17), PQ-04 (6 medios por defecto), PQ-05 (DD-36). Dejar el tipo de medio de pago extensible para una futura cuenta corriente | Construir con los 6 medios por defecto más "Fiado (libreta)" y `employee` con lectura del local (propuesta de 04 §RLS) |
 | C-14 `cash-sessions-schema` | ✅ RESPONDIDA (2026-12-11) | ✅ PQ-05 respondida (DD-36, SU-04); supuestos SU-03 un cajón, SU-16 email por empleado | Una caja por local, modelo listo para varias (DD-16) |
 | C-19 `pos-sale-screen` | ⚠ CONDICIONAL | ✅ PQ-03 (DD-36: casi todos con celular, pocos con PC o lector). Sigue PQ-12 (productos por peso, parcial). Los atajos son una propuesta que se valida en la visita | Implementar el mapa de atajos de 08 como datos configurables |
-| C-20 `pos-checkout-payments-ui` | ⚠ CONDICIONAL | PQ-06 (efectivo con vuelto, Propuesta LT), PQ-04 | Construir según 13 §3; ajustar medios en la visita |
+| C-20 `pos-checkout-payments-ui` | ✅ RESPONDIDA (2026-12-14) | ✅ PQ-06 (DD-38: efectivo con vuelto), ✅ PQ-04 | Construir según 13 §3; ajustar medios en la visita |
 | C-21 `pos-mobile-layout` | ✅ RESPONDIDA (2026-12-11) | ✅ PQ-03 (DD-36): casi todos cobran con el celular, pocos con PC o lector. Sigue abierta solo PQ-24 (impresora), que es de C-24 | Se mantiene en D1: el celular es la entrada principal |
-| C-22 / C-23 `cash-*-ui` | ⚠ CONDICIONAL | PQ-05 (turnos, quién ve montos), PQ-15 (arqueo ciego y tolerancia) | Arqueo ciego (DD-15) y tolerancia $0 por defecto, ambos parametrizables |
-| C-18 / C-25 `void-sale-*` | ⚠ CONDICIONAL | PQ-06 (venta que se anula, no se edita), PQ-07 (ventana de 10 min para el cajero) | `sale_void_window_minutes = 10` como parámetro de la organización |
-| C-24 `sale-receipt` | ⚠ CONDICIONAL | PQ-03 (¿hay impresora?), PQ-24 (impresión silenciosa) | Comprobante en pantalla + impresión del navegador |
-| C-26 `pos-owner-config` | ⚠ CONDICIONAL | PQ-04, PQ-06 (venta rápida, Propuesta LT), PQ-12 | Medios por defecto; botones configurables |
-| C-27 / C-28 / C-29 importación | ⚠ CONDICIONAL | PQ-08 (¿los pilotos tienen lista Excel/CSV?). Degradables | Si no hay lista, se difieren a S1 y el catálogo se arma escaneando |
+| C-22 / C-23 `cash-*-ui` | ✅ RESPONDIDA (2026-12-14) | ✅ PQ-05 (DD-36), ✅ PQ-15 (DD-38: arqueo ciego, el cajero ve su diferencia al cerrar, nota en toda diferencia) | Arqueo ciego (DD-15) y tolerancia $0 por defecto, ambos parametrizables |
+| C-18 / C-25 `void-sale-*` | ✅ RESPONDIDA (2026-12-14) | ✅ PQ-06 (DD-38: se anula, no se edita), ✅ PQ-07 (DD-38: ventana de 10 min para el cajero, configurable) | `sale_void_window_minutes = 10` como parámetro de la organización |
+| C-24 `sale-receipt` | ✅ RESPONDIDA (2026-12-14) | ✅ PQ-24 (DD-38: impresión del navegador, sin impresora térmica configurada) | Comprobante en pantalla + impresión del navegador |
+| C-26 `pos-owner-config` | ⚠ CONDICIONAL (solo PQ-12) | ✅ PQ-04, ✅ PQ-06 (DD-38: venta rápida). Sigue PQ-12 (por peso, parcial; no frena) | Medios por defecto; botones configurables |
+| C-27 / C-28 / C-29 importación | ⏸ **S1** (DD-38) | PQ-08 parcial: el fundador los pasó a la semana 1. Se retoman cuando un kiosco muestre su lista | El catálogo del Día 1 se arma escaneando con la base compartida |
 | C-34 `connection-guard-retry` | ✅ PQ-01 decidida | PQ-03: verificar la estabilidad de internet de cada piloto (criterio de elección) | Construir según DD-31 |
 | C-35 `pwa-installable` | ✅ PQ-16 decidida (DD-37) | Nombre "Vendí"; `vendi` en `short_name`/`id` técnicos | Nombre en una constante única (`PRODUCT_NAME` en `brand.ts`) |
 | C-36 `production-environment-setup` | ✅ PQ-19 decidida por el fundador | Pago de Supabase Pro y Vercel Pro **desde el Día 1** (pendiente reflejarlo en KB 09/10) | Desarrollo y staging en planes gratuitos |
 | C-39 / C-57 vencimientos | ⚠ CONDICIONAL | PQ-20 (umbrales y categorías sin vencimiento) | Defaults 7 y 3 días (SU-08), ajustables en la semana 1 |
-| C-52 `price-bulk-update` | ⚠ CONDICIONAL | PQ-06 (Propuesta LT), PQ-13 (redondeo) | Redondeos `none` / `up_10` / `up_50` / `up_100` |
+| C-52 `price-bulk-update` | ⚠ CONDICIONAL | ✅ PQ-06 (DD-38), PQ-13 (redondeo) | Redondeos `none` / `up_10` / `up_50` / `up_100` |
 
 **Gate de negocio previo al piloto** (`12_piloto_y_etapas.md` §3, no son changes): G-1 venta sin conexión ✅ (DD-31 + C-34) · G-2 pilotos y fecha (PQ-09) · G-3 dispositivos e internet verificados (PQ-03) · G-4 catálogo disponible (PQ-08) · G-5 medios, turnos y usuarios (PQ-04, PQ-05) · G-6 propuestas LT validadas (PQ-06) · G-7 acuerdo de piloto firmado (PQ-18, PQ-25) · G-8 producción en planes pagos (C-36).
 
@@ -305,7 +305,7 @@ GATE 18: C-32 + C-30 + C-12 ✓
 GATE 19: C-27 + C-28 + C-06 ✓
   → C-29 catalog-import-wizard-ui                  [Agente B]
 
-GATE 20 (HITO: Listo para el Día 1): C-21 + C-23 + C-25 + C-26 + C-29 + C-33 + C-34 + C-35 + C-36 ✓
+GATE 20 (HITO: Listo para el Día 1): C-21 + C-23 + C-25 + C-26 + C-33 + C-34 + C-35 + C-36 ✓   (C-29 pasó a S1, DD-38)
   → C-37 day1-e2e-readiness                        [Agentes A + B + C]
 
 GATE 21 (semana 1): C-31 ✓ y C-38 ✓ (+ C-19 ✓)    ← FORK
@@ -382,7 +382,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
  P10 │ C-63 pilot-month-summary-print     │          —                            │          —
 ```
 
-> El plan maximiza el paralelismo por dependencias, no fija el calendario del piloto. Los pasos 1-14 son el **Día 1** (39 changes, con C-64 y C-65); si el calendario aprieta, se recortan C-27/C-28/C-29 y luego C-30 a C-33 (ver "Mínimo para el Día 1"). Los pasos P1-P3 son la **semana 1** y tienen prioridad sobre P4+ (lotes, mermas y conteo inicial antes del primer vencimiento); P4+ se reordena según lo que pida el dueño. C-59 solo se ejecuta cuando PQ-11 esté respondida; no frena a ningún otro. Un solo desarrollador puede seguir la columna que quiera: las columnas indican qué changes se pueden correr en paralelo con worktrees.
+> El plan maximiza el paralelismo por dependencias, no fija el calendario del piloto. Los pasos 1-14 son el **Día 1** (36 changes, con C-64 y C-65; la importación C-27/C-28/C-29 pasó a la semana 1, DD-38); si el calendario aprieta, se recortan C-30 a C-33 (ver "Mínimo para el Día 1"). Los pasos P1-P3 son la **semana 1** y tienen prioridad sobre P4+ (lotes, mermas y conteo inicial antes del primer vencimiento); P4+ se reordena según lo que pida el dueño. C-59 solo se ejecuta cuando PQ-11 esté respondida; no frena a ningún otro. Un solo desarrollador puede seguir la columna que quiera: las columnas indican qué changes se pueden correr en paralelo con worktrees.
 
 ---
 
@@ -926,7 +926,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-18] `void-sale-rpc`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-06, PQ-07
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-06, PQ-07 (DD-38)
 - **Scope**: Anulación de ventas (US-024 del lado servidor, F-06)
   - RPC `void_sale(id, reason)` `security invoker`: motivo obligatorio (VT-E10); venta y pagos → `voided`; guarda `voided_in_session_id`; permisos: `owner`/`manager` cualquier venta de sus locales, `employee` solo las propias, de la sesión abierta y dentro de `sale_void_window_minutes` (VT-E08); ya anulada → VT-E09; sesión de la venta cerrada → "posterior al cierre" sin tocar el arqueo congelado (RN-VT-10); evento en `audit_events`
   - `features/pos/domain/void-policy.ts` (puro) con su espejo SQL: quién anula, ventana, efectos según el estado de la sesión (13 §4.2)
@@ -974,7 +974,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-20] `pos-checkout-payments-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-04, PQ-06
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38)
 - **Scope**: Cobro con pagos combinados, efectivo con vuelto y referencia (US-030, US-031, US-033)
   - Pantalla de cobro (PC): por defecto efectivo por el total; `1`-`9` elige el medio (por `sort_order`), dígitos para los montos, `Enter` acepta el pendiente y confirma con pendiente $0; agregar un medio propone el pendiente
   - Efectivo: monto recibido, atajos de billetes ($1.000, $2.000, $10.000, $20.000), **vuelto en grande**; el recibido es opcional si es exacto
@@ -1015,7 +1015,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-22] `cash-open-movements-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-05, PQ-15
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-05, PQ-15 (DD-38)
 - **Scope**: Apertura de caja, movimientos y caja en vivo (US-040, US-041, US-043 parcial)
   - `/l/[id]/caja`: abrir la caja proponiendo lo contado en el cierre anterior; si cambia el monto muestra la diferencia entre turnos (RN-CJ-03); sesión olvidada abierta → pide cerrarla primero (CJ-E02); aviso con una sesión abierta hace más de 16 h (RN-CJ-14)
   - Movimientos: gasto (descripción obligatoria), pago a proveedor (proveedor; la compra opcional la vincula C-33), retiro y aporte; anular un movimiento (`owner`/`manager`, sesión abierta)
@@ -1034,7 +1034,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-23] `cash-close-arqueo-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-15
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-15 (DD-38)
 - **Scope**: Cierre de caja con arqueo ciego (US-042, US-043)
   - Flujo de cierre: **arqueo ciego** (se ingresa lo contado, con ayuda por denominación de billetes, antes de ver el esperado, DD-15), luego esperado, contado y diferencia; nota obligatoria si supera la tolerancia
   - Declaración opcional por medio no efectivo (lo que dicen MP, el banco o el posnet) y su diferencia (RN-CJ-10)
@@ -1054,7 +1054,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-24] `sale-receipt`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-03, PQ-24
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-03, PQ-24 (DD-38)
 - **Scope**: Comprobante interno (US-023)
   - `<SaleReceipt/>`: leyenda **"Comprobante no válido como factura"**, número interno, fecha y hora, local, quién atendió, ítems, total y desglose de pagos (con recibido y vuelto) (RN-VT-08)
   - Se muestra desde el resultado del cobro (botón agregado a C-20) y desde el historial; una venta anulada se reimprime con la marca **ANULADA**, el motivo y la fecha
@@ -1072,7 +1072,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-25] `sales-history-void-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-06, PQ-07
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-06, PQ-07 (DD-38)
 - **Scope**: Historial de ventas y anulación (US-024, US-025)
   - `/l/[id]/ventas`: ventas del turno y del día con su desglose de pagos; filtros por sesión, fecha, medio de pago, estado y número; reimprimir el comprobante (C-24)
   - Anular: motivo obligatorio; **"anular y rehacer"** abre un carrito nuevo con otro `id` y las mismas líneas (usa el estado de C-19); si la sesión de la venta ya cerró, informa "posterior al cierre" y ofrece registrar el movimiento `refund` en la sesión abierta (C-22)
@@ -1090,7 +1090,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-26] `pos-owner-config`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ⚠ CONDICIONAL PQ-04, PQ-06, PQ-12
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38) · ⚠ CONDICIONAL PQ-12 (por peso, parcial)
 - **Scope**: Configuración del `owner` para la venta: medios de pago y botones de venta rápida (US-032, US-015)
   - `/org/medios-de-pago`: activar, renombrar, ordenar (define la tecla `1`-`9`), agregar (por ejemplo "Cuenta DNI" como `qr_wallet`), marcar `requires_reference`; el efectivo no se puede desactivar (RN-PA-03); los desactivados se conservan en el historial (RN-PA-08); solo el `owner` configura
   - Botones de venta rápida: desde el catálogo, asignar posición y etiqueta corta y reordenar (`quick_sale_position`); en la PC, tecla de acceso por botón; grilla en la pantalla de venta (`F4` + tecla, o toque) para productos con o sin stock (RN-CA-08)
@@ -1113,7 +1113,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 > Todo `D1` pero **degradable**: si PQ-08 responde que ningún piloto tiene lista de productos, esta fase pasa a S1 y el catálogo se arma escaneando (C-12). C-27 es puro y puede hacerse apenas termine C-03.
 
 ### [C-27] `catalog-import-engine`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** (degradable) · ⚠ CONDICIONAL PQ-08
+- **Estado**: `[ ]` pendiente · Prioridad **S1** (DD-38: la importación pasa a la semana 1) · ⚠ CONDICIONAL PQ-08
 - **Scope**: Motor puro de importación de catálogo (`features/imports/engine`, sin I/O de red ni de base)
   - `read.ts` (SheetJS `xlsx` instalado desde el CDN oficial con versión fijada, gotcha 15; celdas **crudas**; codificación de CSV configurable), `detect.ts` (firma de encabezados normalizada), `map.ts` (`column_mapping`, filas a saltar por patrón, códigos múltiples por celda), `normalize.ts` (códigos como texto, notación científica → IMP-E05, números AR/US, texto NFC), `validate.ts` (Zod + `IMP-E01` a `IMP-E11` y `IMP-W01` a `IMP-W07`), `resolve.ts` (variantes UPC-A/EAN-13, productos sin código por nombre normalizado, conflictos), `dedupe.ts`
   - Preset genérico "Genérico catálogo (Excel/CSV)" como datos
@@ -1132,7 +1132,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-28] `catalog-import-schema-commit`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** (degradable) · ⚠ CONDICIONAL PQ-08
+- **Estado**: `[ ]` pendiente · Prioridad **S1** (DD-38: la importación pasa a la semana 1) · ⚠ CONDICIONAL PQ-08
 - **Scope**: Esquema de importación, Storage y confirmación atómica
   - Migración: `import_profiles` (preset global con `organization_id NULL`, seed "Genérico catálogo"), `imports` (índice único parcial `(organization_id, file_sha256) WHERE status = 'committed'`), `catalog_import_changes`, `import_row_errors`; RLS según 04
   - Bucket privado `imports` con políticas de `storage.objects` por prefijo `{organization_id}/`; subida por URL firmada (gotcha 13)
@@ -1152,7 +1152,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-29] `catalog-import-wizard-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** (degradable) · ⚠ CONDICIONAL PQ-08
+- **Estado**: `[ ]` pendiente · Prioridad **S1** (DD-38: la importación pasa a la semana 1) · ⚠ CONDICIONAL PQ-08
 - **Scope**: Asistente de importación en `/org/importaciones` (US-010, F-13)
   - Subida directa a Storage con URL firmada, parseo en el navegador con el motor de C-27, plantilla autodetectada o asistente de mapeo; guardar la plantilla en la organización (clonando el preset)
   - Previsualización: altas, actualizaciones (con diff), sin cambios, conflictos (resolución manual) y errores; selección de los campos a actualizar (por defecto todo en la primera importación y solo precio y costo en las siguientes, RN-IM-06); bloqueo con más del 5 % de errores
@@ -1333,7 +1333,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Mediciones informativas: 3 ítems + efectivo < 10 s (PC), 2 ítems con pago combinado < 20 s (celular), 10 ítems de compra < 3 min
   - Ensayo de la visita de configuración (12 §6) en producción con datos de prueba y su limpieza: una venta por medio, una combinada con vuelto, una anulación, un gasto y un cierre con arqueo
   - Verificación técnica de los gates previos al piloto: G-1 (DD-31 implementado) y G-8 (C-36)
-- **Dependencias**: C-21, C-23, C-25, C-26, C-29, C-33, C-34, C-35, C-36
+- **Dependencias**: C-21, C-23, C-25, C-26, C-33, C-34, C-35, C-36 (C-29 pasó a S1, DD-38: el E2E de importación se suma cuando llegue)
 - **Governance**: MEDIO
 - **Leer antes**:
   - `knowledge-base/12_piloto_y_etapas.md` §2, §3, §4, §6
@@ -1801,7 +1801,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 
 ## Resumen de changes
 
-**65 changes** en **12 fases** (FASE 0 a FASE 11) más la sección de futuro. **Antes del Día 1: 39 changes** (C-01 a C-37 + C-64 + C-65; núcleo irreducible de 32, con 3 de importación y 4 de compras diferibles). **Camino crítico al Día 1: 13 changes** (`C-01 → C-02 → C-04 → C-05 → C-06 → C-09 → C-12 → C-65 → C-19 → C-20 → C-24 → C-25 → C-37`, con C-64 en paralelo a C-09); al resumen del Día 30: 14 changes. Hito "Listo para el Día 1": **C-37**. **Gates de paralelismo: 29** (GATE 0 a GATE 26, más GATE 7b y GATE 10b).
+**65 changes** en **12 fases** (FASE 0 a FASE 11) más la sección de futuro. **Antes del Día 1: 36 changes** (C-01 a C-37 + C-64 + C-65, menos la importación C-27 a C-29, que pasó a la semana 1 por DD-38; núcleo irreducible de 32, con 4 de compras diferibles). **Camino crítico al Día 1: 13 changes** (`C-01 → C-02 → C-04 → C-05 → C-06 → C-09 → C-12 → C-65 → C-19 → C-20 → C-24 → C-25 → C-37`, con C-64 en paralelo a C-09); al resumen del Día 30: 14 changes. Hito "Listo para el Día 1": **C-37**. **Gates de paralelismo: 29** (GATE 0 a GATE 26, más GATE 7b y GATE 10b).
 
 | ID | Change | Fase | Prioridad | Governance | Dependencias | Bloqueo |
 |---|---|---|---|---|---|---|
@@ -1822,18 +1822,18 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 | C-15 | `sales-payments-schema` | 3 | D1 | ALTO | C-14, C-08 | ✅ PQ-02 (DD-35), PQ-04, PQ-05 (DD-36) |
 | C-16 | `register-sale-rpc` | 3 | D1 | ALTO | C-15, C-13 | — |
 | C-17 | `cash-close-rpc` | 3 | D1 | ALTO | C-15 | — |
-| C-18 | `void-sale-rpc` | 3 | D1 | ALTO | C-16, C-17 | ⚠ PQ-06, PQ-07 |
+| C-18 | `void-sale-rpc` | 3 | D1 | ALTO | C-16, C-17 | ✅ PQ-06, PQ-07 |
 | C-19 | `pos-sale-screen` | 4 | D1 | MEDIO | C-10, C-11, C-12, C-13, C-14, C-06, C-65 | ⚠ PQ-12 (PQ-03 ✅) |
-| C-20 | `pos-checkout-payments-ui` | 4 | D1 | MEDIO | C-19, C-16, C-13 | ⚠ PQ-04, PQ-06 |
+| C-20 | `pos-checkout-payments-ui` | 4 | D1 | MEDIO | C-19, C-16, C-13 | ✅ PQ-04, PQ-06 |
 | C-21 | `pos-mobile-layout` | 4 | D1 | MEDIO | C-19, C-20 | ✅ PQ-03 (DD-36) |
-| C-22 | `cash-open-movements-ui` | 4 | D1 | ALTO | C-14, C-17, C-09 | ⚠ PQ-05, PQ-15 |
-| C-23 | `cash-close-arqueo-ui` | 4 | D1 | ALTO | C-22, C-17 | ⚠ PQ-15 |
-| C-24 | `sale-receipt` | 4 | D1 | BAJO | C-16, C-20 | ⚠ PQ-03, PQ-24 |
-| C-25 | `sales-history-void-ui` | 4 | D1 | ALTO | C-18, C-24, C-22 | ⚠ PQ-06, PQ-07 |
-| C-26 | `pos-owner-config` | 4 | D1 | BAJO | C-19, C-15, C-09 | ⚠ PQ-04, PQ-06, PQ-12 |
-| C-27 | `catalog-import-engine` | 5 | D1 (degradable) | MEDIO | C-03 | ⚠ PQ-08 |
-| C-28 | `catalog-import-schema-commit` | 5 | D1 (degradable) | ALTO | C-08 | ⚠ PQ-08 |
-| C-29 | `catalog-import-wizard-ui` | 5 | D1 (degradable) | MEDIO | C-27, C-28, C-06 | ⚠ PQ-08 |
+| C-22 | `cash-open-movements-ui` | 4 | D1 | ALTO | C-14, C-17, C-09 | ✅ PQ-05, PQ-15 |
+| C-23 | `cash-close-arqueo-ui` | 4 | D1 | ALTO | C-22, C-17 | ✅ PQ-15 |
+| C-24 | `sale-receipt` | 4 | D1 | BAJO | C-16, C-20 | ✅ PQ-03, PQ-24 |
+| C-25 | `sales-history-void-ui` | 4 | D1 | ALTO | C-18, C-24, C-22 | ✅ PQ-06, PQ-07 |
+| C-26 | `pos-owner-config` | 4 | D1 | BAJO | C-19, C-15, C-09 | ⚠ PQ-12 (PQ-04, PQ-06 ✅) |
+| C-27 | `catalog-import-engine` | 5 | S1 (DD-38) | MEDIO | C-03 | ⚠ PQ-08 |
+| C-28 | `catalog-import-schema-commit` | 5 | S1 (DD-38) | ALTO | C-08 | ⚠ PQ-08 |
+| C-29 | `catalog-import-wizard-ui` | 5 | S1 (DD-38) | MEDIO | C-27, C-28, C-06 | ⚠ PQ-08 |
 | C-30 | `expiry-date-input` | 6 | D1 (diferible) | MEDIO | C-03 | — |
 | C-31 | `purchases-lots-schema` | 6 | D1 (diferible) | ALTO | C-08, C-15 | — |
 | C-32 | `register-purchase-rpc` | 6 | D1 (diferible) | ALTO | C-31, C-14 | — |
@@ -1841,7 +1841,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 | C-34 | `connection-guard-retry` | 7 | D1 | MEDIO | C-20 | ✅ PQ-01 decidida; PQ-03 |
 | C-35 | `pwa-installable` | 7 | D1 | BAJO | C-06 | ⚠ PQ-16 (cosmético) |
 | C-36 | `production-environment-setup` | 7 | D1 | ALTO | C-02, C-07 | ✅ PQ-19 decidida |
-| C-37 | `day1-e2e-readiness` | 7 | D1 (hito) | MEDIO | C-21, C-23, C-25, C-26, C-29, C-33, C-34, C-35, C-36 | — |
+| C-37 | `day1-e2e-readiness` | 7 | D1 (hito) | MEDIO | C-21, C-23, C-25, C-26, C-33, C-34, C-35, C-36 | — |
 | C-38 | `stock-fefo-domain` | 8 | S1 | MEDIO | C-03 | — |
 | C-39 | `expiry-panel` | 8 | S1 | MEDIO | C-31, C-38, C-19 | ⚠ PQ-20 |
 | C-40 | `waste-schema-valuation` | 8 | S1 | MEDIO | C-31 | — |
