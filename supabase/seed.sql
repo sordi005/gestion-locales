@@ -394,16 +394,16 @@ from (
 -- Acá se carga solo la actividad, con INSERT comunes (corren los triggers de apertura y de
 -- movimientos; como no hay sesión, quién abrió y quién anotó se indican a mano):
 --   · Kiosco Demo Norte (Local Centro): una sesión ABIERTA en la "Caja 1", abierta por su
---     employee con $20.000, con un gasto, un pago a un proveedor demo, un retiro y un aporte.
+--     employee hace 3 horas con $20.000, con un gasto, un pago a un proveedor demo, un retiro y un aporte.
 --   · Almacén Demo Sur: ninguna sesión abierta (para ver el estado "abrir caja").
--- La devolución necesita una venta: la siembra C-15 o C-18.
+-- La devolución necesita una venta anulada después del cierre: la siembra C-18.
 -- Ids fijos con prefijo e300 (la sesión y los movimientos; las tablas son distintas de la cola
 -- de votos de arriba, que usa el mismo prefijo con otros números):
 --   sesión  00000000-0000-4000-e300-000000000101
 --   movimientos  00000000-0000-4000-e300-00000000011N  (N = 1..4)
-insert into public.cash_sessions (id, organization_id, location_id, register_id, opening_float, opened_by)
+insert into public.cash_sessions (id, organization_id, location_id, register_id, opening_float, opened_by, opened_at)
 select pg_temp.demo_id('e300', 101), r.organization_id, r.location_id, r.id, 20000,
-       '00000000-0000-4000-c000-000000000004'
+       '00000000-0000-4000-c000-000000000004', now() - interval '3 hours'
   from public.cash_registers r
  where r.location_id = '00000000-0000-4000-b000-000000000001';
 
@@ -420,3 +420,106 @@ select pg_temp.demo_id('e300', m.n), s.organization_id, s.location_id, s.id, m.t
      (114, 'deposit',          3000.00, 'Aporte para cambio',    null,       null)
  ) as m (n, type, amount, description, category, supplier_id)
  where s.id = pg_temp.demo_id('e300', 101);
+
+-- ---------------------------------------------------------------------------
+-- Ventas demo (C-15)
+-- ---------------------------------------------------------------------------
+-- Cuatro ventas en la caja abierta de Norte, a nombre de su employee; Sur queda sin ventas. Los
+-- medios de pago ya existen: los creó el trigger del alta de la organización, no este seed.
+--   1 · efectivo con vuelto                    2 · Mercado Pago + efectivo, con un ítem manual y un
+--   3 · fiada ("Fiado (libreta)", a Marta)         precio puesto en el mostrador
+--   4 · anulada, con motivo
+-- Cada venta va entera en UN bloque DO: la base verifica las sumas al confirmar, así que en
+-- sentencias sueltas fallaría. El número, el total de cada línea y el vuelto los pone la base.
+-- Ids fijos con prefijo a400: venta N = ...0000N, líneas = ...0N0L, pagos = ...0N9P.
+
+-- Venta, línea de producto (precio y costo del catálogo, salvo que se pase otro precio) y pago.
+create function pg_temp.demo_sale(p_n int, p_ago interval, p_total numeric)
+returns void
+language sql
+as $$
+  insert into public.sales (id, organization_id, location_id, cash_session_id, sold_at, total, created_by)
+  select pg_temp.demo_id('a400', p_n), s.organization_id, s.location_id, s.id, now() - p_ago, p_total,
+         '00000000-0000-4000-c000-000000000004'
+    from public.cash_sessions s
+   where s.id = pg_temp.demo_id('e300', 101);
+$$;
+
+create function pg_temp.demo_sale_product(p_n int, p_line int, p_product int, p_quantity numeric, p_price numeric default null)
+returns void
+language sql
+as $$
+  insert into public.sale_items
+    (id, organization_id, location_id, sale_id, line_no, item_type, product_id, description, category_id,
+     quantity, unit_price, price_source, list_price, unit_cost, cost_basis)
+  select pg_temp.demo_id('a400', p_n * 100 + p_line), v.organization_id, v.location_id, v.id, p_line, 'product',
+         p.id, p.name, p.category_id, p_quantity, coalesce(p_price, c.sale_price),
+         case when p_price is null then 'catalog' else 'set_at_sale' end, c.sale_price, c.unit_cost, c.cost_basis
+    from public.sales v
+    join public.products p on p.id = pg_temp.demo_id('f000', p_product)
+    join public.product_costs c on c.product_id = p.id
+   where v.id = pg_temp.demo_id('a400', p_n);
+$$;
+
+create function pg_temp.demo_payment(p_n int, p_pay int, p_method text, p_amount numeric, p_received numeric default null, p_reference text default null)
+returns void
+language sql
+as $$
+  insert into public.payments
+    (id, organization_id, location_id, sale_id, cash_session_id, payment_method_id, method_kind, amount,
+     cash_received, reference, created_by)
+  select pg_temp.demo_id('a400', p_n * 100 + 90 + p_pay), v.organization_id, v.location_id, v.id, v.cash_session_id,
+         m.id, m.kind, p_amount, p_received, p_reference, v.created_by
+    from public.sales v
+    join public.payment_methods m on m.organization_id = v.organization_id and m.name = p_method
+   where v.id = pg_temp.demo_id('a400', p_n);
+$$;
+
+do $$
+begin
+  perform pg_temp.demo_sale(1, interval '150 minutes', 3900);
+  perform pg_temp.demo_sale_product(1, 1, 10, 2);
+  perform pg_temp.demo_sale_product(1, 2, 1, 1);
+  perform pg_temp.demo_payment(1, 1, 'Efectivo', 3900, 5000);
+end;
+$$;
+
+do $$
+begin
+  perform pg_temp.demo_sale(2, interval '95 minutes', 2950);
+  perform pg_temp.demo_sale_product(2, 1, 3, 1);
+  perform pg_temp.demo_sale_product(2, 2, 39, 1, 700);
+  insert into public.sale_items
+    (id, organization_id, location_id, sale_id, line_no, item_type, description, quantity, unit_price, cost_basis)
+  select pg_temp.demo_id('a400', 203), v.organization_id, v.location_id, v.id, 3, 'manual', 'Fotocopias', 3, 100, 'none'
+    from public.sales v
+   where v.id = pg_temp.demo_id('a400', 2);
+  perform pg_temp.demo_payment(2, 1, 'Mercado Pago (QR)', 2000, null, '123456789');
+  perform pg_temp.demo_payment(2, 2, 'Efectivo', 950, 1000);
+end;
+$$;
+
+do $$
+begin
+  perform pg_temp.demo_sale(3, interval '40 minutes', 7300);
+  perform pg_temp.demo_sale_product(3, 1, 19, 1);
+  perform pg_temp.demo_sale_product(3, 2, 20, 1);
+  perform pg_temp.demo_payment(3, 1, 'Fiado (libreta)', 7300, null, 'Marta');
+end;
+$$;
+
+-- Quién anula lo completa la base con auth.uid(): se simula la sesión del employee solo acá.
+do $$
+begin
+  perform pg_temp.demo_sale(4, interval '20 minutes', 2750);
+  perform pg_temp.demo_sale_product(4, 1, 36, 0.250);
+  perform pg_temp.demo_payment(4, 1, 'Débito', 2750);
+
+  perform set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-c000-000000000004"}', true);
+  update public.sales
+     set status = 'voided', void_reason = 'Se cobró dos veces', voided_in_session_id = cash_session_id
+   where id = pg_temp.demo_id('a400', 4);
+  update public.payments set status = 'voided' where sale_id = pg_temp.demo_id('a400', 4);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;

@@ -193,24 +193,28 @@ price_bulk_updates                                        -- RN-PC-03 a RN-PC-05
 payment_methods                                           -- RN-PA-02, RN-PA-03
   id, organization_id, name text NOT NULL
   kind text CHECK (cash|bank_transfer|qr_wallet|debit_card|credit_card|other)
-  is_active boolean default true, sort_order int          -- sort_order = tecla 1..9 en la PC
+  is_active boolean default true, sort_order int CHECK (>= 1)   -- orden y tecla 1..9 en la PC; puede repetirse
   requires_reference boolean default false                -- RN-PA-09
   created_at, created_by
   UNIQUE (organization_id, lower(name))
-  UNIQUE (organization_id) WHERE kind = 'cash' AND is_active   -- un solo efectivo activo
+  UNIQUE (organization_id) WHERE kind = 'cash' AND is_active   -- un solo efectivo activo...
+  CHECK (kind <> 'cash' OR (is_active AND NOT requires_reference))   -- ...que no se desactiva ni exige referencia
+  -- `kind` no se edita: si está mal, se desactiva el medio y se crea otro.
+  -- Los 7 medios por defecto los crea un trigger al dar de alta la organización (13 §3.1).
 
 payments                                                  -- RN-PA-*
   id, organization_id, location_id, sale_id, cash_session_id   -- sesión desnormalizada
-  payment_method_id, method_kind text                     -- snapshot del kind
+  payment_method_id, method_kind text                     -- snapshot del kind, garantizado por la FK compuesta
   amount numeric(14,2) CHECK (amount > 0)                 -- monto aplicado a la venta
-  cash_received numeric NULL, change_given numeric NULL   -- solo efectivo (RN-PA-05)
-  CHECK (method_kind = 'cash' OR (cash_received IS NULL AND change_given IS NULL))
-  CHECK (cash_received IS NULL OR (cash_received >= amount AND change_given = cash_received - amount))
-  reference text NULL                                     -- número de operación (RN-PA-07)
+  cash_received numeric(14,2)                             -- obligatorio en efectivo (>= amount), NULL en el resto (RN-PA-05)
+  change_given numeric(14,2) GENERATED (cash_received - amount)   -- lo calcula la base
+  reference text NULL                                     -- número de operación, o cliente en un fiado (RN-PA-07); nunca en efectivo
   external_provider text NULL, external_id text NULL      -- NULL en la Etapa 0 (MP Point / posnet a futuro)
   status text CHECK (confirmed|voided) default 'confirmed'
   created_at, created_by
   UNIQUE (external_provider, external_id) WHERE external_id IS NOT NULL   -- idempotencia de webhooks futuros
+  UNIQUE (sale_id) WHERE method_kind = 'cash'             -- un solo pago en efectivo por venta (RN-PA-10)
+  -- FKs compuestas: el pago tiene el local, el comercio y la sesión de SU venta, y el kind real de SU medio.
 ```
 
 ### Ventas
@@ -219,7 +223,7 @@ payments                                                  -- RN-PA-*
 sales                                                     -- RN-VT-*
   id uuid PK (generado por el cliente)                    -- RN-OF-01
   organization_id, location_id, cash_session_id
-  sale_number int NOT NULL                                -- correlativo por local, lo asigna el servidor
+  sale_number int NOT NULL                                -- correlativo por local, lo asigna un trigger (ignora lo recibido)
   sold_at timestamptz NOT NULL                            -- instante del cobro en el dispositivo (RN-OF-02)
   total numeric(14,2) CHECK (total > 0)
   status text CHECK (completed|voided) default 'completed'
@@ -227,10 +231,14 @@ sales                                                     -- RN-VT-*
   fiscal_document_id uuid NULL FK fiscal_documents        -- NULL en la Etapa 0 (DD-05)
   origin text CHECK (online|offline_queue) default 'online'   -- RN-OF-05
   late_sync boolean default false                         -- llegó con su sesión ya cerrada
-  created_at (recepción en el servidor), created_by
-  UNIQUE (location_id, sale_number), UNIQUE (id, organization_id)
-  -- Invariantes al COMMIT (constraint trigger DEFERRABLE INITIALLY DEFERRED):
-  --   ≥ 1 sale_item; Σ payments(confirmed).amount = total; ≤ 1 pago con method_kind = 'cash'
+  created_at (recepción en el servidor), created_by NOT NULL
+  UNIQUE (location_id, sale_number)
+  UNIQUE (id, location_id, organization_id), UNIQUE (id, cash_session_id, location_id, organization_id)   -- destinos de FKs
+  -- Al insertar: la sesión tiene que estar abierta (bloqueo FOR SHARE, VT-E06) y se asigna sale_number.
+  -- Invariantes al COMMIT (constraint triggers DEFERRABLE INITIALLY DEFERRED):
+  --   ≥ 1 sale_item (VT-E02); Σ sale_items.line_total = total (VT-E07);
+  --   Σ payments(confirmed).amount = total (PA-E01); venta voided ⇒ todos sus pagos voided (PA-E01)
+  -- Venta sellada: líneas y pagos solo se insertan en la misma transacción que la venta.
 
 sale_items
   id, organization_id, location_id, sale_id, line_no int
@@ -240,12 +248,14 @@ sale_items
   category_id NULL                                        -- snapshot para estadísticas
   quantity numeric(12,3) CHECK (quantity > 0)
   unit_price numeric(14,2) CHECK (>= 0)                   -- precio cobrado
+  price_source text CHECK (catalog|set_at_sale) NULL      -- obligatorio en product, NULL en manual; sin DEFAULT
   list_price numeric(14,2) NULL                           -- precio del catálogo al vender (RN-VT-13)
-  line_total numeric(14,2)                                -- round(quantity × unit_price, 2)
+  line_total numeric(14,2) GENERATED                      -- round(quantity × unit_price, 2), lo calcula la base
   unit_cost numeric(14,2) NULL                            -- costo congelado (RN-VT-07)
-  cost_basis text CHECK (last_purchase_cost|reference_cost|none)
-  sold_at timestamptz                                     -- copia inmutable de sales.sold_at (índices de stock y estadísticas)
+  cost_basis text CHECK (last_purchase_cost|reference_cost|none)   -- none si y solo si unit_cost es NULL
+  sold_at timestamptz                                     -- copia de sales.sold_at que hace la base (índices de stock y estadísticas)
   UNIQUE (sale_id, line_no)
+  -- Una línea manual no lleva producto, categoría, price_source, list_price ni costo, y su cantidad es entera.
 
 fiscal_documents                                          -- PLACEHOLDER: sin uso en la Etapa 0 (13 §9)
   id, organization_id, location_id, sale_id NULL
@@ -439,7 +449,7 @@ Todas las vistas se crean **`WITH (security_invoker = true)`**: sin eso corren c
 | Objeto | Definición | Nota |
 |---|---|---|
 | `stock_events` (vista) | `UNION ALL` de: ingresos (`purchase_items` de compras `registered`, +), **ventas** (`sale_items` con `item_type = product` de ventas `completed` y productos con `tracks_stock`, −, en `sold_at`), mermas (`registered`, −) y observaciones (`stock_count_items` de conteos `closed`, sumadas por conteo y producto) | El stock **no se guarda**: se calcula (DD-06, 05 §Fórmulas) |
-| `product_costs` (vista) | Por producto: costo del último ingreso con costo, `reference_cost` y `sale_price` | Cascadas de costo (RN-PC-07) y de valorización (RN-ME-03) |
+| `product_costs` (vista) | Por producto: `sale_price`, `reference_cost`, `unit_cost` y `cost_basis`. Hasta C-31 `unit_cost` es `reference_cost`; después, el costo del último ingreso | Cascadas de costo (RN-PC-07) y de valorización (RN-ME-03) |
 | `cash_session_balances` (vista) | Por sesión: `opening_float` + pagos en efectivo confirmados + aportes − gastos − pagos a proveedor − retiros − devoluciones | Efectivo esperado en vivo (RN-CJ-06) |
 | `stats_*(location_ids, from, to)` (RPC) | Agregados por día, hora, sesión, medio, producto, categoría y proveedor | 05 §RN-ES; agrupamiento en la zona del local |
 
@@ -494,10 +504,10 @@ Abreviaturas de la tabla: **ORG** = `org_role(organization_id) IS NOT NULL` · *
 | `suppliers` | ORG | ORG | O/M | — |
 | `price_changes` | O/M | solo trigger sobre `products.sale_price` | — | — |
 | `price_bulk_updates` | O/M | RPC `apply_price_bulk_update` (O; **Suposición:** M) | RPC de reversión (O/M) | — |
-| `payment_methods` | ORG | O | O (nunca `kind` del efectivo ni desactivarlo) | — |
-| `payments` | LOC | LOC con sesión abierta (vía `register_sale`) | solo `status → voided` con la regla de anulación de la venta | — |
-| `sales` | LOC | LOC con `cash_session_id` abierta del mismo local | solo columnas de anulación: O/M, o el autor `employee` dentro de la ventana y con la sesión abierta (RN-VT-09) | — |
-| `sale_items` | LOC | LOC (integridad por constraint trigger diferido) | — | — |
+| `payment_methods` | ORG o ADM | O | O (nunca `kind`; el efectivo no se desactiva) | — |
+| `payments` | LOC o ADM | LOC, en la misma transacción que su venta (vía `register_sale`) | solo `status → voided` con la regla de anulación de la venta (política en C-18) | — |
+| `sales` | LOC o ADM | LOC con `cash_session_id` abierta del mismo local, a su nombre | (política en C-18) solo columnas de anulación: O/M, o el autor `employee` dentro de la ventana y con la sesión abierta (RN-VT-09) | — |
+| `sale_items` | LOC o ADM | LOC, en la misma transacción que su venta | — | — |
 | `fiscal_documents` | O/M | — (Etapa 0: nadie; Etapa 2: integración server-only) | — | — |
 | `cash_registers` | LOC | ADM u O | ADM u O | — |
 | `cash_sessions` | LOC | LOC (abrir) | cierre con arqueo: LOC; cierre forzado: O/M | — |
@@ -512,7 +522,7 @@ Abreviaturas de la tabla: **ORG** = `org_role(organization_id) IS NOT NULL` · *
 
 **Notas de RLS:**
 - **RPCs `security invoker`**: `register_sale`, `void_sale`, `open_cash_session`, `close_cash_session`, etc. corren con los permisos del usuario, así que RLS sigue siendo la frontera. Las invariantes que no puede expresar una política (Σ pagos = total, al menos una línea, un solo pago en efectivo) las garantiza un **constraint trigger diferido** al `COMMIT`, aunque alguien escriba directo por PostgREST.
-- **Columnas de anulación:** `REVOKE UPDATE` en `sales`, `payments` y `cash_movements` para `authenticated` y `GRANT UPDATE (status, voided_at, voided_by, void_reason, …)`; un trigger rechaza cualquier otro cambio.
+- **Columnas de anulación:** `authenticated` solo tiene `UPDATE` de `status` y `void_reason` (y `voided_in_session_id` en `sales`; en `payments`, solo `status`). `voided_at` y `voided_by` los completa la base; un trigger rechaza cualquier otro cambio.
 - **Estadísticas y `employee`:** el `employee` puede leer las ventas de su local porque las necesita para operar (historial, anulación). Ocultarle estadísticas agregadas es una restricción de **UX** (RN-ES-11). Si un piloto exige confidencialidad de montos frente a los empleados, se restringe el `SELECT` de `sales` para `employee` a la sesión abierta (PQ-05).
 - **Base compartida (excepción a la regla 5):** `shared_products` no lleva `organization_id`; se aísla por falta total de acceso directo, no por política. Los tests pgTAP prueban que ningún tenant lee la tabla ni la cola, que la consulta no revela el origen ni qué cargó otro comercio, que la cola no conserva comercios al resolverse, y que las RPC `admin_*` y la carga rechazan a quien no es ADM / `service_role`.
 - **Storage:** bucket privado `imports`, ruta `{organization_id}/{import_id}/{archivo}`. Las políticas de `storage.objects` validan el primer segmento con `org_role(...)`.

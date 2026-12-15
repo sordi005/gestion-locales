@@ -90,10 +90,10 @@ Los importes viajan en **centavos enteros** (`$ 1.500,00` = `150000`) y las cant
 Pasos de la RPC (una transacción, `security invoker`):
 1. Si existe una venta con ese `id` → devuelve la existente (reintento idempotente).
 2. Verifica que la sesión esté `open` y sea del local (CJ-E04 / VT-E06).
-3. Asigna `sale_number` (`UPDATE locations … RETURNING`).
+3. `sale_number` no lo asigna la RPC: lo pone un trigger al insertar la venta, que además bloquea la sesión para que un cierre simultáneo no la deje afuera del arqueo (C-15).
 4. Por cada línea `product`: congela `description`, `category_id`, `list_price` (precio de catálogo al vender) y `unit_cost` + `cost_basis` desde `product_costs` (RN-VT-07).
-5. Inserta `sales`, `sale_items` (con `sold_at` copiado) y `payments` (con `cash_session_id` y `method_kind` copiados; `change_given = cash_received − amount`).
-6. `COMMIT` → constraint trigger: ≥ 1 línea, Σ pagos confirmados = total, ≤ 1 pago en efectivo.
+5. Inserta `sales`, `sale_items` y `payments` (con `cash_session_id` y `method_kind` copiados). `line_total`, `change_given` y `sale_items.sold_at` los calcula la base: la RPC no los escribe.
+6. `COMMIT` → constraint triggers: ≥ 1 línea, Σ líneas = total, Σ pagos confirmados = total. El segundo pago en efectivo lo rechaza un índice único.
 
 El servidor **recalcula** totales y vuelto con las mismas funciones puras que el cliente y rechaza cualquier diferencia: el cliente nunca es la fuente de verdad del dinero.
 

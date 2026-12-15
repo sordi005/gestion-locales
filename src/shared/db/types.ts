@@ -36,6 +36,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "cash_movements_sale_fkey"
+      columns: ["sale_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id","location_id","organization_id"]
+    },{
       foreignKeyName: "cash_movements_session_fkey"
       columns: ["cash_session_id","location_id","organization_id"]
 isOneToOne: false
@@ -110,6 +116,37 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"fiscal_documents": {
+                  Row: {
+                    "created_at": string,"doc_type": string | null,"id": string,"location_id": string,"organization_id": string,"provider_payload": Json | null,"related_document_id": string | null,"sale_id": string | null,"status": string | null
+                  }
+                  Insert: {
+                    "created_at"?: string,"doc_type"?: string | null,"id"?: string,"location_id": string,"organization_id": string,"provider_payload"?: Json | null,"related_document_id"?: string | null,"sale_id"?: string | null,"status"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"doc_type"?: string | null,"id"?: string,"location_id"?: string,"organization_id"?: string,"provider_payload"?: Json | null,"related_document_id"?: string | null,"sale_id"?: string | null,"status"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fiscal_documents_location_fkey"
+      columns: ["location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "fiscal_documents_related_document_fkey"
+      columns: ["related_document_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "fiscal_documents"
+      referencedColumns: ["id","location_id","organization_id"]
+    },{
+      foreignKeyName: "fiscal_documents_sale_fkey"
+      columns: ["sale_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id","location_id","organization_id"]
     }
                   ]
                 },"locations": {
@@ -188,6 +225,50 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"payment_methods": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"is_active": boolean,"kind": string,"name": string,"organization_id": string,"requires_reference": boolean,"sort_order": number
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"kind": string,"name": string,"organization_id": string,"requires_reference"?: boolean,"sort_order": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"is_active"?: boolean,"kind"?: string,"name"?: string,"organization_id"?: string,"requires_reference"?: boolean,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_methods_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount": number,"cash_received": number | null,"cash_session_id": string,"change_given": number | null,"created_at": string,"created_by": string | null,"external_id": string | null,"external_provider": string | null,"id": string,"location_id": string,"method_kind": string,"organization_id": string,"payment_method_id": string,"reference": string | null,"sale_id": string,"status": string
+                  }
+                  Insert: {
+                    "amount": number,"cash_received"?: number | null,"cash_session_id": string,"change_given"?: never,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"external_provider"?: string | null,"id"?: string,"location_id": string,"method_kind": string,"organization_id": string,"payment_method_id": string,"reference"?: string | null,"sale_id": string,"status"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"cash_received"?: number | null,"cash_session_id"?: string,"change_given"?: never,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"external_provider"?: string | null,"id"?: string,"location_id"?: string,"method_kind"?: string,"organization_id"?: string,"payment_method_id"?: string,"reference"?: string | null,"sale_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_payment_method_fkey"
+      columns: ["payment_method_id","organization_id","method_kind"]
+isOneToOne: false
+      referencedRelation: "payment_methods"
+      referencedColumns: ["id","organization_id","kind"]
+    },{
+      foreignKeyName: "payments_sale_fkey"
+      columns: ["sale_id","cash_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id","cash_session_id","location_id","organization_id"]
+    }
+                  ]
                 },"platform_admins": {
                   Row: {
                     "created_at": string,"user_id": string
@@ -222,6 +303,12 @@ isOneToOne: false
       foreignKeyName: "price_changes_product_id_organization_id_fkey"
       columns: ["product_id","organization_id"]
 isOneToOne: false
+      referencedRelation: "product_costs"
+      referencedColumns: ["product_id","organization_id"]
+    },{
+      foreignKeyName: "price_changes_product_id_organization_id_fkey"
+      columns: ["product_id","organization_id"]
+isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id","organization_id"]
     }
@@ -243,6 +330,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "product_barcodes_product_id_organization_id_fkey"
+      columns: ["product_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "product_costs"
+      referencedColumns: ["product_id","organization_id"]
     },{
       foreignKeyName: "product_barcodes_product_id_organization_id_fkey"
       columns: ["product_id","organization_id"]
@@ -274,6 +367,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "product_location_settings_product_id_organization_id_fkey"
+      columns: ["product_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "product_costs"
+      referencedColumns: ["product_id","organization_id"]
     },{
       foreignKeyName: "product_location_settings_product_id_organization_id_fkey"
       columns: ["product_id","organization_id"]
@@ -326,6 +425,74 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sale_items": {
+                  Row: {
+                    "category_id": string | null,"cost_basis": string,"description": string,"id": string,"item_type": string,"line_no": number,"line_total": number,"list_price": number | null,"location_id": string,"organization_id": string,"price_source": string | null,"product_id": string | null,"quantity": number,"sale_id": string,"sold_at": string,"unit_cost": number | null,"unit_price": number
+                  }
+                  Insert: {
+                    "category_id"?: string | null,"cost_basis": string,"description": string,"id"?: string,"item_type": string,"line_no": number,"line_total"?: never,"list_price"?: number | null,"location_id": string,"organization_id": string,"price_source"?: string | null,"product_id"?: string | null,"quantity": number,"sale_id": string,"sold_at": string,"unit_cost"?: number | null,"unit_price": number
+                  }
+                  Update: {
+                    "category_id"?: string | null,"cost_basis"?: string,"description"?: string,"id"?: string,"item_type"?: string,"line_no"?: number,"line_total"?: never,"list_price"?: number | null,"location_id"?: string,"organization_id"?: string,"price_source"?: string | null,"product_id"?: string | null,"quantity"?: number,"sale_id"?: string,"sold_at"?: string,"unit_cost"?: number | null,"unit_price"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_items_category_fkey"
+      columns: ["category_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "sale_items_product_fkey"
+      columns: ["product_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "product_costs"
+      referencedColumns: ["product_id","organization_id"]
+    },{
+      foreignKeyName: "sale_items_product_fkey"
+      columns: ["product_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "sale_items_sale_fkey"
+      columns: ["sale_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id","location_id","organization_id"]
+    }
+                  ]
+                },"sales": {
+                  Row: {
+                    "cash_session_id": string,"created_at": string,"created_by": string,"fiscal_document_id": string | null,"id": string,"late_sync": boolean,"location_id": string,"organization_id": string,"origin": string,"sale_number": number,"sold_at": string,"status": string,"total": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"voided_in_session_id": string | null
+                  }
+                  Insert: {
+                    "cash_session_id": string,"created_at"?: string,"created_by"?: string,"fiscal_document_id"?: string | null,"id": string,"late_sync"?: boolean,"location_id": string,"organization_id": string,"origin"?: string,"sale_number": number,"sold_at": string,"status"?: string,"total": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"voided_in_session_id"?: string | null
+                  }
+                  Update: {
+                    "cash_session_id"?: string,"created_at"?: string,"created_by"?: string,"fiscal_document_id"?: string | null,"id"?: string,"late_sync"?: boolean,"location_id"?: string,"organization_id"?: string,"origin"?: string,"sale_number"?: number,"sold_at"?: string,"status"?: string,"total"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"voided_in_session_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_cash_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_sessions"
+      referencedColumns: ["id","location_id","organization_id"]
+    },{
+      foreignKeyName: "sales_fiscal_document_fkey"
+      columns: ["fiscal_document_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "fiscal_documents"
+      referencedColumns: ["id","location_id","organization_id"]
+    },{
+      foreignKeyName: "sales_voided_in_session_fkey"
+      columns: ["voided_in_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_sessions"
+      referencedColumns: ["id","location_id","organization_id"]
+    }
+                  ]
                 },"shared_products": {
                   Row: {
                     "barcode_key": string | null,"barcode_norm": string,"brand": string | null,"created_at": string,"id": string,"name": string,"presentation": string | null,"source": string,"source_ref": string | null,"status": string,"updated_at": string
@@ -361,7 +528,26 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "product_costs": {
+                  Row: {
+                    "cost_basis": string | null,"organization_id": string | null,"product_id": string | null,"reference_cost": number | null,"sale_price": number | null,"unit_cost": number | null
+                  }
+                  Insert: {
+                           "cost_basis"?: never,"organization_id"?: string | null,"product_id"?: string | null,"reference_cost"?: number | null,"sale_price"?: number | null,"unit_cost"?: number | null
+                         }
+                        Update: {
+                           "cost_basis"?: never,"organization_id"?: string | null,"product_id"?: string | null,"reference_cost"?: number | null,"sale_price"?: number | null,"unit_cost"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "products_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "admin_add_membership":
