@@ -1,0 +1,60 @@
+> Governance **ALTO** (plata): no se escribe código sin el OK del fundador (0.1). Strict TDD: cada "RED" escribe primero el test y lo ve fallar **por la razón correcta**; "GREEN" escribe lo mínimo; después se triangulan los escenarios del spec que falten y se ordena con los tests en verde.
+>
+> Reglas: plata en centavos enteros y `numeric(14,2)`; códigos de dominio en el `hint`; `revoke`/`grant` explícitos en cada función; nada de textos de la base ni datos personales en respuestas o logs. Base local compartida: avisar antes de `supabase db reset` o pgTAP, y arrancar Supabase solo desde la carpeta principal. `pnpm` no arranca en las worktrees: usar `node_modules/.bin/`. Commit `wip(C-16): …` al terminar cada sección. Skills: `supabase`, `supabase-postgres-best-practices`, `vitest`, `playwright-best-practices`.
+
+## 0. Aprobación y punto de partida
+
+- [ ] 0.1 **[CHECKPOINT — fundador]** Mostrarle el "Resumen para el fundador" de `design.md` con P1, P2 y P3, y esperar su OK. Anotar acá las respuestas. Si alguna cambia la recomendación, corregir `design.md` y los specs antes de seguir.
+- [ ] 0.2 Mirar qué está en marcha. Confirmar que están mergeados el PR de esta propuesta y el archivo de C-15, y si C-17 también modifica `domain-result`.
+- [ ] 0.3 Actualizar la KB con lo aprobado: 13 §2.3 (local, contenido distinto, búsqueda repetida, caja nueva), 13 §10 (`VT-E12` a `VT-E14`), 04 §Ventas (`device_sold_at`), 05 RN-OF-01 y RN-OF-02, 07 F-05, y la decisión en 09.
+- [ ] 0.4 Medir la red de seguridad (Vitest, pgTAP avisando antes, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
+
+## 1. Catálogo de errores y contrato del payload (Vitest)
+
+- [ ] 1.1 RED → GREEN: `result.test.ts` con 29 códigos y `isDomainErrorCode("VT-E14")`; después, los tres códigos y sus mensajes en `result.ts`.
+- [ ] 1.2 RED → GREEN: `sale-payload.test.ts` acepta los ids del seed y rechaza `"P1"`; pasar `z.uuid()` a `z.guid()`, también en el control de `cashSessionId` de `buildSalePayload` (D11).
+- [ ] 1.3 RED → GREEN: `withCashSession` (D6): cambia solo la caja, no muta, `RangeError` si el id está mal formado. Exportarla en `features/pos`.
+- [ ] 1.4 Con los tests actuales en verde como aprobación, extraer la función que convierte un error de forma de Zod en `VT-E03` o `PA-E07`, para usarla en la acción.
+
+## 2. RPC: camino feliz, acceso y hora (pgTAP, `074-register-sale.test.sql`)
+
+- [ ] 2.1 RED: firma, `security invoker`, `EXECUTE` solo de `authenticated`; venta combinada de KB 13 §2.3 con su respuesta completa; los tres ejemplos de §3.3; los tres roles; ítem manual; dos ventas en la misma transacción.
+- [ ] 2.2 GREEN: `supabase migration new register_sale_rpc`; `register_sale` con conversión, datos congelados desde `product_costs`, inserciones y controles diferidos por nombre, de ida y de vuelta (D1, D4, D8, D10).
+- [ ] 2.3 TRIANGULAR: extremos de montos y cantidades; `12.5` rechazado; $ 19,99 × 1,5 kg; datos congelados tras cambiar el producto; precio de lista distinto; `set_at_sale` sin precio de lista; stock negativo.
+- [ ] 2.4 RED → GREEN: columna `device_sold_at` con su `GRANT INSERT`, bordes de ±10 minutos y `sold_at` igual en las líneas (D7). Ajustar en `071` la lista de columnas que `authenticated` puede insertar.
+- [ ] 2.5 RED → GREEN: caja cerrada (`VT-E06`), caja de otro local, de otro comercio e inexistente (`VT-E01`), comercio suspendido (`42501`), `anon` y `service_role` (D6).
+
+## 3. RPC: rechazos con código (pgTAP)
+
+- [ ] 3.1 RED: tabla de casos entre marcas (payload inválido → código) para `VT-E02`, `VT-E03`, `VT-E04`, `VT-E07` y `PA-E01` a `PA-E07`; en cada caso, el `hint`, el detalle y que no quedó nada guardado ni se gastó un número. Sumar casos con dos problemas a la vez (total y pagos).
+- [ ] 3.2 GREEN: validaciones en el orden de `checkSalePayload`, con `detail` JSON (D1, D8, D9).
+- [ ] 3.3 RED → GREEN: lo que solo sabe la base: `VT-E05` (inactivo, inexistente, ajeno), fracción en un producto por unidad, `catalog` sin precio de lista, medio de otro comercio, descripción con solo caracteres invisibles.
+- [ ] 3.4 RED → GREEN (Vitest): la misma tabla contra `checkSalePayload`, y el test de `tests/tooling` que compara las dos copias. Ver el RED con un caso alterado.
+
+## 4. RPC: reintentos (pgTAP)
+
+- [ ] 4.1 RED: mismo payload dos veces; caja cerrada, producto y medio desactivados después; reintento con otra caja; venta anulada (armada como `postgres`).
+- [ ] 4.2 GREEN: `private.find_registered_sale`, llamada antes de cualquier control (D2).
+- [ ] 4.3 RED: contenido distinto, campo por campo (total, línea, cantidad, precio, origen, descripción, medio, monto, recibido, referencia, local); diferencias que no cuentan; `id` ajeno sin detalle.
+- [ ] 4.4 GREEN: comparación y `VT-E12` (D3).
+- [ ] 4.5 GREEN: bloque `exception` alrededor del `INSERT` de `sales`, con la segunda búsqueda ante choque de clave o `VT-E06`. Su RED son 5.1 y 5.2.
+
+## 5. Simultáneos de verdad
+
+- [ ] 5.1 RED → GREEN (Playwright, proyecto `api`, `register-sale.api.spec.ts`, tenant descartable): 8 llamadas en paralelo con el mismo payload → una venta y un número; 8 ventas distintas en paralelo → números seguidos. Verlo fallar sin el bloque de 4.5.
+- [ ] 5.2 Con dos `psql`: el reintento espera al primer envío; si el primero se cancela, el segundo registra con ese número; si el primero confirma y la caja se cierra, el reintento devuelve la venta y no `VT-E06`. Anotar el resultado acá.
+- [ ] 5.3 Medir una venta de 500 líneas y 10 pagos, y anotar el tiempo.
+
+## 6. Server Action
+
+- [ ] 6.1 Con los tests del catálogo en verde como aprobación, mover `dbErrorLogFields` y su lectura segura a `shared`.
+- [ ] 6.2 RED → GREEN: `mapRegisterSaleError` con la tabla de D9, incluidos `hint` raro, detalle que no es JSON y clave no permitida.
+- [ ] 6.3 RED: `registerSale` con Supabase simulado: orden de los pasos, forma inválida y total manipulado sin llamar a la RPC, `PA-E05` y `PA-E06` que sí la llaman, falla al leer los medios, red caída y respuesta inválida (`VT-E13`), y "Marta" ausente de la respuesta y del log.
+- [ ] 6.4 GREEN: `queries.ts`, `actions.ts` y el tipo `RegisteredSale`. Tipos regenerados; `route-guards` y los límites de arquitectura en verde.
+
+## 7. Cierre
+
+- [ ] 7.1 `db reset` desde cero (avisando), pgTAP completo, guardias de `001`, tipos sin diferencias y `supabase db advisors` sin avisos nuevos.
+- [ ] 7.2 Vitest, lint, typecheck, build, `check:client-bundle` y el proyecto `api` de Playwright en verde; anotar los números.
+- [ ] 7.3 Actualizar `CHANGES.md`: estado de C-16 y las "Entregas a otros changes" en C-17, C-18, C-19, C-20 y C-34. Sumar el control nuevo a la regla 11 de `AGENTS.md`.
+- [ ] 7.4 Commits `feat(C-16): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).
