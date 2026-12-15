@@ -169,7 +169,7 @@ El SMTP (invitaciones) se configura en el panel de Supabase Auth, no en variable
 4. **Invariantes de varias filas:** una política RLS no puede garantizar "Σ pagos = total". Usar `CREATE CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED`, que se evalúa al `COMMIT`.
 5. **Rendimiento de RLS:** envolver `auth.uid()` y los helpers en `(select …)` e indexar `organization_id` y `location_id`.
 6. **PostgREST devuelve como máximo 1000 filas por defecto:** las estadísticas usan RPC con agregados; nunca asumir que una consulta trae "todo".
-7. **Número de venta correlativo:** se asigna con un `UPDATE locations SET last_sale_number = last_sale_number + 1 … RETURNING` dentro de `register_sale` (lock de fila por local; aceptable a escala de kiosco). Nunca `max()+1`.
+7. **Número de venta correlativo:** lo asigna un trigger de `sales` con un `UPDATE locations SET last_sale_number = last_sale_number + 1 … RETURNING` (C-15; ningún rol de la API puede tocar el contador; lock de fila por local; aceptable a escala de kiosco). Nunca `max()+1`.
 8. **Lector USB (HID):** envía dígitos como teclas muy rápidas + `Enter`. Detectarlo por tiempo entre teclas para no depender del foco; desactivar autocompletar; cuidado con lectores configurados con otra distribución de teclado (afecta símbolos, no dígitos).
 9. **Cámara en iOS:** Safari no implementa `BarcodeDetector` → fallback con ZXing. La cámara requiere HTTPS y un gesto del usuario.
 10. **IndexedDB en iOS:** Safari puede borrar el almacenamiento de sitios no instalados tras días sin uso. Instalar la PWA y pedir `navigator.storage.persist()`. La caché se reconstruye desde el servidor; la **outbox** (si existe) es lo único que no se puede perder.
