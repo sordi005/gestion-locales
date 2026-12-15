@@ -16,7 +16,7 @@ La base SHALL tener `public.cash_registers` (`id`, `organization_id`, `location_
 - **THEN** la primera se crea y la segunda falla con `23505`
 
 ### Requirement: Políticas de `cash_registers`
-`cash_registers` SHALL tener RLS con políticas `<tabla>_<comando>`: `SELECT` para quien tiene acceso al local (`has_location_access`) o el `platform_admin`; `INSERT` y `UPDATE` para el `owner` de la organización (con la organización activa) o el `platform_admin`; sin `DELETE`. `authenticated` MUST tener `SELECT`, `INSERT` y `UPDATE` solo de `name` y `status`, y ningún privilegio de `DELETE`.
+`cash_registers` SHALL tener RLS con políticas `<tabla>_<comando>`: `SELECT` para quien tiene acceso al local (`has_location_access`) o el `platform_admin`; `INSERT` y `UPDATE` para el `owner` de la organización (con la organización activa) o el `platform_admin`; sin `DELETE`. `authenticated` MUST tener `SELECT`, `INSERT` de `organization_id`, `location_id`, `name` y `status`, `UPDATE` solo de `name` y `status`, y ningún privilegio de `DELETE`.
 
 #### Scenario: Empleado de otro local
 - **WHEN** el `employee` asignado solo a L1 consulta `cash_registers`

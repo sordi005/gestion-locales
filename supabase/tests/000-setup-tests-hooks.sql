@@ -23,6 +23,9 @@
 --                  tests.create_supplier(org, name) -> uuid   (idempotente por nombre)
 --                  tests.create_product(org, name, sale_price default null) -> uuid   (siempre un producto nuevo)
 --                  tests.add_barcode(product, barcode_norm, is_primary default false) -> uuid   (toma la organización del producto)
+--   Caja           tests.cash_register_of(location) -> uuid   (la "Caja 1" del local; falla si no tiene)
+--                  tests.open_cash_session(location, opening default 0, opened_by default null, opened_at default now()) -> uuid
+--                  tests.close_cash_session_for_tests(session, counted) -> void   (cierre `counted` mínimo, hasta C-17)
 --   Aislamiento    tests.cross_tenant_leaks(...) -> text[]   (función pura)
 --                  tests.assert_cross_tenant_denied(...) -> text   (aserción pgTAP)
 --   Guardias       tests.tables_without_rls(schema) / tests.views_without_security_invoker(schema)
@@ -291,6 +294,98 @@ begin
   values (v_org, product, barcode_norm, is_primary)
   returning id into v_id;
   return v_id;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Fixtures de caja (C-14). Llamar como `postgres`; escriben con INSERT/UPDATE comunes, así
+-- que corren los triggers reales (apertura, inmutabilidad, movimientos).
+-- ---------------------------------------------------------------------------
+
+-- Id de la "Caja 1" del local (la crea el trigger del alta del local; si la renombraron o hay
+-- otras cajas, prefiere la que se llama "Caja 1" y después la más vieja). Si el local no tiene
+-- caja, falla con un error que nombra el local.
+create or replace function tests.cash_register_of(location uuid)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  select r.id into v_id
+    from public.cash_registers r
+   where r.location_id = location
+   order by (r.name <> 'Caja 1'), r.created_at, r.id
+   limit 1;
+
+  if v_id is null then
+    raise exception 'tests.cash_register_of: el local % no tiene caja', location
+      using errcode = 'P0002';
+  end if;
+  return v_id;
+end;
+$$;
+
+-- Abre una sesión en la "Caja 1" del local. `opened_by` NULL = el primer owner activo de la
+-- organización. `opened_at` permite armar sesiones viejas (por ejemplo, hace 17 horas).
+create or replace function tests.open_cash_session(
+  location uuid,
+  opening numeric default 0,
+  opened_by uuid default null,
+  opened_at timestamptz default now()
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_register uuid := tests.cash_register_of(location);
+  v_org uuid;
+  v_opener uuid;
+  v_id uuid;
+begin
+  select l.organization_id into v_org from public.locations l where l.id = location;
+
+  v_opener := coalesce(
+    open_cash_session.opened_by,
+    (select m.user_id
+       from public.memberships m
+      where m.organization_id = v_org and m.role = 'owner' and m.status = 'active'
+      order by m.created_at, m.user_id
+      limit 1)
+  );
+
+  insert into public.cash_sessions
+    (organization_id, location_id, register_id, opening_float, opened_by, opened_at)
+  values
+    (v_org, location, v_register, opening, v_opener, open_cash_session.opened_at)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Cierre `counted` mínimo para probar la apertura siguiente antes de que exista el cierre
+-- real (C-17): expected_cash = counted, cash_difference = 0, closed_by = quien abrió.
+-- closed_at usa clock_timestamp() y no now(): varias sesiones cerradas en la misma
+-- transacción del test quedan en orden (la "última cerrada" no depende de un empate).
+create or replace function tests.close_cash_session_for_tests(session uuid, counted numeric)
+returns void
+language plpgsql
+as $$
+begin
+  update public.cash_sessions s
+     set status = 'closed',
+         closed_at = clock_timestamp(),
+         closed_by = s.opened_by,
+         close_kind = 'counted',
+         expected_cash = counted,
+         counted_cash = counted,
+         cash_difference = 0
+   where s.id = session and s.status = 'open';
+
+  if not found then
+    raise exception 'tests.close_cash_session_for_tests: la sesión % no existe o no está abierta', session
+      using errcode = 'P0002';
+  end if;
 end;
 $$;
 
@@ -689,7 +784,7 @@ grant execute on all functions in schema tests to anon, authenticated;
 -- Verificación del propio setup: falla si algún helper no se creó.
 -- ---------------------------------------------------------------------------
 
-select plan(20);
+select plan(23);
 
 select has_function('tests', 'create_user', 'tests.create_user existe');
 select has_function('tests', 'get_user_id', 'tests.get_user_id existe');
@@ -714,5 +809,8 @@ select has_function('tests', 'create_category', 'tests.create_category existe');
 select has_function('tests', 'create_supplier', 'tests.create_supplier existe');
 select has_function('tests', 'create_product', 'tests.create_product existe');
 select has_function('tests', 'add_barcode', 'tests.add_barcode existe');
+select has_function('tests', 'cash_register_of', 'tests.cash_register_of existe');
+select has_function('tests', 'open_cash_session', 'tests.open_cash_session existe');
+select has_function('tests', 'close_cash_session_for_tests', 'tests.close_cash_session_for_tests existe');
 
 select * from finish();

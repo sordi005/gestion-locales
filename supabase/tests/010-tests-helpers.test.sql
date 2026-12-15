@@ -2,7 +2,7 @@
 -- Corre dentro de una transacción que se revierte: nada de lo que crea sobrevive.
 begin;
 
-select plan(86);
+select plan(94);
 
 -- ---------------------------------------------------------------------------
 -- Identidad: create_user / as_user / as_anon / as_postgres
@@ -895,6 +895,97 @@ select throws_ok(
   format($$select tests.add_barcode(%L::uuid, '7790001000019')$$, current_setting('tests.prod_2')),
   '23505', null,
   'add_barcode: el mismo código en otro producto de la misma organización falla (unicidad real)'
+);
+
+-- ---------------------------------------------------------------------------
+-- Fixtures de caja: cash_register_of / open_cash_session / close_cash_session_for_tests (C-14)
+-- ---------------------------------------------------------------------------
+
+select set_config('tests.cj_org', tests.create_org('cj-helpers-org')::text, true);
+select set_config('tests.cj_loc', tests.create_location(current_setting('tests.cj_org')::uuid, 'Local Caja')::text, true);
+select set_config('tests.cj_owner', tests.create_user('cj-dueno', current_setting('tests.cj_org')::uuid, 'owner')::text, true);
+select set_config('tests.cj_emp', tests.create_user('cj-empleado', current_setting('tests.cj_org')::uuid, 'employee')::text, true);
+
+select is(
+  (select (r.name, r.status, r.location_id = current_setting('tests.cj_loc')::uuid,
+           r.organization_id = current_setting('tests.cj_org')::uuid)::text
+     from public.cash_registers r
+    where r.id = tests.cash_register_of(current_setting('tests.cj_loc')::uuid)),
+  '("Caja 1",active,t,t)',
+  'cash_register_of: devuelve la "Caja 1" activa del local'
+);
+
+select throws_ok(
+  $$select tests.cash_register_of('00000000-0000-0000-0000-0000000000ff'::uuid)$$,
+  'P0002',
+  'tests.cash_register_of: el local 00000000-0000-0000-0000-0000000000ff no tiene caja',
+  'cash_register_of: un local sin caja falla con un error que nombra el local'
+);
+
+select set_config('tests.cj_s1', tests.open_cash_session(current_setting('tests.cj_loc')::uuid)::text, true);
+
+select is(
+  (select (s.status, s.opening_float, s.opened_by = current_setting('tests.cj_owner')::uuid,
+           s.register_id = tests.cash_register_of(current_setting('tests.cj_loc')::uuid))::text
+     from public.cash_sessions s where s.id = current_setting('tests.cj_s1')::uuid),
+  '(open,0.00,t,t)',
+  'open_cash_session: por defecto abre con $0, a nombre del primer owner activo, en la "Caja 1"'
+);
+
+select tests.close_cash_session_for_tests(current_setting('tests.cj_s1')::uuid, 18000);
+
+select is(
+  (select (s.status, s.close_kind, s.expected_cash, s.counted_cash, s.cash_difference,
+           s.closed_by = s.opened_by, s.closed_at is not null)::text
+     from public.cash_sessions s where s.id = current_setting('tests.cj_s1')::uuid),
+  '(closed,counted,18000.00,18000.00,0.00,t,t)',
+  'close_cash_session_for_tests: cierra como counted con esperado = contado y diferencia 0'
+);
+
+select set_config(
+  'tests.cj_s2',
+  tests.open_cash_session(current_setting('tests.cj_loc')::uuid, 20000)::text,
+  true
+);
+
+select is(
+  (select (s.previous_session_id = current_setting('tests.cj_s1')::uuid, s.opening_expected, s.opening_difference)::text
+     from public.cash_sessions s where s.id = current_setting('tests.cj_s2')::uuid),
+  '(t,18000.00,2000.00)',
+  'open_cash_session + close_cash_session_for_tests: la apertura siguiente trae el esperado y la diferencia entre turnos'
+);
+
+select tests.close_cash_session_for_tests(current_setting('tests.cj_s2')::uuid, 20000);
+
+select set_config(
+  'tests.cj_s3',
+  tests.open_cash_session(
+    current_setting('tests.cj_loc')::uuid, 500,
+    current_setting('tests.cj_emp')::uuid, now() - interval '17 hours'
+  )::text,
+  true
+);
+
+select is(
+  (select (s.status, s.opening_float, s.opened_by = current_setting('tests.cj_emp')::uuid,
+           s.previous_session_id = current_setting('tests.cj_s2')::uuid,
+           now() - s.opened_at = interval '17 hours')::text
+     from public.cash_sessions s where s.id = current_setting('tests.cj_s3')::uuid),
+  '(open,500.00,t,t,t)',
+  'open_cash_session: respeta opened_by y opened_at (sesión vieja de hace 17 horas) y encadena con el último cierre'
+);
+
+select throws_ok(
+  $$select tests.open_cash_session(current_setting('tests.cj_loc')::uuid, 1)$$,
+  '23505', null,
+  'open_cash_session: con una sesión ya abierta en la caja falla por el índice único real'
+);
+
+select throws_ok(
+  format($$select tests.close_cash_session_for_tests(%L::uuid, 1)$$, current_setting('tests.cj_s1')),
+  'P0002',
+  format('tests.close_cash_session_for_tests: la sesión %s no existe o no está abierta', current_setting('tests.cj_s1')),
+  'close_cash_session_for_tests: una sesión ya cerrada falla con un error que la nombra'
 );
 
 select * from finish();
