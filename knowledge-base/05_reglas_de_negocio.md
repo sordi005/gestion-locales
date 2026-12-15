@@ -135,7 +135,7 @@ Detalle del ciclo de vida en `13_ventas_pagos_y_caja.md` §2–§4.
 Detalle y ejemplos en `13_ventas_pagos_y_caja.md` §3.
 
 - **RN-PA-01** [R] **Una venta puede tener varios pagos con distintos medios.** Para confirmar, `Σ amount = total` exacto.
-- **RN-PA-02** [R] **Medios configurables por organización.** Por defecto: Efectivo, Transferencia/Alias, Mercado Pago (QR), Débito, Crédito, Otro.
+- **RN-PA-02** [R] **Medios configurables por organización.** Por defecto, los 7 activos y en este orden: Efectivo, Transferencia/Alias, Mercado Pago (QR), Débito, Crédito, Otro y Fiado (libreta) (DD-39).
 - **RN-PA-03** [K] Cada medio tiene un `kind` (`cash`, `bank_transfer`, `qr_wallet`, `debit_card`, `credit_card`, `other`). **Solo `cash` afecta el efectivo de la caja.** Siempre hay exactamente un medio de efectivo activo: se puede renombrar pero no desactivar.
 - **RN-PA-04** [R] El cajero **marca el medio a mano** después de cobrar por fuera (QR, alias, posnet). En la Etapa 0 el sistema no verifica que el cobro haya entrado.
 - **RN-PA-05** [P] **Efectivo con monto recibido y vuelto**: `vuelto = recibido − monto aplicado`, con `recibido ≥ monto aplicado`. Solo el efectivo admite vuelto; un medio no efectivo no puede superar el saldo pendiente.

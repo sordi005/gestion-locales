@@ -23,7 +23,7 @@ Este change arma el lugar donde quedan guardadas las ventas y los pagos. Todaví
 
 **Qué pasa si algo sale mal**: la venta se guarda entera o no se guarda nada. Si se corta internet o un número no da, no queda media venta. El cajero ve el error y reintenta (C-16 y C-20), y el reintento no duplica la venta.
 
-Hay dos preguntas para vos, P1 y P2, al final de este documento.
+Las dos preguntas sobre el fiado (P1 y P2) ya están decididas: están al final de este documento.
 
 ## Context
 
@@ -176,7 +176,7 @@ Vista `security_invoker = true`: `product_id`, `organization_id`, `sale_price`, 
 
 ## Migration Plan
 
-1. Mergear el archivo de C-14 y esta propuesta, con la aprobación del fundador.
+1. Mergear esta propuesta (aprobada el 2026-12-15; el archivo de C-14 ya está en `main`).
 2. Crear la migración con `supabase migration new sales_payments_schema`. Avisar antes de `db reset` o pgTAP (base local compartida).
 3. Antes del merge, confirmar que staging no tiene movimientos con `sale_id`.
 4. Staging se actualiza solo con el merge a `main`.
@@ -184,13 +184,8 @@ Vista `security_invoker = true`: `product_id`, `organization_id`, `sale_price`, 
 
 ## Open Questions
 
-**P1. ¿"Fiado (libreta)" aparece en todos los kioscos desde el primer día?** SU-17 dejó el detalle a este change, y el scope habla de 6 medios mientras el plan de la compuerta de negocio suma Fiado.
-- **Recomendación: sí**, activo y último de la lista; el nombre del cliente es opcional. Dos de los tres kioscos relevados dan fiado, y el dueño que no da lo desactiva.
-- Alternativa: que no aparezca y lo agregue cada dueño. Riesgo: el cajero marca "Efectivo" y la caja no cierra.
+Ninguna que frene el change. El fundador aprobó el diseño el 2026-12-15 ("Sí, aprobado") con las dos recomendaciones (DD-39):
 
-**P2. Cuando el cliente paga su fiado en efectivo, ¿cómo se anota?** La KB no lo dice. Si no se anota, a la caja le sobra plata.
-- **Recomendación: como "aporte"** a la caja, con la descripción "Pago de fiado". Ya existe en C-14, no necesita código y no cuenta la venta dos veces. Si paga por Mercado Pago no se anota en la caja: solo se tacha de la libreta.
-- Alternativa: un tipo de movimiento propio, que separa esos cobros en el cierre pero agrega trabajo.
-- No cambia las tablas de C-15. Va a la KB y a la capacitación.
+**P1 (decidida). "Fiado (libreta)" aparece en todos los kioscos desde el primer día**, activo y último de la lista, con el nombre del cliente como referencia opcional. El dueño que no fía lo desactiva. Alternativa descartada: que lo agregue cada dueño, con el riesgo de que el cajero marque "Efectivo" y la caja no cierre.
 
-Las respuestas se anotan en la tarea 0.1 y en la KB.
+**P2 (decidida). El fiado que se cobra en efectivo se anota como aporte** (`deposit`) con la descripción "Pago de fiado", sin tipo de movimiento nuevo. Si el cliente paga por Mercado Pago, no se anota en la caja. No cambia las tablas de C-15. Alternativa descartada: un tipo de movimiento propio, que separa esos cobros en el cierre pero agrega trabajo.

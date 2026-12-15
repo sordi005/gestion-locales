@@ -1,12 +1,15 @@
-> Governance **ALTO** (plata): sin código hasta el OK del fundador (0.1). Strict TDD: cada "RED" escribe primero el test y lo ve fallar **por la razón correcta**; "GREEN" escribe lo mínimo; después se triangulan los escenarios del spec que falten y se ordena con los tests en verde.
+> Governance **ALTO** (plata): diseño aprobado por el fundador (0.1). Strict TDD: cada "RED" escribe primero el test y lo ve fallar **por la razón correcta**; "GREEN" escribe lo mínimo; después se triangulan los escenarios del spec que falten y se ordena con los tests en verde.
 >
 > Reglas: plata en `numeric(14,2)`; `organization_id` + RLS + test A↔B por tabla; `revoke`/`grant` explícitos en tablas, vista y funciones; políticas `<tabla>_<comando>`; FKs compuestas e indexadas; sin `DELETE`. Códigos de dominio en el `hint`. Base local compartida: avisar al fundador antes de `supabase db reset` o pgTAP, y arrancar Supabase solo desde la carpeta principal. Commit `wip(C-15): …` al terminar cada sección. Skills: `supabase`, `supabase-postgres-best-practices`, `vitest`.
 
 ## 0. Aprobación y punto de partida
 
-- [ ] 0.1 **[CHECKPOINT — fundador]** Mostrarle el "Resumen para el fundador" de `design.md` y esperar su OK. Anotar acá su respuesta, la de P1 (Fiado en todos los kioscos) y la de P2 (cómo se anota el cobro de un fiado). Si algo cambia, actualizar specs, design y estas tareas antes de seguir.
-- [ ] 0.2 Mirar qué está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`). Confirmar que están mergeados el PR de esta propuesta y el archivo de C-14, y que existe `openspec/specs/cash-movements/`.
-- [ ] 0.3 Actualizar la KB con lo aprobado: `04` §Pagos, §Ventas y §RLS (columnas generadas, `price_source`, `Σ líneas = total`, número asignado por la base, lectura del super-admin), `05` RN-PA-02 (Fiado), `09` SU-17 y `13` §2.3, §3.1 y §9.3 (Fiado y su cobro).
+- [x] 0.1 **[CHECKPOINT — fundador]** Mostrarle el "Resumen para el fundador" de `design.md` y esperar su OK.
+  - Respuesta del fundador (2026-12-15): diseño aprobado sin cambios, con las dos recomendaciones sobre el fiado ("Sí, aprobado"). Queda como DD-39.
+  - P1: "Fiado (libreta)" activo en todos los comercios desde el primer día, último de la lista; el dueño que no fía lo desactiva.
+  - P2: el fiado cobrado en efectivo se anota como aporte (`deposit`) con la descripción "Pago de fiado", sin tipo nuevo. Si paga por Mercado Pago, no se anota en la caja.
+- [ ] 0.2 Mirar qué está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`). Confirmar que está mergeado el PR de esta propuesta.
+- [ ] 0.3 Actualizar la KB con la parte técnica del diseño: `04` §Pagos, §Ventas y §RLS (columnas generadas, `price_source`, `Σ líneas = total`, número asignado por la base, lectura del super-admin) y `13` §2.3 (pasos 3 y 5). La parte del fiado ya quedó en la KB con la propuesta (DD-39).
 - [ ] 0.4 Medir la red de seguridad (Vitest, pgTAP avisando antes, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
 
 ## 1. Medios de pago

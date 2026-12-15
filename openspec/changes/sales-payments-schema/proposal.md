@@ -4,7 +4,7 @@ La caja ya existe en la base (C-14), pero todavía no hay dónde guardar una ven
 
 ## What Changes
 
-- **Medios de pago (`payment_methods`)**: cada comercio nace con Efectivo, Transferencia/Alias, Mercado Pago (QR), Débito, Crédito y Otro (RN-PA-02), más **"Fiado (libreta)"** (DD-35, SU-17; pregunta P1 de `design.md`). Los crea un trigger al dar de alta la organización, con backfill para las que ya existen. Siempre hay un solo efectivo y no se puede desactivar (RN-PA-03).
+- **Medios de pago (`payment_methods`)**: cada comercio nace con Efectivo, Transferencia/Alias, Mercado Pago (QR), Débito, Crédito y Otro (RN-PA-02), más **"Fiado (libreta)"** (DD-35, DD-39, SU-17). Los crea un trigger al dar de alta la organización, con backfill para las que ya existen. Siempre hay un solo efectivo y no se puede desactivar (RN-PA-03).
 - **Ventas (`sales`, `sale_items`)**: la venta con id del cliente (RN-OF-01), número correlativo por local **asignado por la base** (RN-VT-12), y sus líneas con el nombre, la categoría, el precio y el costo congelados (RN-VT-07). Cada línea de producto dice si el precio fue el del catálogo o uno puesto en el mostrador (`price_source`, contrato de C-13).
 - **Pagos (`payments`)**: varios por venta, con recibido y vuelto solo en efectivo (RN-PA-05), referencia opcional (RN-PA-07) y las columnas para integrar Mercado Pago Point o un posnet más adelante, vacías.
 - **Reglas de plata en la base**: al confirmar, una venta tiene al menos una línea, el total es la suma de las líneas, los pagos suman exacto el total y hay a lo sumo un pago en efectivo. Si algo no da, **no se guarda nada**.
@@ -35,5 +35,5 @@ La caja ya existe en la base (C-14), pero todavía no hay dónde guardar una ven
 - **Base**: una migración nueva (`supabase migration new sales_payments_schema`) con 5 tablas, 1 vista, triggers, políticas y privilegios. Tests pgTAP nuevos (`070` a `073`) y ajustes en `000`, `010`, `061` (hoy usa una devolución con una venta inventada) y `090`.
 - **App**: sin pantallas ni Server Actions. Se regeneran los tipos de Supabase y se suma un test de Vitest que compara los tipos de medio de la base con `PAYMENT_METHOD_KINDS`.
 - **Staging**: la migración entra con el merge a `main`; el backfill crea los medios de las organizaciones existentes.
-- **Roadmap**: depende de C-14 y C-08. Antes del apply tiene que estar mergeado el archivo de C-14, porque el delta de `cash-movements` modifica su spec. Desbloquea C-16, C-17, C-26, C-31 y C-46.
-- **Governance**: **ALTO** (plata). No se escribe código hasta la aprobación del fundador (tarea 0.1).
+- **Roadmap**: depende de C-14 y C-08. Desbloquea C-16, C-17, C-26, C-31 y C-46.
+- **Governance**: **ALTO** (plata). Diseño aprobado por el fundador el 2026-12-15 (tarea 0.1).
