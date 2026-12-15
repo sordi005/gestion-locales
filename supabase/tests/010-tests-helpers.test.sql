@@ -2,7 +2,7 @@
 -- Corre dentro de una transacción que se revierte: nada de lo que crea sobrevive.
 begin;
 
-select plan(94);
+select plan(102);
 
 -- ---------------------------------------------------------------------------
 -- Identidad: create_user / as_user / as_anon / as_postgres
@@ -986,6 +986,65 @@ select throws_ok(
   'P0002',
   format('tests.close_cash_session_for_tests: la sesión %s no existe o no está abierta', current_setting('tests.cj_s1')),
   'close_cash_session_for_tests: una sesión ya cerrada falla con un error que la nombra'
+);
+
+-- ---------------------------------------------------------------------------
+-- Fixtures de medios de pago y ventas (C-15). Va al final: usa la sesión abierta `cj_s3` y fuerza
+-- las restricciones diferidas.
+-- ---------------------------------------------------------------------------
+
+select is(
+  (select (m.organization_id = l.organization_id, m.kind)::text
+     from public.locations l
+     join public.payment_methods m on m.id = tests.payment_method_of(l.organization_id)
+    where l.id = current_setting('tests.cj_loc')::uuid),
+  '(t,cash)',
+  'payment_method_of: por defecto, el efectivo de esa organización'
+);
+select is(
+  (select m.name
+     from public.locations l
+     join public.payment_methods m on m.id = tests.payment_method_of(l.organization_id, 'Fiado (libreta)')
+    where l.id = current_setting('tests.cj_loc')::uuid),
+  'Fiado (libreta)',
+  'payment_method_of: busca por nombre'
+);
+select throws_ok(
+  $$select tests.payment_method_of((select organization_id from public.locations where id = current_setting('tests.cj_loc')::uuid), 'Cheque')$$,
+  'P0002', 'tests.payment_method_of: la organización no tiene el medio "Cheque"',
+  'payment_method_of: un medio inexistente falla con un error que lo nombra'
+);
+
+select set_config('tests.sale_1', tests.create_sale(current_setting('tests.cj_s3')::uuid, 2500)::text, true);
+select set_config('tests.sale_2', tests.create_sale(current_setting('tests.cj_s3')::uuid, 800, 'Débito',
+                                                    current_setting('tests.cj_owner')::uuid, '2026-12-01 10:00:00-03')::text, true);
+select lives_ok('set constraints all immediate', 'create_sale: las ventas cierran (restricciones diferidas forzadas)');
+set constraints all deferred;
+select is(
+  (select (s.status, s.total, s.created_by = current_setting('tests.cj_emp')::uuid, s.sold_at = now())::text
+     from public.sales s where s.id = current_setting('tests.sale_1')::uuid),
+  '(completed,2500.00,t,t)',
+  'create_sale: venta completed por el monto, a nombre de quien abrió la caja'
+);
+select is(
+  (select (count(distinct i.id), max(i.item_type), count(distinct p.id), max(p.method_kind), max(p.amount), max(p.cash_received))::text
+     from public.sale_items i join public.payments p on p.sale_id = i.sale_id
+    where i.sale_id = current_setting('tests.sale_1')::uuid),
+  '(1,manual,1,cash,2500.00,2500.00)',
+  'create_sale: una línea manual y un pago en efectivo exacto'
+);
+select is(
+  (select (s.created_by = current_setting('tests.cj_owner')::uuid, s.sold_at = '2026-12-01 10:00:00-03',
+           p.method_kind, p.cash_received is null)::text
+     from public.sales s join public.payments p on p.sale_id = s.id
+    where s.id = current_setting('tests.sale_2')::uuid),
+  '(t,t,debit_card,t)',
+  'create_sale: respeta vendedor, hora y medio de pago'
+);
+select throws_ok(
+  $$select tests.create_sale(current_setting('tests.cj_s1')::uuid)$$,
+  '55000', 'La caja no está abierta: no se pueden registrar ventas',
+  'create_sale: en una caja cerrada falla por el trigger real'
 );
 
 select * from finish();

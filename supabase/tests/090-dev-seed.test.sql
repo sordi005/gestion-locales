@@ -4,7 +4,7 @@
 -- revierte.
 begin;
 
-select plan(87);
+select plan(95);
 
 -- ---------------------------------------------------------------------------
 -- Organizaciones y locales
@@ -832,6 +832,94 @@ select results_eq(
             (select count(*)::int from public.cash_registers) $$,
   $$ values (0, 0, 1) $$,
   'caja demo: employee.sur@demo.test no ve nada de la caja de Norte y ve la "Caja 1" de su local'
+);
+
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+-- ---------------------------------------------------------------------------
+-- Ventas demo (C-15): cuatro en la caja abierta de Norte y ninguna en Sur
+-- ---------------------------------------------------------------------------
+
+select results_eq(
+  $$ select o.slug, count(m.id)::int
+       from public.organizations o
+       join public.payment_methods m on m.organization_id = o.id
+      where o.slug in ('kiosco-demo-norte', 'almacen-demo-sur')
+      group by o.slug order by o.slug $$,
+  $$ values ('almacen-demo-sur'::text, 7), ('kiosco-demo-norte', 7) $$,
+  'ventas demo: los dos comercios tienen sus 7 medios de pago (los creó el trigger del alta)'
+);
+
+select results_eq(
+  $$ select s.id::text, s.sale_number, s.total, s.status, s.void_reason
+       from public.sales s
+      where s.organization_id = '00000000-0000-4000-a000-000000000001'
+        and s.created_by = '00000000-0000-4000-c000-000000000004'
+        and s.cash_session_id = '00000000-0000-4000-e300-000000000101'
+      order by s.sale_number $$,
+  $$ values ('00000000-0000-4000-a400-000000000001'::text, 1, 3900.00::numeric(14,2), 'completed'::text, null::text),
+            ('00000000-0000-4000-a400-000000000002', 2, 2950.00, 'completed', null),
+            ('00000000-0000-4000-a400-000000000003', 3, 7300.00, 'completed', null),
+            ('00000000-0000-4000-a400-000000000004', 4, 2750.00, 'voided', 'Se cobró dos veces') $$,
+  'ventas demo: Norte tiene 4 ventas de su employee, numeradas de 1 a 4, tres completed y una voided'
+);
+
+select results_eq(
+  $$ select s.sale_number, m.name, p.amount, p.cash_received, p.change_given, p.reference, p.status
+       from public.payments p
+       join public.sales s on s.id = p.sale_id
+       join public.payment_methods m on m.id = p.payment_method_id
+      where s.organization_id = '00000000-0000-4000-a000-000000000001'
+      order by s.sale_number, m.sort_order $$,
+  $$ values (1, 'Efectivo'::text, 3900.00::numeric(14,2), 5000.00::numeric(14,2), 1100.00::numeric(14,2), null::text, 'confirmed'::text),
+            (2, 'Efectivo', 950.00, 1000.00, 50.00, null, 'confirmed'),
+            (2, 'Mercado Pago (QR)', 2000.00, null, null, '123456789', 'confirmed'),
+            (3, 'Fiado (libreta)', 7300.00, null, null, 'Marta', 'confirmed'),
+            (4, 'Débito', 2750.00, null, null, null, 'voided') $$,
+  'ventas demo: efectivo con vuelto, Mercado Pago más efectivo, una fiada y una anulada'
+);
+
+select results_eq(
+  $$ select i.item_type, i.description, i.quantity, i.unit_price, i.price_source, i.list_price
+       from public.sale_items i
+      where i.sale_id = '00000000-0000-4000-a400-000000000002' order by i.line_no $$,
+  $$ values ('product'::text, 'Gaseosa cola 500 ml'::text, 1.000::numeric(12,3), 1950.00::numeric(14,2), 'catalog'::text, 1950.00::numeric(14,2)),
+            ('product', 'Mini turrón', 1.000, 700.00, 'set_at_sale', null),
+            ('manual', 'Fotocopias', 3.000, 100.00, null, null) $$,
+  'ventas demo: la segunda tiene un ítem manual y un precio puesto en el mostrador'
+);
+
+select is_empty(
+  $$ select id from public.sales where organization_id = '00000000-0000-4000-a000-000000000002' $$,
+  'ventas demo: Almacén Demo Sur no tiene ventas'
+);
+
+select results_eq(
+  $$ select (select last_sale_number from public.locations where id = '00000000-0000-4000-b000-000000000001'),
+            (select voided_by::text from public.sales where id = '00000000-0000-4000-a400-000000000004') $$,
+  $$ values (4, '00000000-0000-4000-c000-000000000004'::text) $$,
+  'ventas demo: el contador de Norte quedó en 4 y la anulada dice quién la anuló'
+);
+
+select pg_temp.act_as_demo('employee.norte@demo.test');
+set local role authenticated;
+select results_eq(
+  $$ select (select count(*)::int from public.sales), (select count(*)::int from public.sale_items),
+            (select count(*)::int from public.payments),
+            (select count(*)::int from public.sales where organization_id <> '00000000-0000-4000-a000-000000000001') $$,
+  $$ values (4, 8, 5, 0) $$,
+  'ventas demo: employee.norte@demo.test ve las ventas, líneas y pagos de su local y nada de Sur'
+);
+
+reset role;
+select pg_temp.act_as_demo('employee.sur@demo.test');
+set local role authenticated;
+select results_eq(
+  $$ select (select count(*)::int from public.sales), (select count(*)::int from public.sale_items),
+            (select count(*)::int from public.payments) $$,
+  $$ values (0, 0, 0) $$,
+  'ventas demo: employee.sur@demo.test no ve ninguna venta de Norte'
 );
 
 reset role;

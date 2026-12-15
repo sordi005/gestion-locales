@@ -26,6 +26,9 @@
 --   Caja           tests.cash_register_of(location) -> uuid   (la "Caja 1" del local; falla si no tiene)
 --                  tests.open_cash_session(location, opening default 0, opened_by default null, opened_at default now()) -> uuid
 --                  tests.close_cash_session_for_tests(session, counted) -> void   (cierre `counted` mínimo, hasta C-17)
+--   Ventas         tests.payment_method_of(org, method_name default 'Efectivo') -> uuid   (falla si no existe)
+--                  tests.create_sale(session, amount default 1000, method_name default 'Efectivo', seller default null,
+--                                    sold_at default now()) -> uuid   (venta completa: una línea manual y un pago)
 --   Aislamiento    tests.cross_tenant_leaks(...) -> text[]   (función pura)
 --                  tests.assert_cross_tenant_denied(...) -> text   (aserción pgTAP)
 --   Guardias       tests.tables_without_rls(schema) / tests.views_without_security_invoker(schema)
@@ -386,6 +389,77 @@ begin
     raise exception 'tests.close_cash_session_for_tests: la sesión % no existe o no está abierta', session
       using errcode = 'P0002';
   end if;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Fixtures de medios de pago y ventas (C-15). Llamar como `postgres`; escriben con INSERT
+-- comunes, así que corren los triggers reales (número, caja abierta, sello, sumas).
+-- ---------------------------------------------------------------------------
+
+-- Medio de pago de la organización con ese nombre (los por defecto los crea el trigger del alta).
+create or replace function tests.payment_method_of(org uuid, method_name text default 'Efectivo')
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid;
+begin
+  select m.id into v_id
+    from public.payment_methods m
+   where m.organization_id = org and lower(m.name) = lower(method_name);
+
+  if v_id is null then
+    raise exception 'tests.payment_method_of: la organización no tiene el medio "%"', method_name
+      using errcode = 'P0002';
+  end if;
+  return v_id;
+end;
+$$;
+
+-- Venta completa en esa sesión: una línea manual y un pago, los dos por `amount` (en efectivo,
+-- pago exacto). `seller` NULL = quien abrió la caja.
+create or replace function tests.create_sale(
+  session uuid,
+  amount numeric default 1000,
+  method_name text default 'Efectivo',
+  seller uuid default null,
+  sold_at timestamptz default now()
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid := gen_random_uuid();
+  v_session public.cash_sessions;
+  v_method public.payment_methods;
+begin
+  select * into v_session from public.cash_sessions s where s.id = session;
+  select * into v_method
+    from public.payment_methods m
+   where m.id = tests.payment_method_of(v_session.organization_id, method_name);
+
+  insert into public.sales
+    (id, organization_id, location_id, cash_session_id, sold_at, total, created_by)
+  values
+    (v_id, v_session.organization_id, v_session.location_id, v_session.id, create_sale.sold_at,
+     create_sale.amount, coalesce(seller, v_session.opened_by));
+
+  insert into public.sale_items
+    (organization_id, location_id, sale_id, line_no, item_type, description, quantity, unit_price, cost_basis)
+  values
+    (v_session.organization_id, v_session.location_id, v_id, 1, 'manual', 'Ítem de prueba', 1,
+     create_sale.amount, 'none');
+
+  insert into public.payments
+    (organization_id, location_id, sale_id, cash_session_id, payment_method_id, method_kind, amount,
+     cash_received, created_by)
+  values
+    (v_session.organization_id, v_session.location_id, v_id, v_session.id, v_method.id, v_method.kind,
+     create_sale.amount, case when v_method.kind = 'cash' then create_sale.amount end,
+     coalesce(seller, v_session.opened_by));
+
+  return v_id;
 end;
 $$;
 
@@ -784,7 +858,7 @@ grant execute on all functions in schema tests to anon, authenticated;
 -- Verificación del propio setup: falla si algún helper no se creó.
 -- ---------------------------------------------------------------------------
 
-select plan(23);
+select plan(25);
 
 select has_function('tests', 'create_user', 'tests.create_user existe');
 select has_function('tests', 'get_user_id', 'tests.get_user_id existe');
@@ -812,5 +886,7 @@ select has_function('tests', 'add_barcode', 'tests.add_barcode existe');
 select has_function('tests', 'cash_register_of', 'tests.cash_register_of existe');
 select has_function('tests', 'open_cash_session', 'tests.open_cash_session existe');
 select has_function('tests', 'close_cash_session_for_tests', 'tests.close_cash_session_for_tests existe');
+select has_function('tests', 'payment_method_of', 'tests.payment_method_of existe');
+select has_function('tests', 'create_sale', 'tests.create_sale existe');
 
 select * from finish();

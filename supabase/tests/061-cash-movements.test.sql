@@ -12,7 +12,7 @@
 --   Proveedores  supA (de A) · supB (de B)
 begin;
 
-select plan(67);
+select plan(70);
 
 select set_config('tests.org_a', tests.create_org('cm-org-a')::text, true);
 select set_config('tests.org_b', tests.create_org('cm-org-b')::text, true);
@@ -192,8 +192,26 @@ select throws_ok(
   'una devolución sin venta falla por el CHECK de la devolución'
 );
 select lives_ok(
+  format($$select pg_temp.mov(%L, 'refund', 100, null, null, %L)$$,
+         current_setting('tests.sl1'), tests.create_sale(current_setting('tests.sl1')::uuid)),
+  'una devolución de una venta del local se crea'
+);
+select throws_ok(
   format($$select pg_temp.mov(%L, 'refund', 100, null, null, gen_random_uuid())$$, current_setting('tests.sl1')),
-  'una devolución con sale_id se crea (sin FK hasta C-15)'
+  '23503', null,
+  'una devolución de una venta inexistente falla por la FK compuesta'
+);
+select throws_ok(
+  format($$select pg_temp.mov(%L, 'refund', 100, null, null, %L)$$,
+         current_setting('tests.sl1'), tests.create_sale(current_setting('tests.sl2')::uuid)),
+  '23503', null,
+  'una devolución de una venta de otro local falla por la FK compuesta'
+);
+select throws_ok(
+  format($$select pg_temp.mov(%L, 'refund', 100, null, null, %L)$$,
+         current_setting('tests.sl1'), tests.create_sale(current_setting('tests.sb')::uuid)),
+  '23503', null,
+  'una devolución de una venta de otro comercio falla por la FK compuesta'
 );
 select throws_ok(
   format($$select pg_temp.mov(%L, 'withdrawal', 100, null, %L)$$, current_setting('tests.sl1'), current_setting('tests.sup_a')),
