@@ -866,7 +866,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-15] `sales-payments-schema`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-02 (DD-35, fiado fuera; venta fiada con el medio "Fiado (libreta)", SU-17), PQ-04 (6 medios por defecto), PQ-05 (DD-36). Dejar el tipo de medio de pago extensible para una futura cuenta corriente
+- **Estado**: `[~]` propuesta escrita en `openspec/changes/sales-payments-schema/` (2026-12-15, rama `feat/C-15-sales-payments-schema`), esperando el "dale" del fundador (ALTO) y sus respuestas a P1 y P2 de `design.md` · Prioridad **D1** · ✅ PQ-02 (DD-35, fiado fuera; venta fiada con el medio "Fiado (libreta)", SU-17), PQ-04 (6 medios por defecto), PQ-05 (DD-36). Dejar el tipo de medio de pago extensible para una futura cuenta corriente
 - **Scope**: Tablas de ventas, pagos y medios con las invariantes de dinero en la base
   - Migración: `payment_methods` (trigger `AFTER INSERT` sobre `organizations` crea los 6 medios por defecto en orden + backfill; `UNIQUE (organization_id) WHERE kind = 'cash' AND is_active`; `requires_reference`), `sales` (`id` lo genera el cliente, `sale_number`, `sold_at`, `status`, `origin` online/offline_queue, `late_sync`, `fiscal_document_id NULL`, columnas de anulación), `sale_items` (`item_type` product/manual, `list_price`, `unit_cost`, `cost_basis`, `sold_at` copiado, `UNIQUE (sale_id, line_no)`), `payments` (`method_kind`, `cash_received`, `change_given`, `reference`, `external_provider`/`external_id` NULL, índice único parcial), `fiscal_documents` (placeholder sin políticas de escritura)
   - **Constraint triggers `DEFERRABLE INITIALLY DEFERRED`**: ≥ 1 línea, Σ pagos confirmados = total, ≤ 1 pago en efectivo; CHECKs de pago y vuelto
