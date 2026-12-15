@@ -523,7 +523,7 @@ Abreviaturas de la tabla: **ORG** = `org_role(organization_id) IS NOT NULL` · *
 - Usuario del fundador en `platform_admins` (creado por script con la secret key; nunca en SQL versionado).
 - Preset global de `import_profiles`: "Genérico catálogo (Excel/CSV)" (ver 11).
 - Base compartida: **no** se siembra por migración. La carga inicial la corre el lead a mano con `scripts/shared-products/` y la secret key (RN-CA-17).
-- **Al crear una organización** (RPC `create_organization`): medios de pago por defecto, en este orden: **Efectivo** (`cash`), **Transferencia/Alias** (`bank_transfer`), **Mercado Pago (QR)** (`qr_wallet`), **Débito** (`debit_card`), **Crédito** (`credit_card`), **Otro** (`other`) (RN-PA-02).
+- **Al crear una organización** (RPC `create_organization`): medios de pago por defecto, en este orden: **Efectivo** (`cash`), **Transferencia/Alias** (`bank_transfer`), **Mercado Pago (QR)** (`qr_wallet`), **Débito** (`debit_card`), **Crédito** (`credit_card`), **Otro** (`other`), **Fiado (libreta)** (`other`) (RN-PA-02, DD-39).
 - **Al crear un local**: una caja `cash_registers` "Caja 1" (DD-16).
 
 **Desarrollo y tests** (`supabase/seed.sql` + fixtures):

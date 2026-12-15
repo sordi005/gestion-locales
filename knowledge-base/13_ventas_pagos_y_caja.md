@@ -131,6 +131,7 @@ El servidor **recalcula** totales y vuelto con las mismas funciones puras que el
 | Débito | `debit_card` | No | No | Opcional (cupón) | Posnet / MP Point |
 | Crédito | `credit_card` | No | No | Opcional (cupón) | Posnet / MP Point |
 | Otro | `other` | No | No | Opcional | — |
+| Fiado (libreta) | `other` | No | No | Opcional (nombre del cliente) | Cuenta corriente (§9.3) |
 
 El `owner` puede renombrar, ordenar, desactivar (salvo el efectivo) y agregar medios (por ejemplo, "Cuenta DNI" como `qr_wallet`, "MODO" como `qr_wallet`) (RN-PA-02, RN-PA-03).
 
@@ -273,6 +274,7 @@ Ejemplo ilustrativo (independiente del turno de §6.2):
 | Aporte | `deposit` | + | Descripción opcional | Cualquier rol | Cambio para el turno |
 | Devolución | `refund` | − | Venta anulada (después del cierre) | Quien anula | Devolver efectivo de una venta de ayer |
 
+- **Cobro de un fiado** (DD-39): si el cliente paga en efectivo, se registra un **aporte** (`deposit`) con la descripción "Pago de fiado". No es una venta nueva: la venta ya se registró al fiar. Si paga por Mercado Pago u otro medio, no se anota en la caja.
 - Solo efectivo del cajón (RN-CJ-05). Anular un movimiento: `owner`/`manager`, con la sesión abierta.
 - **Compra pagada desde la caja** (RN-CO-09): al registrar la compra, "Pagado desde la caja: $X" crea el `supplier_payment` con `purchase_id` y `supplier_id` en la sesión abierta. Puede ser parcial. Anular la compra no anula el pago (RN-CO-10).
 
@@ -327,7 +329,7 @@ Construir **A** para el día 1 con todos los invariantes, y dejar **B** diseñad
 - **Beneficio:** elimina el riesgo de medios marcados mal (RE-05) y habilita la conciliación automática.
 
 ### 9.3 Fiado (cuenta corriente de clientes) — según PQ-02
-- **Decisión (DD-35, 2026-12-11):** fuera de la Etapa 0. El comercio sigue con su libreta, y la venta fiada se registra con un medio propio "Fiado (libreta)", de tipo `other` y con el nombre del cliente como referencia opcional (SU-17; el detalle lo define C-15). Este esbozo queda para la Etapa 1.
+- **Decisión (DD-35, 2026-12-11):** fuera de la Etapa 0. El comercio sigue con su libreta, y la venta fiada se registra con un medio propio "Fiado (libreta)", de tipo `other` y con el nombre del cliente como referencia opcional (SU-17). Ese medio viene activo en todos los comercios y el que no fía lo desactiva; el cobro en efectivo se anota como aporte (DD-39, §7). Este esbozo queda para la Etapa 1.
 - **Esbozo:** tabla `customers`; un `kind` nuevo `customer_account` en `payment_methods`; el "pago" con fiado genera un cargo en la cuenta del cliente; cuando el cliente paga su deuda, un movimiento de caja nuevo (`customer_payment`, si es en efectivo) o un pago por otro medio. El modelo actual lo admite sin cambios de fondo.
 
 ### 9.4 Cuenta corriente con proveedores — según PQ-14

@@ -28,7 +28,7 @@ Organizadas por **épica** e **historia de usuario** (US-NNN). Cada criterio de 
 ### US-001 — Alta de cliente [D1]
 **Como** super-admin **quiero** crear una organización con sus locales e invitar a sus usuarios con su rol **para** dejar operativo a un comercio en la visita de configuración.
 - [ ] Crear una organización (nombre, slug, zona horaria) y uno o más locales.
-- [ ] Al crear la organización se generan los 6 medios de pago por defecto; al crear un local, su "Caja 1".
+- [ ] Al crear la organización se generan los 7 medios de pago por defecto (RN-PA-02); al crear un local, su "Caja 1".
 - [ ] Invitar por email con rol `owner`/`manager`/`employee` y locales asignados. El invitado define su contraseña en `/actualizar-contrasena`.
 - [ ] Deshabilitar una membresía corta el acceso en la siguiente consulta.
 - [ ] Cada acción queda en `audit_events`.
