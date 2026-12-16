@@ -65,7 +65,7 @@
 - [x] 7.4 Vitest, lint, typecheck y build en verde; anotar los números.
   - Vitest **6740**, eslint, typecheck y `next build` en verde.
 - [x] 7.5 Actualizar `CHANGES.md`: estado de C-15 y las "Entregas a otros changes" de `design.md` en C-16, C-17, C-18, C-26 y C-31.
-- [ ] 7.6 Commits `feat(C-15): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).
+- [x] 7.6 Commits `feat(C-15): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).
 
 ## Ajustes técnicos del apply
 
