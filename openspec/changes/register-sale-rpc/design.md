@@ -22,14 +22,15 @@ Este change arma la operación que **registra una venta**: lo que pasa entre que
 | El precio cambió en el catálogo mientras el cliente esperaba | Vale el precio que se le cobró, y queda anotado el de lista |
 | El stock daría negativo | Se vende igual |
 
-Las tres preguntas para vos están al final (P1 a P3).
+Las tres preguntas (P1 a P3) ya están decididas: están al final.
 
 ## Context
 
 - C-15 dejó las tablas y sus invariantes: número, caja abierta con bloqueo, venta sellada, sumas al confirmar y códigos en el `hint`. C-13 dejó el payload en centavos y milésimas, `salePayloadSchema` y `checkSalePayload`.
 - KB: 13 §2.3, §10 y §11; F-05; RN-VT-02 a RN-VT-07 y RN-VT-12; RN-PA-01 a RN-PA-10; RN-OF-01, RN-OF-02; RN-PC-06; DD-31.
 - `authenticated` puede llamar a la RPC por la Data API **sin pasar por la Server Action**: la RPC no puede confiar en que alguien validó antes.
-- `openspec/specs/sales-records` y `sale-payments` entran a `main` con el archivo de C-15. Este change no los modifica.
+- Este change no modifica los requisitos de `sales-records` ni `sale-payments` (C-15).
+- **Orden**: C-17 (`cash-close-rpc`) se aplica y se archiva antes. C-16 usa su cierre real, su arnés de dos conexiones y su lista de códigos.
 
 ## Goals / Non-Goals
 
@@ -155,7 +156,7 @@ La RPC lanza con `errcode`, mensaje en español, `hint` = código y `detail` = J
 
 ### D10. Controles diferidos
 
-Al final de las inserciones, la RPC pasa a `IMMEDIATE` los tres constraint triggers de C-15 por su nombre, para que una suma mala falle adentro y con su `hint`, y después los vuelve a `DEFERRED`. Sin ese segundo paso, otra llamada en la misma transacción fallaría con VT-E02 al insertar la venta, antes de sus líneas (pasa en pgTAP). Se nombran, en lugar de `ALL`, para no tocar restricciones ajenas.
+Al final de las inserciones, la RPC pasa a `IMMEDIATE` los tres constraint triggers de C-15 por su nombre con esquema (con `search_path = ''` no se encuentran de otra forma): `public.sales_check_integrity`, `public.sale_items_check_integrity` y `public.payments_check_integrity`. Es para que una suma mala falle adentro y con su `hint`, y después los vuelve a `DEFERRED`. Sin ese segundo paso, otra llamada en la misma transacción fallaría con VT-E02 al insertar la venta, antes de sus líneas (pasa en pgTAP). Se nombran, en lugar de `ALL`, para no tocar restricciones ajenas.
 
 ### D11. Ids demo
 
@@ -166,13 +167,16 @@ Al final de las inserciones, la RPC pasa a `IMMEDIATE` los tres constraint trigg
 ### D12. Tests
 
 - **pgTAP** (`074`): todo lo que se ve con una conexión. Nunca usa el seed.
-- **Simultáneos de verdad**: pgTAP tiene una sola conexión. Un spec de Playwright del proyecto `api` manda pedidos en paralelo por la Data API: el mismo `id` varias veces → una venta; varios `id` → números seguidos. Usa el tenant descartable de `tenant-fixture`.
-- **Carrera con el cierre**: con dos `psql` a mano, anotando el resultado. C-17 trae el cierre real.
+- **Simultáneos por la Data API**: pgTAP tiene una sola conexión. Un spec de Playwright del proyecto `api` manda pedidos en paralelo por la Data API: el mismo `id` varias veces → una venta; varios `id` → números seguidos. Usa el tenant descartable de `tenant-fixture`.
+- **Carreras controladas**: con el arnés de dos conexiones que crea C-17 (`tests/db/`, `test:db:race`, D10 de `cash-close-rpc`), que corre en el CI. Casos: el reintento que espera al primer envío, el primero cancelado y el reintento contra el cierre real.
+- **Cómo forzar el reintento contra el cierre**: hay que frenar al reintento después de su primera búsqueda. Una conexión auxiliar bloquea la tabla `products`; el reintento busca, no encuentra y queda esperando ahí. Mientras tanto se confirma la misma venta (solo ítems manuales, insertada sin leer `products`) y se cierra la caja. Al soltar el bloqueo, tiene que devolver la venta y no VT-E06.
+
+**Alternativa descartada**: probar las carreras a mano con dos `psql`. No protege de una regresión.
 - **Vitest**: traducción de errores, orden de la acción, excepción PA-E05/PA-E06, y que ningún texto de la base llegue a la respuesta ni al log.
 
 ### Entregas a otros changes
 
-- **C-17**: el cierre bloquea la caja con `FOR UPDATE` (ya anotado en C-15). Si suma códigos `CJ-E*`, también modifica `domain-result`: el segundo que se archive junta las dos listas.
+- **C-17** (va antes): deja el cierre con `FOR UPDATE`, el arnés y la lista de códigos con sus `CJ-E*` nuevos. El delta de `domain-result` de C-16 se rehace sobre esa lista antes de archivar.
 - **C-18**: un reintento puede devolver una venta `voided`. `device_sold_at` queda sellada por el trigger existente.
 - **C-19**: el precio de catálogo en $ 0 sigue siendo suyo; la RPC rechaza cobrar $ 0 (VT-E04).
 - **C-20**: VT-E13 → reintentar el mismo payload. VT-E06 → abrir caja y cambiar solo `cash_session_id`. VT-E12 → mostrar la venta existente y ofrecer un carrito nuevo. Revisar `status` y `already_registered`.
@@ -188,17 +192,17 @@ Al final de las inserciones, la RPC pasa a `IMMEDIATE` los tres constraint trigg
 
 ## Migration Plan
 
-1. Mergear esta propuesta con el OK del fundador y las respuestas a P1, P2 y P3.
+1. Mergear esta propuesta (diseño aprobado el 2026-12-16), después de la de C-17. El apply espera a que C-17 esté aplicado y archivado.
 2. Migración nueva con `supabase migration new register_sale_rpc`. Avisar antes de `db reset` o pgTAP (base compartida).
 3. Staging se actualiza con el merge. La columna es nullable: no toca filas existentes.
 4. Vuelta atrás: una migración que borre la RPC y sus apoyos. La columna puede quedar.
 
 ## Open Questions
 
-Las tres son del fundador. Cada una trae la recomendación con la que está escrita la propuesta.
+Ninguna que frene el change. **Aprobadas por delegación el 2026-12-16**: el fundador contestó "si el ingeniero lo aprueba si" a la pregunta por el diseño con las tres recomendaciones, y el Ing. Kioscos que coordina lo aprobó sobre el commit 7c5c958, con dos ajustes técnicos (D10 y D12). Quedan como DD-41 en la KB. El merge del código necesita otro "dale" del fundador.
 
-**P1. Si una venta ya quedó registrada y el cajero la reenvía cambiada, ¿qué hacemos?** Recomendado: **avisar** "Esta venta ya se registró como la N.º 124" y no tocarla. Si faltó algo, se cobra en una venta nueva; si está mal, se anula. Alternativa: responder "registrada" con la vieja, como dice hoy la KB; el producto agregado se pierde sin que nadie lo note.
+**P1 (decidida). Si una venta ya quedó registrada y el cajero la reenvía cambiada, ¿qué hacemos?** Decidido: **avisar** "Esta venta ya se registró como la N.º 124" y no tocarla. Si faltó algo, se cobra en una venta nueva; si está mal, se anula. Alternativa descartada: responder "registrada" con la vieja, como dice hoy la KB; el producto agregado se pierde sin que nadie lo note.
 
-**P2. Si la caja se cerró mientras se cobraba, ¿en qué caja entra la venta?** Recomendado: **en la caja nueva** que se abre para reintentar. El arqueo cerrado no cambia (RN-CJ-11). Detalle a tener en cuenta: si el cajero ya había puesto esa plata en el cajón antes del conteo, la caja cerrada muestra un sobrante y la nueva un faltante por el mismo monto. Alternativa: aceptar la venta en la caja cerrada; es el mecanismo de la Etapa 1 y hoy no existe.
+**P2 (decidida). Si la caja se cerró mientras se cobraba, ¿en qué caja entra la venta?** Decidido: **en la caja nueva** que se abre para reintentar. El arqueo cerrado no cambia (RN-CJ-11). Detalle a tener en cuenta: si el cajero ya había puesto esa plata en el cajón antes del conteo, la caja cerrada muestra un sobrante y la nueva un faltante por el mismo monto. Alternativa descartada: aceptar la venta en la caja cerrada; es el mecanismo de la Etapa 1 y hoy no existe.
 
-**P3. Si la hora del celular difiere más de 10 minutos de la real, ¿qué hora queda?** Recomendado: **la del servidor**, guardando también la del celular. Así un reloj mal puesto no ensucia las estadísticas. El costo: una venta que entra tarde por un corte de más de 10 minutos figura con la hora en que entró. Alternativa: respetar siempre la del celular; un teléfono con la fecha mal manda ventas a otro día.
+**P3 (decidida). Si la hora del celular difiere más de 10 minutos de la real, ¿qué hora queda?** Decidido: **la del servidor**, guardando también la del celular. Así un reloj mal puesto no ensucia las estadísticas. El costo: una venta que entra tarde por un corte de más de 10 minutos figura con la hora en que entró. Alternativa descartada: respetar siempre la del celular; un teléfono con la fecha mal manda ventas a otro día.

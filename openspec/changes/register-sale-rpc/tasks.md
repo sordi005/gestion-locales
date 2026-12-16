@@ -1,17 +1,21 @@
-> Governance **ALTO** (plata): no se escribe código sin el OK del fundador (0.1). Strict TDD: cada "RED" escribe primero el test y lo ve fallar **por la razón correcta**; "GREEN" escribe lo mínimo; después se triangulan los escenarios del spec que falten y se ordena con los tests en verde.
+> Governance **ALTO** (plata): diseño aprobado (0.1); el merge del código necesita otro "dale" del fundador. **Orden: C-17 se aplica y se archiva antes que C-16.** Strict TDD: cada "RED" escribe primero el test y lo ve fallar **por la razón correcta**; "GREEN" escribe lo mínimo; después se triangulan los escenarios del spec que falten y se ordena con los tests en verde.
 >
 > Reglas: plata en centavos enteros y `numeric(14,2)`; códigos de dominio en el `hint`; `revoke`/`grant` explícitos en cada función; nada de textos de la base ni datos personales en respuestas o logs. Base local compartida: avisar antes de `supabase db reset` o pgTAP, y arrancar Supabase solo desde la carpeta principal. `pnpm` no arranca en las worktrees: usar `node_modules/.bin/`. Commit `wip(C-16): …` al terminar cada sección. Skills: `supabase`, `supabase-postgres-best-practices`, `vitest`, `playwright-best-practices`.
 
 ## 0. Aprobación y punto de partida
 
-- [ ] 0.1 **[CHECKPOINT — fundador]** Mostrarle el "Resumen para el fundador" de `design.md` con P1, P2 y P3, y esperar su OK. Anotar acá las respuestas. Si alguna cambia la recomendación, corregir `design.md` y los specs antes de seguir.
-- [ ] 0.2 Mirar qué está en marcha. Confirmar que están mergeados el PR de esta propuesta y el archivo de C-15, y si C-17 también modifica `domain-result`.
-- [ ] 0.3 Actualizar la KB con lo aprobado: 13 §2.3 (local, contenido distinto, búsqueda repetida, caja nueva), 13 §10 (`VT-E12` a `VT-E14`), 04 §Ventas (`device_sold_at`), 05 RN-OF-01 y RN-OF-02, 07 F-05, y la decisión en 09.
+- [x] 0.1 **[CHECKPOINT — fundador]** Mostrarle el "Resumen para el fundador" de `design.md` con P1, P2 y P3, y esperar su OK.
+  - 2026-12-16, respuesta textual del fundador: "si el ingeniero lo aprueba si". Aprobado por delegación: el Ing. Kioscos que coordina aprobó el diseño sobre el commit 7c5c958, con dos ajustes técnicos que no cambian reglas de negocio (arnés de C-17 para las carreras y nombres con esquema en `SET CONSTRAINTS`).
+  - P1: misma venta reenviada con otro contenido → se avisa con el número de la registrada (`VT-E12`) y no se toca.
+  - P2: caja cerrada durante el cobro → la venta entra en la caja nueva.
+  - P3: más de 10 minutos de diferencia → hora del servidor, guardando también la del celular.
+- [ ] 0.2 Mirar qué está en marcha. Confirmar que están mergeados el PR de esta propuesta y el archivo de C-17, y que existen `close_cash_session` y `test:db:race`. Si C-17 no está, PARAR.
+- [ ] 0.3 Actualizar la KB con lo aprobado: 13 §2.3 (local, contenido distinto, búsqueda repetida, caja nueva), 13 §10 (`VT-E12` a `VT-E14`), 04 §Ventas (`device_sold_at`), 05 RN-OF-01 y RN-OF-02, 07 F-05, y la decisión en 09 como **DD-41** (DD-40 es de C-17).
 - [ ] 0.4 Medir la red de seguridad (Vitest, pgTAP avisando antes, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
 
 ## 1. Catálogo de errores y contrato del payload (Vitest)
 
-- [ ] 1.1 RED → GREEN: `result.test.ts` con 29 códigos y `isDomainErrorCode("VT-E14")`; después, los tres códigos y sus mensajes en `result.ts`.
+- [ ] 1.1 Partir de la lista de códigos que dejó C-17: volver a contarla y rehacer sobre ella el delta de `domain-result`. RED → GREEN: `result.test.ts` con esa lista más `VT-E12` a `VT-E14` y `isDomainErrorCode("VT-E14")`; después, los tres códigos y sus mensajes en `result.ts`.
 - [ ] 1.2 RED → GREEN: `sale-payload.test.ts` acepta los ids del seed y rechaza `"P1"`; pasar `z.uuid()` a `z.guid()`, también en el control de `cashSessionId` de `buildSalePayload` (D11).
 - [ ] 1.3 RED → GREEN: `withCashSession` (D6): cambia solo la caja, no muta, `RangeError` si el id está mal formado. Exportarla en `features/pos`.
 - [ ] 1.4 Con los tests actuales en verde como aprobación, extraer la función que convierte un error de forma de Zod en `VT-E03` o `PA-E07`, para usarla en la acción.
@@ -19,7 +23,7 @@
 ## 2. RPC: camino feliz, acceso y hora (pgTAP, `074-register-sale.test.sql`)
 
 - [ ] 2.1 RED: firma, `security invoker`, `EXECUTE` solo de `authenticated`; venta combinada de KB 13 §2.3 con su respuesta completa; los tres ejemplos de §3.3; los tres roles; ítem manual; dos ventas en la misma transacción.
-- [ ] 2.2 GREEN: `supabase migration new register_sale_rpc`; `register_sale` con conversión, datos congelados desde `product_costs`, inserciones y controles diferidos por nombre, de ida y de vuelta (D1, D4, D8, D10).
+- [ ] 2.2 GREEN: `supabase migration new register_sale_rpc`; `register_sale` con conversión, datos congelados desde `product_costs`, inserciones y controles diferidos por nombre con esquema (`public.…`), de ida y de vuelta (D1, D4, D8, D10).
 - [ ] 2.3 TRIANGULAR: extremos de montos y cantidades; `12.5` rechazado; $ 19,99 × 1,5 kg; datos congelados tras cambiar el producto; precio de lista distinto; `set_at_sale` sin precio de lista; stock negativo.
 - [ ] 2.4 RED → GREEN: columna `device_sold_at` con su `GRANT INSERT`, bordes de ±10 minutos y `sold_at` igual en las líneas (D7). Ajustar en `071` la lista de columnas que `authenticated` puede insertar.
 - [ ] 2.5 RED → GREEN: caja cerrada (`VT-E06`), caja de otro local, de otro comercio e inexistente (`VT-E01`), comercio suspendido (`42501`), `anon` y `service_role` (D6).
@@ -42,7 +46,7 @@
 ## 5. Simultáneos de verdad
 
 - [ ] 5.1 RED → GREEN (Playwright, proyecto `api`, `register-sale.api.spec.ts`, tenant descartable): 8 llamadas en paralelo con el mismo payload → una venta y un número; 8 ventas distintas en paralelo → números seguidos. Verlo fallar sin el bloque de 4.5.
-- [ ] 5.2 Con dos `psql`: el reintento espera al primer envío; si el primero se cancela, el segundo registra con ese número; si el primero confirma y la caja se cierra, el reintento devuelve la venta y no `VT-E06`. Anotar el resultado acá.
+- [ ] 5.2 RED → GREEN (arnés de C-17, `tests/db/`, `test:db:race`): el reintento espera al primer envío y devuelve su venta; si el primero se cancela, el segundo registra con ese número; y el reintento contra `close_cash_session`, frenado con `products` bloqueada (D12), devuelve la venta y no `VT-E06`. Ver fallar este último sin la segunda búsqueda. Correrlo dos veces sin `db reset`: sin datos sueltos.
 - [ ] 5.3 Medir una venta de 500 líneas y 10 pagos, y anotar el tiempo.
 
 ## 6. Server Action
@@ -55,6 +59,6 @@
 ## 7. Cierre
 
 - [ ] 7.1 `db reset` desde cero (avisando), pgTAP completo, guardias de `001`, tipos sin diferencias y `supabase db advisors` sin avisos nuevos.
-- [ ] 7.2 Vitest, lint, typecheck, build, `check:client-bundle` y el proyecto `api` de Playwright en verde; anotar los números.
+- [ ] 7.2 Vitest, lint, typecheck, build, `check:client-bundle`, `test:db:race` y el proyecto `api` de Playwright en verde; anotar los números.
 - [ ] 7.3 Actualizar `CHANGES.md`: estado de C-16 y las "Entregas a otros changes" en C-17, C-18, C-19, C-20 y C-34. Sumar el control nuevo a la regla 11 de `AGENTS.md`.
 - [ ] 7.4 Commits `feat(C-16): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).
