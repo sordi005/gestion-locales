@@ -909,7 +909,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-17] `cash-close-rpc`
-- **Estado**: `[ ]` propuesto en `openspec/changes/cash-close-rpc/` (2026-12-15); espera la aprobación del diseño por el fundador (ALTO) y sus respuestas a P1 (cuándo se escribe la nota) y P2 (si el empleado ve el efectivo vendido durante el turno) · Prioridad **D1** · ✅ PQ-15 (DD-38)
+- **Estado**: `[ ]` propuesto en `openspec/changes/cash-close-rpc/` (2026-12-15); diseño aprobado el 2026-12-16 por el Ing. Kioscos, por delegación del fundador: la nota se escribe antes de ver la diferencia y el empleado no ve lo vendido en efectivo hasta cerrar (DD-40, entra a la KB con el apply). Se aplica antes que C-16; el código necesita otro "dale" (ALTO) · Prioridad **D1** · ✅ PQ-15 (DD-38)
 - **Scope**: Efectivo esperado y cierre con arqueo (US-042, US-043 del lado servidor, F-08)
   - Vista `cash_session_balances` (`security_invoker = true`): `opening_float` + pagos en efectivo confirmados (monto aplicado) + aportes − gastos − pagos a proveedor − retiros − devoluciones (RN-CJ-06)
   - `cash_session_method_totals` (snapshot al cerrar: `system_amount`, `payments_count`, `declared_amount` opcional, `difference`); RLS (`declared_amount` editable por O/M)

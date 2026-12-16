@@ -39,7 +39,7 @@ Este change hace la cuenta de la caja y la cierra. Todavía no hay pantallas: es
 
 **Un límite que conviene saber**: el conteo a ciegas evita que el sistema le dé el número servido al empleado. No impide que lo calcule a mano, porque puede ver las ventas de su local.
 
-Hay dos preguntas para decidir, al final (P1 y P2).
+Las dos preguntas (P1 y P2) ya están decididas: están al final de este documento.
 
 ## Context
 
@@ -124,7 +124,7 @@ Los pasos 5 a 7 viven en `private.freeze_counted_close(...)`, sin `EXECUTE` para
 
 `CJ-E05` dice que el conteo no coincide. **No** informa el esperado, la diferencia ni el signo, ni en el mensaje ni en el `detail`. Un rechazo deshace todo, así que el cajero puede contar de nuevo. La nota se puede mandar aunque no haga falta, y se guarda.
 
-Es la recomendación de P1. Si el fundador elige la otra opción, cambian D4, D5 y el spec antes de escribir código.
+Es lo decidido en P1.
 
 ### D6. Movimientos: de `session_is_open` a un bloqueo
 
@@ -168,7 +168,7 @@ Vitest con el driver `pg` y dos conexiones reales a la base local, en `tests/db/
 
 **Alternativas descartadas**: `dblink` dentro de pgTAP (evita la dependencia, pero su conexión depende de cómo pide contraseña la imagen de Supabase, y seguir dos conexiones desde SQL es difícil de leer); dos pedidos HTTP en paralelo (no se puede frenar uno a mitad, así que la carrera aparece a veces); probarlo a mano como en C-15 (no protege de una regresión).
 
-C-16 también tiene que probar la numeración bajo concurrencia. El arnés lo crea el change que se aplique primero, y el otro lo reutiliza.
+C-16 también tiene que probar la numeración bajo concurrencia. C-17 se aplica primero y crea el arnés; C-16 lo reutiliza.
 
 ### D11. Dominio en TypeScript
 
@@ -204,7 +204,7 @@ No se tocan en esta propuesta. Se aplican en la tarea 0.3, con el OK del fundado
 
 ## Migration Plan
 
-1. Aprobar y mergear esta propuesta, con P1 y P2 contestadas. El archivo de C-15 tiene que estar en `main`, porque este change modifica un requisito del seed que entra con él.
+1. Mergear esta propuesta (diseño aprobado el 2026-12-16; el archivo de C-15 ya está en `main`). Se aplica antes que C-16.
 2. Crear la migración con `supabase migration new cash_close_rpc`. Avisar antes de `db reset` o pgTAP.
 3. Antes del merge, confirmar que staging no tiene sesiones cerradas que incumplan los CHECKs nuevos (hoy no hay forma de cerrar una desde la app).
 4. Staging se actualiza solo con el merge a `main`.
@@ -212,14 +212,14 @@ No se tocan en esta propuesta. Se aplican en la tarea 0.3, con el OK del fundado
 
 ## Open Questions
 
-Las dos son del fundador. Ninguna se resuelve en el código.
+Ninguna que frene el change. El 2026-12-16 el fundador delegó la aprobación en el Ing. Kioscos, que aprobó el diseño con las dos opciones recomendadas: **P1 = A** y **P2 = A** (frase textual en la tarea 0.1). Quedan como DD-40 en la KB con la tarea 0.3.
 
 **P1. ¿La nota se escribe antes o después de ver la diferencia?** DD-38 dice que el empleado ve su diferencia "apenas cierra". La KB (`13` §5.4, F-08) muestra primero la diferencia y después pide la nota, con la caja todavía abierta: ahí el empleado podría volver atrás y cambiar lo contado para que dé justo.
-- **A (recomendada)**: el sistema dice "no coincide" sin números; el cajero recuenta o deja una nota, cierra y recién ahí ve la diferencia. Mantiene el conteo a ciegas. En contra: escribe la nota sin saber si falta o sobra.
+- **A (decidida)**: el sistema dice "no coincide" sin números; el cajero recuenta o deja una nota, cierra y recién ahí ve la diferencia. Mantiene el conteo a ciegas. En contra: escribe la nota sin saber si falta o sobra.
 - **B**: lo contado queda fijo, el cajero ve la diferencia y después escribe la nota. La nota sale más precisa. En contra: no puede corregir un error de conteo, y si cierra la app queda una caja sin nota. También obliga a un estado intermedio en la base.
 
 **P2. Durante el turno, ¿el empleado ve cuánto se vendió en efectivo?** RN-ES-11 (una suposición de la KB) le deja ver los totales de su caja abierta. Con el efectivo vendido, el monto inicial y los movimientos, el esperado es una suma.
-- **A (recomendada)**: durante el turno ve los totales de los demás medios, y el del efectivo recién al cerrar.
+- **A (decidida)**: durante el turno ve los totales de los demás medios, y el del efectivo recién al cerrar.
 - **B**: ve todos. Es más cómodo, pero el conteo a ciegas queda de adorno.
 
-P2 se construye en C-22. La vista de este change ya respeta la opción A; con la B, C-22 tendría que sumar una consulta.
+P2 se construye en C-22. La vista de este change ya la respeta.

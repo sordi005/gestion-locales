@@ -1,12 +1,15 @@
-> Governance **ALTO** (plata): no se escribe código hasta que el fundador apruebe el diseño (0.1). Strict TDD: cada "RED" escribe primero el test y lo ve fallar **por la razón correcta**; "GREEN" escribe lo mínimo; después se triangulan los escenarios del spec que falten y se ordena con los tests en verde.
+> Governance **ALTO** (plata): diseño aprobado por delegación del fundador (0.1). El merge del código necesita otro "dale" suyo. Strict TDD: cada "RED" escribe primero el test y lo ve fallar **por la razón correcta**; "GREEN" escribe lo mínimo; después se triangulan los escenarios del spec que falten y se ordena con los tests en verde.
 >
 > Reglas: plata en `numeric(14,2)` y centavos enteros en TS; `organization_id` + RLS + test A↔B; `revoke`/`grant` explícitos en tabla, vista y funciones; políticas `<tabla>_<comando>`; FKs compuestas e indexadas; códigos de dominio en el `hint`. Base local compartida: avisar al fundador antes de `supabase db reset`, pgTAP o `test:db:race`, y arrancar Supabase solo desde la carpeta principal. `pnpm` no arranca en las worktrees: usar `node_modules/.bin/`. Commit `wip(C-17): …` al terminar cada sección. Skills: `supabase`, `supabase-postgres-best-practices`, `vitest`.
 
 ## 0. Aprobación y punto de partida
 
-- [ ] 0.1 **[CHECKPOINT — fundador]** Mostrarle el "Resumen para el fundador" de `design.md` y esperar su OK y sus respuestas a P1 y P2. Anotarlas acá. Si elige otra opción que la recomendada, corregir `design.md` y los specs **antes** de seguir.
-- [ ] 0.2 Mirar qué está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`). Confirmar que están mergeados el PR de esta propuesta y el archivo de C-15, y si C-16 ya creó el arnés de dos conexiones (D10).
-- [ ] 0.3 Aplicar las "Correcciones propuestas a la KB" de `design.md` y registrar P1 y P2 como decisión (`DD-*`).
+- [x] 0.1 **[CHECKPOINT — fundador]** Mostrarle el "Resumen para el fundador" de `design.md` y esperar su OK y sus respuestas a P1 y P2.
+  - 2026-12-16: el fundador delegó la aprobación en el Ing. Kioscos. Textual: "si el ingeniero lo aprueba vamso con eso, yo n osoy el ing". El Ing. Kioscos revisó el commit `179d5bd` y lo aprobó sin cambios de diseño.
+  - P1 = A, por delegación: la nota se escribe antes de ver la diferencia.
+  - P2 = A, por delegación: el empleado no ve lo vendido en efectivo hasta cerrar. Se construye en C-22.
+- [ ] 0.2 Mirar qué está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`). Confirmar que están mergeados el PR de esta propuesta y el archivo de C-15, y que C-16 todavía no se esté aplicando: C-17 va primero, porque comparten el Supabase local.
+- [ ] 0.3 Aplicar las "Correcciones propuestas a la KB" de `design.md` y registrar P1 y P2 como **DD-40** (DD-41 es de C-16).
 - [ ] 0.4 Medir la red de seguridad (Vitest, pgTAP, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
 
 ## 1. Reglas puras en TypeScript
@@ -38,7 +41,7 @@
 
 ## 5. Carreras con dos conexiones
 
-- [ ] 5.1 Agregar `pg` y `@types/pg` (versión exacta, dependencias de desarrollo), `vitest.db.config.ts`, el script `test:db:race` y el arnés de `tests/db/` (conexiones, identidad del usuario, `waitUntilBlockedBy`, limpieza). RED → GREEN de la guardia de host local, que corre en el proyecto `unit`. Si C-16 ya lo creó, reutilizarlo.
+- [ ] 5.1 Agregar `pg` y `@types/pg` (versión exacta, dependencias de desarrollo), `vitest.db.config.ts`, el script `test:db:race` y el arnés de `tests/db/` (conexiones, identidad del usuario, `waitUntilBlockedBy`, limpieza). RED → GREEN de la guardia de host local, que corre en el proyecto `unit`. El lockfile se genera con el pnpm que fija `packageManager`, nunca a mano; si no arranca, resolver eso primero, sin cambiar la versión. C-16 reutiliza este arnés.
 - [ ] 5.2 Venta contra cierre, en los dos órdenes, y dos cierres a la vez. Ver el RED cambiando `FOR UPDATE` por una lectura sin bloqueo en la base local, y restaurarlo.
 - [ ] 5.3 RED: movimiento contra cierre y anulación contra cierre, en los dos órdenes, **con los triggers de C-14**. Tienen que fallar el movimiento que llega con el cierre en curso (hoy entra en la caja cerrada) y las dos anulaciones. El cierre que llega con un movimiento en curso ya espera hoy, por la FK: ese caso nace en verde y queda como protección.
 - [ ] 5.4 GREEN: `private.lock_open_session` y reemplazo de `guard_cash_movement_insert` y `guard_cash_movement_update` (D6). `061-cash-movements.test.sql` sigue en verde, con su test A↔B.
