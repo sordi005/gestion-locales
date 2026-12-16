@@ -888,7 +888,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-16] `register-sale-rpc`
-- **Estado**: `[ ]` pendiente · Prioridad **D1**
+- **Estado**: `[~]` propuesto (`openspec/changes/register-sale-rpc`, PR #68); diseño aprobado por delegación del fundador el 2026-12-16 (P1 a P3, DD-41). **Se aplica después de C-17**: usa su cierre, su arnés de dos conexiones (`test:db:race`) y su lista de códigos · Prioridad **D1**
 - **Scope**: Registro atómico e idempotente de ventas (US-020 a US-022 del lado servidor, F-05)
   - RPC `register_sale(payload)` `security invoker`, una transacción (13 §2.3): **idempotente por `id`** (devuelve la existente), verifica sesión `open` del local (VT-E01, VT-E06), congela `description`, `category_id`, `list_price`, `unit_cost` y `cost_basis` desde `product_costs`, inserta `sales`, `sale_items` y `payments` copiando `cash_session_id` y `method_kind`
   - **Notas de C-15 (la base ya lo hace)**: la RPC **no numera** ni toca `locations`, y **no escribe** `sale_number`, `line_total`, `change_given` ni `sale_items.sold_at`: los completa la base. Busca el `id` **antes** de insertar; si dos reintentos chocan, atrapa la violación de clave primaria y devuelve la venta existente. Nunca `ON CONFLICT DO NOTHING`: gastaría un número. Termina con `SET CONSTRAINTS ALL IMMEDIATE` para traducir los códigos que viajan en el `hint`. Los ids demo de sesiones (`e300`) y productos (`f000`) no pasan `z.uuid()` de Zod 4: una prueba de punta a punta con el seed necesita otros ids o cambiarlos
