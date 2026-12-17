@@ -193,6 +193,16 @@ No se tocan en esta propuesta. Se aplican en la tarea 0.3, con el OK del fundado
 - `13` §10: `CJ-E09`, conteo o declaración inválidos.
 - `13` §5.4, `07` F-08 y `06` US-042: momento de la nota, según P1. `05` RN-ES-11: según P2.
 
+## Ajustes técnicos del apply (2026-12-17)
+
+Ninguno cambia una regla de negocio; quedan anotados para la revisión.
+
+- **Escribir en la vista** `cash_session_balances` da `55000` (vista no actualizable) y no `42501`: Postgres revisa eso antes que el privilegio. El privilegio se prueba aparte con `table_privs_are`.
+- **La foto de los medios** en `private.freeze_counted_close` se arma en una variable `jsonb` y no en una tabla temporal: menos piezas, el mismo resultado y nada que limpiar.
+- **Helpers nuevos de pgTAP** en el esquema `tests`: `create_mixed_sale`, `void_sale` y `load_example_shift` (el turno de 13 §6.2). Las listas blancas de funciones de `private` (`021`, `041`) suman `cash_session_breakdown`, que la vista necesita ejecutar como `authenticated`.
+- **Sabotaje de los tests de carrera:** sin el `FOR UPDATE` del cierre fallan 4 de 7; sin el `FOR SHARE` de `lock_open_session` fallan 3. El caso "cierre en curso y después una venta" sigue en verde sin el `FOR UPDATE`, porque el `UPDATE` del cierre ya bloquea la fila: el `FOR UPDATE` cuida el otro orden (la venta primero).
+- **Avisos de `supabase db advisors`:** solo `function_search_path_mutable` sobre funciones del esquema `tests` (las de antes y las tres nuevas), que no existe en staging ni en producción. Nada nuevo en `public` ni en `private`.
+
 ## Risks / Trade-offs
 
 - [Función `security definer` que toca plata] → Valida identidad, acceso y organización antes de bloquear, con matriz de roles y test entre comercios. `authenticated` no gana ningún privilegio sobre `cash_sessions`.
