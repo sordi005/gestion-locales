@@ -21,6 +21,7 @@ import {
   waitUntilBlockedBy,
   type CashFixture,
 } from "./harness";
+import { releaseRaceResources, type RaceResources } from "./cleanup";
 
 let fixture: CashFixture;
 let a: Client;
@@ -29,24 +30,36 @@ let observer: Client;
 let pidA: number;
 let pidB: number;
 
+// Lo que el beforeEach llegó a armar: si se corta a mitad (por ejemplo, falla
+// un connect()), el afterEach limpia solo eso y llega igual a borrar el fixture.
+let opened: RaceResources<Client, CashFixture>;
+
+async function open(): Promise<Client> {
+  const client = await connect();
+  opened = { ...opened, clients: [...opened.clients, client] };
+  return client;
+}
+
 beforeEach(async () => {
+  opened = { fixture: undefined, clients: [], observer: undefined, pids: [] };
   fixture = await createCashFixture(10_000);
-  a = await connect();
-  b = await connect();
-  observer = await connect();
+  opened = { ...opened, fixture };
+  a = await open();
+  b = await open();
+  observer = await open();
+  opened = { ...opened, observer };
   pidA = await backendPid(a);
+  opened = { ...opened, pids: [pidA] };
   pidB = await backendPid(b);
+  opened = { ...opened, pids: [pidA, pidB] };
 });
 
 afterEach(async () => {
-  // Si la prueba falló con B esperando, cortar las dos conexiones libera todo.
-  await terminate(observer, [pidA, pidB]);
-  await Promise.allSettled([a.end(), b.end()]);
-  try {
-    await dropCashFixture(fixture);
-  } finally {
-    await observer.end();
-  }
+  await releaseRaceResources(opened, {
+    terminate,
+    end: (client) => client.end(),
+    drop: dropCashFixture,
+  });
 });
 
 const CLOSE_SQL =
@@ -108,6 +121,29 @@ describe("venta contra cierre", () => {
       status: "closed",
       expected_cash: "11000.00",
       counted_cash: "11000.00",
+    });
+  });
+
+  it("venta en curso que se deshace: el cierre espera y no la cuenta", async () => {
+    await beginAsPostgres(a);
+    await insertCashSale(a, fixture, 1_000);
+
+    const closing = settle(closeAs(b, fixture.employeeId, 10_000));
+    await waitUntilBlockedBy(
+      observer,
+      pidB,
+      pidA,
+      "cierre contra venta que se deshace",
+    );
+    await a.query("rollback");
+
+    const result = await closing;
+    expect(result.ok).toBe(true);
+    await b.query("commit");
+    expect(await sessionRow()).toEqual({
+      status: "closed",
+      expected_cash: "10000.00",
+      counted_cash: "10000.00",
     });
   });
 

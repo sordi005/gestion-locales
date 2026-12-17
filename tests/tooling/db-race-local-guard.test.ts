@@ -13,7 +13,8 @@ describe("assertLocalDatabaseUrl", () => {
   it.each([
     "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
     "postgresql://supabase_admin:postgres@localhost:54322/postgres",
-    "postgres://postgres:postgres@LOCALHOST:5432/postgres",
+    "postgres://postgres:postgres@LOCALHOST:54322/postgres",
+    "postgresql://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable",
   ])("acepta la base local %s", (url) => {
     expect(() => assertLocalDatabaseUrl(url)).not.toThrow();
   });
@@ -24,6 +25,30 @@ describe("assertLocalDatabaseUrl", () => {
     "postgresql://postgres:secreto@10.0.0.5:5432/postgres",
     "postgresql://postgres:secreto@127.0.0.1.evil.example:5432/postgres",
   ])("rechaza una base remota antes de conectarse: %s", (url) => {
+    expect(() => assertLocalDatabaseUrl(url)).toThrow(
+      /solo corre contra la base local/,
+    );
+  });
+
+  // El puerto de `[db]` en supabase/config.toml: otro puerto local puede ser un
+  // túnel a staging o a producción.
+  it.each([
+    "postgresql://postgres:postgres@127.0.0.1:5432/postgres",
+    "postgresql://postgres:postgres@localhost:6543/postgres",
+    "postgresql://postgres:postgres@localhost/postgres",
+  ])("rechaza un puerto local que no es el de Supabase: %s", (url) => {
+    expect(() => assertLocalDatabaseUrl(url)).toThrow(
+      /solo corre contra la base local/,
+    );
+  });
+
+  // `pg` deja que `?host=` o `?hostaddr=` pisen el host de la dirección.
+  it.each([
+    "postgresql://postgres:postgres@127.0.0.1:54322/postgres?host=db.remota.example",
+    "postgresql://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable&HOST=db.remota.example",
+    "postgresql://postgres:postgres@localhost:54322/postgres?hostaddr=10.0.0.5",
+    "postgresql://postgres:postgres@localhost:54322/postgres?host=",
+  ])("rechaza una query que cambia el host: %s", (url) => {
     expect(() => assertLocalDatabaseUrl(url)).toThrow(
       /solo corre contra la base local/,
     );
@@ -59,9 +84,17 @@ describe("localDatabaseUrl", () => {
   it("acepta RACE_DB_URL si es local", () => {
     expect(
       localDatabaseUrl({
+        RACE_DB_URL: "postgresql://postgres:postgres@localhost:54322/postgres",
+      }),
+    ).toBe("postgresql://postgres:postgres@localhost:54322/postgres");
+  });
+
+  it("falla si RACE_DB_URL usa otro puerto", () => {
+    expect(() =>
+      localDatabaseUrl({
         RACE_DB_URL: "postgresql://postgres:postgres@localhost:6000/postgres",
       }),
-    ).toBe("postgresql://postgres:postgres@localhost:6000/postgres");
+    ).toThrow(/solo corre contra la base local/);
   });
 
   it("falla si RACE_DB_URL apunta afuera", () => {
