@@ -67,6 +67,7 @@ export const DOMAIN_ERROR_CODES = [
   "CJ-E06",
   "CJ-E07",
   "CJ-E08",
+  "CJ-E09",
 ] as const;
 
 export type DomainErrorCode = (typeof DOMAIN_ERROR_CODES)[number];
@@ -103,11 +104,15 @@ export const DOMAIN_ERROR_MESSAGES: Readonly<Record<DomainErrorCode, string>> =
     "CJ-E02": "Hay una caja de un turno anterior sin cerrar. Cerrala primero.",
     "CJ-E03": "El monto inicial no es válido.",
     "CJ-E04": "La caja no está abierta.",
-    "CJ-E05": "Hay diferencia en el arqueo: escribí una nota.",
+    // Arqueo ciego (DD-40): sin montos ni si falta o sobra.
+    "CJ-E05":
+      "El conteo no coincide. Contá de nuevo o escribí una nota para cerrar.",
     "CJ-E06":
       "El movimiento no es válido. Revisá el monto, la descripción o el proveedor.",
     "CJ-E07": "No tenés permiso para hacer esto.",
     "CJ-E08": "La caja está cerrada y no se puede modificar.",
+    "CJ-E09":
+      "Lo cargado para cerrar no es válido. Revisá el total, los billetes, los montos por medio o la nota.",
   };
 
 /** Datos de contexto del error: solo valores serializables. */
