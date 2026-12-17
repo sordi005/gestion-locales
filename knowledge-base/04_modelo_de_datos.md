@@ -303,9 +303,11 @@ cash_movements                                            -- RN-CJ-04, RN-CJ-05
 
 cash_session_method_totals                                -- snapshot al cerrar (RN-CJ-10)
   cash_session_id, organization_id, location_id, payment_method_id
-  system_amount numeric, payments_count int
-  declared_amount numeric NULL                            -- lo que muestra MP / banco / posnet (opcional)
-  difference numeric NULL
+  method_kind text, method_name text                      -- congelados: renombrar el medio no cambia el resumen
+  system_amount numeric(14,2), payments_count int
+  declared_amount numeric(14,2) NULL                      -- lo que muestra MP / banco / posnet (opcional; nunca en efectivo)
+  difference numeric(14,2) GENERATED (declared_amount − system_amount)
+  declared_at timestamptz NULL, declared_by uuid NULL     -- los completa un trigger
   PK (cash_session_id, payment_method_id)
 ```
 
@@ -450,7 +452,7 @@ Todas las vistas se crean **`WITH (security_invoker = true)`**: sin eso corren c
 |---|---|---|
 | `stock_events` (vista) | `UNION ALL` de: ingresos (`purchase_items` de compras `registered`, +), **ventas** (`sale_items` con `item_type = product` de ventas `completed` y productos con `tracks_stock`, −, en `sold_at`), mermas (`registered`, −) y observaciones (`stock_count_items` de conteos `closed`, sumadas por conteo y producto) | El stock **no se guarda**: se calcula (DD-06, 05 §Fórmulas) |
 | `product_costs` (vista) | Por producto: `sale_price`, `reference_cost`, `unit_cost` y `cost_basis`. Hasta C-31 `unit_cost` es `reference_cost`; después, el costo del último ingreso | Cascadas de costo (RN-PC-07) y de valorización (RN-ME-03) |
-| `cash_session_balances` (vista) | Por sesión: `opening_float` + pagos en efectivo confirmados + aportes − gastos − pagos a proveedor − retiros − devoluciones | Efectivo esperado en vivo (RN-CJ-06) |
+| `cash_session_balances` (vista) | Por sesión: `opening_float` + pagos en efectivo confirmados + aportes − gastos − pagos a proveedor − retiros − devoluciones | Efectivo esperado en vivo (RN-CJ-06). Solo sesiones abiertas, y solo para `owner`/`manager` del local y el super-admin: el `employee` recibe 0 filas (arqueo ciego, DD-40). La fórmula vive en `private.cash_session_breakdown` |
 | `stats_*(location_ids, from, to)` (RPC) | Agregados por día, hora, sesión, medio, producto, categoría y proveedor | 05 §RN-ES; agrupamiento en la zona del local |
 
 ## Índices relevantes
@@ -521,7 +523,8 @@ Abreviaturas de la tabla: **ORG** = `org_role(organization_id) IS NOT NULL` · *
 | `private.shared_product_submissions` | en `private`, sin privilegios para la API: solo por funciones `security definer` | — | — | — |
 
 **Notas de RLS:**
-- **RPCs `security invoker`**: `register_sale`, `void_sale`, `open_cash_session`, `close_cash_session`, etc. corren con los permisos del usuario, así que RLS sigue siendo la frontera. Las invariantes que no puede expresar una política (Σ pagos = total, al menos una línea, un solo pago en efectivo) las garantiza un **constraint trigger diferido** al `COMMIT`, aunque alguien escriba directo por PostgREST.
+- **RPCs `security invoker`**: `register_sale`, `void_sale`, `open_cash_session`, etc. corren con los permisos del usuario, así que RLS sigue siendo la frontera. Las invariantes que no puede expresar una política (Σ pagos = total, al menos una línea, un solo pago en efectivo) las garantiza un **constraint trigger diferido** al `COMMIT`, aunque alguien escriba directo por PostgREST.
+- **`close_cash_session` es `security definer`** (C-17): `authenticated` no tiene `UPDATE` sobre `cash_sessions` (si lo tuviera, cualquiera cerraría por la API con un esperado inventado) y el `employee` no puede leer el esperado. La RPC valida a mano identidad, acceso al local y organización activa antes de bloquear la sesión, y es la única puerta del cierre contado.
 - **Columnas de anulación:** `authenticated` solo tiene `UPDATE` de `status` y `void_reason` (y `voided_in_session_id` en `sales`; en `payments`, solo `status`). `voided_at` y `voided_by` los completa la base; un trigger rechaza cualquier otro cambio.
 - **Estadísticas y `employee`:** el `employee` puede leer las ventas de su local porque las necesita para operar (historial, anulación). Ocultarle estadísticas agregadas es una restricción de **UX** (RN-ES-11). Si un piloto exige confidencialidad de montos frente a los empleados, se restringe el `SELECT` de `sales` para `employee` a la sesión abierta (PQ-05).
 - **Base compartida (excepción a la regla 5):** `shared_products` no lleva `organization_id`; se aísla por falta total de acceso directo, no por política. Los tests pgTAP prueban que ningún tenant lee la tabla ni la cola, que la consulta no revela el origen ni qué cargó otro comercio, que la cola no conserva comercios al resolverse, y que las RPC `admin_*` y la carga rechazan a quien no es ADM / `service_role`.

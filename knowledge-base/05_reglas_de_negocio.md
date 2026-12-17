@@ -176,7 +176,7 @@ Detalle y ejemplo numérico en `13_ventas_pagos_y_caja.md` §5–§7.
 - **RN-ES-08** [K] Todas las estadísticas **excluyen documentos anulados** y agrupan por `sold_at` / `occurred_at` en la zona horaria del local.
 - **RN-ES-09** [K] **Control** (para el dueño): anulaciones (cantidad, monto y usuario; las posteriores al cierre resaltadas), diferencias de caja por sesión y usuario, cierres forzados, diferencias entre turnos, líneas con precio modificado e ítems manuales.
 - **RN-ES-10** [K] **Calidad de datos**: % de ventas con costo, monto vendido como ítem manual, productos sin conteo inicial, productos con stock teórico negativo, % de pérdidas valorizadas a precio de venta, ventas sincronizadas tarde.
-- **RN-ES-11** [S] El `employee` no ve estadísticas agregadas: solo los totales de su sesión de caja abierta (y la diferencia después de cerrar). El `manager` ve sus locales; el `owner`, todos.
+- **RN-ES-11** [S] El `employee` no ve estadísticas agregadas: solo los totales de su sesión de caja abierta **sin el efectivo** (ni el vendido ni el esperado, DD-40), y la diferencia después de cerrar. El `manager` ve sus locales; el `owner`, todos.
 - **RN-ES-12** [K] Rangos rápidos: hoy, ayer, esta semana, este mes y personalizado, con comparación contra el período anterior equivalente.
 - **RN-ES-13** [S] Las estadísticas se pueden imprimir o guardar como PDF (CSS de impresión), para la reunión de cierre del piloto.
 

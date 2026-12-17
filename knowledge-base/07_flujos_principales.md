@@ -142,15 +142,17 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
 UI  "Cerrar caja" → paso 1: contar (arqueo ciego; ayuda por billetes)
 UI  → SA closeCashSession(sessionId, counted, countDetail?, declaredByMethod?, note?)
         → RPC close_cash_session():
-            · expected = cash_session_balances(session)        (RN-CJ-06)
-            · difference = counted − expected; si |difference| > tolerancia y no hay nota → error "nota requerida"
+            · bloquea la sesión (FOR UPDATE): espera ventas y movimientos en curso
+            · expected = private.cash_session_breakdown(session)   (RN-CJ-06)
+            · difference = counted − expected; si |difference| > tolerancia y no hay nota
+              → CJ-E05 "el conteo no coincide", SIN montos ni signo (DD-40): recontar o nota
             · guarda expected_cash, counted_cash, cash_difference, closing_snapshot
             · inserta cash_session_method_totals (sistema vs. declarado por medio)
             · status = closed, close_kind = counted
       ← resumen: esperado, contado, diferencia, totales por medio, anulaciones del turno
 UI  muestra el resumen (imprimible) → cerrar sesión de usuario (cambio de turno)
 ```
-**Errores:** ventas en vuelo de otro dispositivo → la RPC toma un lock de la sesión; una venta que llega después del cierre es rechazada (o, con la cola sin conexión, entra como `late_sync`, RN-OF-05). Diferencia sin nota → pide la nota.
+**Errores:** ventas en vuelo de otro dispositivo → la RPC toma un lock de la sesión; una venta que llega después del cierre es rechazada (o, con la cola sin conexión, entra como `late_sync`, RN-OF-05). Diferencia sin nota → avisa que no coincide y pide recontar o una nota, sin mostrar la diferencia (DD-40). Caja ya cerrada (reintento tras un corte) → CJ-E04 con el id: se muestra el resumen.
 
 ## F-09 — Ingreso de mercadería con vencimientos (y pago desde caja)
 **Disparador:** llega mercadería. **Actor:** empleado.
