@@ -16,7 +16,7 @@
 --                sneg L2 "Caja 3" · sb1, sb2, sb3 en LB · ss1, ss2 en LS
 begin;
 
-select plan(96);
+select plan(103);
 
 select set_config('tests.org_a', tests.create_org('cc-org-a')::text, true);
 select set_config('tests.org_b', tests.create_org('cc-org-b')::text, true);
@@ -543,6 +543,35 @@ select is(pg_temp.close_error(format(
 select is(pg_temp.close_error(format(
     $$select public.close_cash_session(%L::uuid, 13000, null, '{"no-es-un-id": 100}')$$, current_setting('tests.sv'))),
   array['22023', 'CJ-E09'], 'declarado con una clave que no es un id: CJ-E09');
+-- Valores que no son números: tienen que dar CJ-E09 y nunca 22P02 ni el 22023 sin
+-- hint de jsonb_object_keys. Postgres no garantiza el orden de un OR, por eso
+-- la función mira primero los tipos y recién después convierte.
+select is(pg_temp.close_error(format(
+    $$select public.close_cash_session(%L::uuid, 1000, '{"denominations": [{"value": "mil", "quantity": 1}]}')$$,
+    current_setting('tests.sv'))),
+  array['22023', 'CJ-E09'], 'detalle con un valor de texto: CJ-E09, no 22P02');
+select is(pg_temp.close_error(format(
+    $$select public.close_cash_session(%L::uuid, 1000, '{"denominations": [{"value": 1000, "quantity": "uno"}]}')$$,
+    current_setting('tests.sv'))),
+  array['22023', 'CJ-E09'], 'detalle con una cantidad de texto: CJ-E09, no 22P02');
+select is(pg_temp.close_error(format(
+    $$select public.close_cash_session(%L::uuid, 1000, '{"denominations": [[1000, 1]]}')$$,
+    current_setting('tests.sv'))),
+  array['22023', 'CJ-E09'], 'billete que es un array: CJ-E09, no el error de jsonb_object_keys');
+select is(pg_temp.close_error(format(
+    $$select public.close_cash_session(%L::uuid, 1000, '{"denominations": [], "loose": "mil"}')$$,
+    current_setting('tests.sv'))),
+  array['22023', 'CJ-E09'], 'suelto de texto: CJ-E09, no 22P02');
+select is(pg_temp.close_error(format(
+    $$select public.close_cash_session(%L::uuid, 13000, null, jsonb_build_object(%L, 'cien'))$$,
+    current_setting('tests.sv'), current_setting('tests.sm_transfer'))),
+  array['22023', 'CJ-E09'], 'declarado de texto: CJ-E09, no 22P02');
+select is(pg_temp.close_error(format(
+    $$select public.close_cash_session(%L::uuid, 13000, null, '[100]')$$, current_setting('tests.sv'))),
+  array['22023', 'CJ-E09'], 'declarado que es un array: CJ-E09');
+select is(pg_temp.close_error(format(
+    $$select public.close_cash_session(%L::uuid, 13000, '"mil"')$$, current_setting('tests.sv'))),
+  array['22023', 'CJ-E09'], 'detalle que es un texto: CJ-E09, no el error de jsonb_object_keys');
 select is(pg_temp.close_error(format(
     $$select public.close_cash_session(%L::uuid, 13000, null, null, %L)$$, current_setting('tests.sv'), repeat('a', 201))),
   array['22023', 'CJ-E09'], 'nota de más de 200 caracteres: CJ-E09');

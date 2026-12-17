@@ -449,9 +449,15 @@ begin
       using errcode = '22023', hint = 'CJ-E09';
   end if;
 
+  -- Los JSON se validan en dos pasos: primero los tipos, después las conversiones. Postgres
+  -- no garantiza el orden de un OR: un `::numeric` o un `jsonb_object_keys` junto al chequeo
+  -- de tipo podría correr antes y dar 22P02 o 22023 sin hint en vez de CJ-E09.
   if p_count_detail is not null then
-    if jsonb_typeof(p_count_detail) <> 'object'
-       or jsonb_typeof(p_count_detail -> 'denominations') is distinct from 'array'
+    if jsonb_typeof(p_count_detail) <> 'object' then
+      raise exception 'El detalle de billetes no es válido'
+        using errcode = '22023', hint = 'CJ-E09';
+    end if;
+    if jsonb_typeof(p_count_detail -> 'denominations') is distinct from 'array'
        or exists (select 1 from jsonb_object_keys(p_count_detail) k where k not in ('denominations', 'loose'))
        or (p_count_detail ? 'loose' and jsonb_typeof(p_count_detail -> 'loose') <> 'number') then
       raise exception 'El detalle de billetes no es válido'
@@ -460,9 +466,12 @@ begin
 
     for v_item in select * from jsonb_array_elements(p_count_detail -> 'denominations') loop
       if jsonb_typeof(v_item) <> 'object'
-         or exists (select 1 from jsonb_object_keys(v_item) k where k not in ('value', 'quantity'))
          or jsonb_typeof(v_item -> 'value') is distinct from 'number'
-         or jsonb_typeof(v_item -> 'quantity') is distinct from 'number'
+         or jsonb_typeof(v_item -> 'quantity') is distinct from 'number' then
+        raise exception 'El detalle de billetes no es válido'
+          using errcode = '22023', hint = 'CJ-E09';
+      end if;
+      if exists (select 1 from jsonb_object_keys(v_item) k where k not in ('value', 'quantity'))
          or (v_item ->> 'value')::numeric <= 0
          or (v_item ->> 'value')::numeric >= 1000000000000
          or (v_item ->> 'value')::numeric <> round((v_item ->> 'value')::numeric, 2)
@@ -498,8 +507,11 @@ begin
     end if;
     for v_key, v_value in select * from jsonb_each(p_declared_by_method) loop
       if v_key !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
-         or jsonb_typeof(v_value) <> 'number'
-         or (v_value #>> '{}')::numeric < 0
+         or jsonb_typeof(v_value) <> 'number' then
+        raise exception 'Los montos declarados por medio no son válidos'
+          using errcode = '22023', hint = 'CJ-E09';
+      end if;
+      if (v_value #>> '{}')::numeric < 0
          or (v_value #>> '{}')::numeric >= 1000000000000
          or (v_value #>> '{}')::numeric <> round((v_value #>> '{}')::numeric, 2) then
         raise exception 'Los montos declarados por medio no son válidos'
