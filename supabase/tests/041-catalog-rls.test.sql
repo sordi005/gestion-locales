@@ -1215,20 +1215,20 @@ select is(
      from pg_catalog.pg_proc p
     where p.pronamespace = 'private'::regnamespace
       and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['can_view_profile', 'cash_register_is_active', 'cash_session_forgotten_after',
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after',
         'has_location_access', 'is_platform_admin', 'location_role',
         'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
-  'private: authenticated sigue ejecutando exactamente los seis helpers de autorización, normalize_text y los tres de caja'
+  'private: authenticated sigue ejecutando exactamente los seis helpers de autorización, normalize_text y los tres de caja, más cash_session_breakdown (C-17)'
 );
 select is(
   (select array_agg(p.proname::text order by p.proname)
      from pg_catalog.pg_proc p
     where p.pronamespace = 'private'::regnamespace
       and has_function_privilege('service_role', p.oid, 'execute')),
-  array['can_view_profile', 'cash_register_is_active', 'cash_session_forgotten_after',
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after',
         'has_location_access', 'is_platform_admin', 'location_role',
         'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
-  'private: service_role sigue ejecutando exactamente los seis helpers de autorización, normalize_text y los tres de caja'
+  'private: service_role sigue ejecutando exactamente los seis helpers de autorización, normalize_text y los tres de caja, más cash_session_breakdown (C-17)'
 );
 
 select * from finish();

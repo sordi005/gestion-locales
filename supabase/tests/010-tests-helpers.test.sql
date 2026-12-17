@@ -2,7 +2,7 @@
 -- Corre dentro de una transacción que se revierte: nada de lo que crea sobrevive.
 begin;
 
-select plan(102);
+select plan(105);
 
 -- ---------------------------------------------------------------------------
 -- Identidad: create_user / as_user / as_anon / as_postgres
@@ -1045,6 +1045,32 @@ select throws_ok(
   $$select tests.create_sale(current_setting('tests.cj_s1')::uuid)$$,
   '55000', 'La caja no está abierta: no se pueden registrar ventas',
   'create_sale: en una caja cerrada falla por el trigger real'
+);
+
+-- create_mixed_sale / void_sale / load_example_shift (C-17), en una caja nueva del local
+select set_config('tests.cj_s3', tests.open_cash_session(tests.create_location(current_setting('tests.cj_org')::uuid, 'Local Caja 2'), 20000)::text, true);
+select set_config('tests.sale_3', tests.create_mixed_sale(current_setting('tests.cj_s3')::uuid,
+  '[{"method": "Efectivo", "amount": 4000, "received": 5000}, {"method": "Mercado Pago (QR)", "amount": 4000}]')::text, true);
+select is(
+  (select (s.total, count(p.id), sum(p.amount) filter (where p.method_kind = 'cash'),
+           max(p.cash_received), (select count(*) from public.sale_items i where i.sale_id = s.id))::text
+     from public.sales s join public.payments p on p.sale_id = s.id
+    where s.id = current_setting('tests.sale_3')::uuid group by s.id, s.total),
+  '(8000.00,2,4000.00,5000.00,1)',
+  'create_mixed_sale: una línea por el total y un pago por medio, con lo recibido en efectivo'
+);
+select tests.void_sale(current_setting('tests.sale_3')::uuid);
+select is(
+  (select (s.status, s.void_reason, bool_and(p.status = 'voided'))::text
+     from public.sales s join public.payments p on p.sale_id = s.id
+    where s.id = current_setting('tests.sale_3')::uuid group by s.id, s.status, s.void_reason),
+  '(voided,"Anulada en el test",t)',
+  'void_sale: anula la venta y sus pagos con los triggers reales'
+);
+select is(
+  (select array_agg(k order by k) from jsonb_object_keys(tests.load_example_shift(current_setting('tests.cj_s3')::uuid)) k),
+  array['deposit', 'expense', 'supplier_payment', 'voided_sale', 'withdrawal'],
+  'load_example_shift: carga el turno de KB 13 §6.2 y devuelve los ids de los movimientos y de la venta anulada'
 );
 
 select * from finish();
