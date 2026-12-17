@@ -185,9 +185,10 @@ Las cajas cerradas van en "Almacén Demo Sur", que sigue sin caja abierta: al ab
   - Arnés de dos conexiones en `tests/db/harness.ts` (`createCashFixture`, `beginAs`, `waitUntilBlockedBy`, `settle`, `insertCashSale`), corrido con `pnpm test:db:race` en el job `db`.
   - El `INSERT` de la venta ya toma la caja con `FOR SHARE` (`private.prepare_sale_insert`, C-15). Si `register_sale` lee el estado de la caja antes de insertar, lo hace con `private.lock_open_session`, nunca con un `select` suelto: si no, puede ver "abierta" mientras el cierre congela el arqueo, y la venta queda afuera del esperado o entra después del cierre.
   - Se prueba en los dos órdenes, con el arnés.
-- **C-18**: `void_sale` toma la sesión de la venta con `private.lock_open_session` **antes** de decidir si la anulación es con la caja abierta o posterior al cierre. Sin eso, la anulación tiene esta misma carrera. La función nace sin `EXECUTE` para la API, así que C-18 la llama desde un trigger `security definer`. No entra acá porque hoy nadie puede anular por la API.
+- **C-18**: `void_sale` toma la sesión de la venta con `private.lock_open_session` **antes** de decidir si la anulación es con la caja abierta o posterior al cierre. Sin eso, la anulación tiene esta misma carrera. La función nace sin `EXECUTE` para la API, así que C-18 la llama desde un trigger `security definer`. No entra acá porque hoy nadie puede anular por la API. La carrera entre el cierre y la anulación de una **venta** queda fuera de C-17: `tests/db/cash-close-race.db.test.ts` prueba la anulación de un movimiento; C-18 suma los dos órdenes con `void_sale`.
 - **C-22**: el esperado en vivo sale de `cash_session_balances`; para el `employee` no hay filas, y la pantalla no tiene que mostrarle el efectivo vendido (P2).
 - **C-23**: `CJ-E05` llega sin montos. `CJ-E04` trae el id en `detail` para mostrar el resumen. Formatos de `count_detail` y `p_declared_by_method` en D7 y D8.
+- **Antes del piloto (C-23 o un change propio)**: limitar o guardar los intentos de conteo. `CJ-E05` no muestra montos, pero el empleado puede probar contados hasta que el cierre no pida nota y así adivinar el esperado. C-17 no guarda los intentos (ver Risks).
 - **C-54**: puede reutilizar `cash_session_breakdown`. `freeze_counted_close` es solo para el cierre contado.
 
 ### Correcciones propuestas a la KB
