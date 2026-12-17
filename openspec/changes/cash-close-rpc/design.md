@@ -180,6 +180,11 @@ Las cajas cerradas van en "Almacén Demo Sur", que sigue sin caja abierta: al ab
 
 ### Entregas a otros changes
 
+- **C-16**:
+  - El delta `domain-result` de C-16 reemplaza su ejemplo `domainError("CJ-E05", { difference_cents })`: `CJ-E05` va sin montos ni detail. La lista de C-17 tiene 27 códigos (con `CJ-E09`).
+  - Arnés de dos conexiones en `tests/db/harness.ts` (`createCashFixture`, `beginAs`, `waitUntilBlockedBy`, `settle`, `insertCashSale`), corrido con `pnpm test:db:race` en el job `db`.
+  - El `INSERT` de la venta ya toma la caja con `FOR SHARE` (`private.prepare_sale_insert`, C-15). Si `register_sale` lee el estado de la caja antes de insertar, lo hace con `private.lock_open_session`, nunca con un `select` suelto: si no, puede ver "abierta" mientras el cierre congela el arqueo, y la venta queda afuera del esperado o entra después del cierre.
+  - Se prueba en los dos órdenes, con el arnés.
 - **C-18**: `void_sale` toma la sesión de la venta con `private.lock_open_session` **antes** de decidir si la anulación es con la caja abierta o posterior al cierre. Sin eso, la anulación tiene esta misma carrera. La función nace sin `EXECUTE` para la API, así que C-18 la llama desde un trigger `security definer`. No entra acá porque hoy nadie puede anular por la API.
 - **C-22**: el esperado en vivo sale de `cash_session_balances`; para el `employee` no hay filas, y la pantalla no tiene que mostrarle el efectivo vendido (P2).
 - **C-23**: `CJ-E05` llega sin montos. `CJ-E04` trae el id en `detail` para mostrar el resumen. Formatos de `count_detail` y `p_declared_by_method` en D7 y D8.
