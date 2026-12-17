@@ -59,6 +59,6 @@
 
 - [x] 7.1 `db reset` desde cero, pgTAP completo con las guardias de RLS, de `anon` y de FKs sin índice, y `test:db:race`. Regenerar los tipos. `supabase db advisors`: explicar en el PR cada aviso nuevo. Hecho 2026-12-17: pgTAP 2809/2809 (27 archivos), `test:db:race` 7/7, tipos sin diff, advisors solo en el esquema `tests` (ver design, "Ajustes técnicos").
 - [x] 7.2 Confirmar con una consulta de solo lectura que staging no tiene sesiones que incumplan los CHECKs nuevos. Hecho 2026-12-17: staging tiene 0 sesiones de caja.
-- [ ] 7.3 Vitest, lint, typecheck y build en verde; anotar los números.
+- [x] 7.3 Vitest, lint, typecheck y build en verde; anotar los números. Hecho 2026-12-17: Vitest 248 archivos y 6785 tests; lint, typecheck y Prettier sin errores; build OK (con las variables públicas de prueba, como en el CI).
 - [x] 7.4 Actualizar `CHANGES.md` (estado de C-17 y las "Entregas a otros changes" en C-18, C-22, C-23 y C-54) y la tabla de controles de `AGENTS.md`.
 - [ ] 7.5 Commits `feat(C-17): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).
