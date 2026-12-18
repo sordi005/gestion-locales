@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import RootLayout from "@/app/layout";
+import RootLayout, { metadata, viewport } from "@/app/layout";
+import { BRAND_COLORS, PRODUCT_NAME } from "@/shared/lib/brand";
 
 // Spec app-shell "Contenido principal y salto en cada marco": el layout raíz
 // conserva "Saltar al contenido" pero NO envuelve todo en un <main>: cada marco
@@ -41,5 +42,30 @@ describe("layout raíz", () => {
 
     expect(html).toContain('<section id="x">hola</section>');
     expect(html).toMatch(/<html[^>]* lang="es"/);
+  });
+});
+
+describe("layout raíz — datos para instalar la app", () => {
+  it("declara el ícono de iPhone, el nombre bajo el ícono y los favicon claro y oscuro", () => {
+    expect(metadata.icons).toEqual({
+      icon: [
+        {
+          url: "/icons/icon.svg",
+          type: "image/svg+xml",
+          media: "(prefers-color-scheme: light)",
+        },
+        {
+          url: "/icons/icon-dark.svg",
+          type: "image/svg+xml",
+          media: "(prefers-color-scheme: dark)",
+        },
+      ],
+      apple: "/icons/apple-touch-icon.png",
+    });
+    expect(metadata.appleWebApp).toEqual({ title: PRODUCT_NAME });
+  });
+
+  it("declara el color del tema", () => {
+    expect(viewport.themeColor).toBe(BRAND_COLORS.theme);
   });
 });

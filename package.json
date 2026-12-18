@@ -21,6 +21,7 @@
     "test:db:race": "vitest run --config vitest.db.config.ts",
     "shared-products:load": "tsx --env-file-if-exists=.env.local scripts/shared-products/load.ts",
     "check:client-bundle": "tsx --env-file-if-exists=.env.local scripts/ci/scan-client-bundle.ts",
+    "icons": "tsx scripts/pwa/generate-icons.ts",
     "db:types": "supabase gen types typescript --local --schema public > src/shared/db/types.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
