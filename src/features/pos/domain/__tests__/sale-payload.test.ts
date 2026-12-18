@@ -26,6 +26,7 @@ import {
   buildSalePayload,
   checkSalePayload,
   salePayloadSchema,
+  withCashSession,
 } from "../sale-payload";
 import type { SalePayload } from "../sale-payload";
 
@@ -328,6 +329,21 @@ describe("salePayloadSchema", () => {
     [
       "reference de 100 caracteres",
       (p) => (p.payments[0]!.reference = "9".repeat(100)),
+    ],
+    // Los ids del seed no cumplen la variante RFC y la base los acepta (D11).
+    [
+      "cash_session_id del seed",
+      (p) => (p.cash_session_id = "00000000-0000-4000-e300-000000000101"),
+    ],
+    [
+      "product_id del seed",
+      (p) => (p.items[0]!.product_id = "00000000-0000-4000-f000-000000000001"),
+    ],
+    [
+      "payment_method_id sin variante RFC",
+      (p) =>
+        (p.payments[0]!.payment_method_id =
+          "00000000-0000-4000-f100-000000000001"),
     ],
   ])("acepta %s", (_name, edit) => {
     expect(salePayloadSchema.safeParse(loose(edit)).success).toBe(true);
@@ -909,6 +925,20 @@ describe("buildSalePayload", () => {
     ).toThrow(RangeError);
   });
 
+  it("acepta una caja del seed (sin variante RFC)", () => {
+    const seedSession = "00000000-0000-4000-e300-000000000101";
+    const payload = unwrap(
+      buildSalePayload({
+        cart: kbCart(),
+        checkout: kbCheckout(),
+        methods: METHODS,
+        cashSessionId: seedSession,
+        now: NOW,
+      }),
+    );
+    expect(payload.cash_session_id).toBe(seedSession);
+  });
+
   it("no muta sus entradas (congeladas en profundidad)", () => {
     const result = buildSalePayload({
       cart: deepFreeze(kbCart()),
@@ -1055,5 +1085,33 @@ describe("ejemplos de KB 13 §3.3 de punta a punta", () => {
       payload.total_cents,
     );
     expect(checked.totalCents).toBe(total);
+  });
+});
+
+describe("withCashSession: reintento tras VT-E06 con la caja nueva", () => {
+  const OTHER_SESSION = "0190a000-0000-4000-8000-0000000000ab";
+
+  it("cambia solo cash_session_id y sigue pasando el esquema", () => {
+    const original = validPayload();
+    const retried = withCashSession(original, OTHER_SESSION);
+    expect(retried).toEqual({ ...original, cash_session_id: OTHER_SESSION });
+    expect(salePayloadSchema.safeParse(retried).success).toBe(true);
+  });
+
+  it("no modifica el payload recibido", () => {
+    const original = deepFreeze(validPayload());
+    withCashSession(original, OTHER_SESSION);
+    expect(original).toEqual(validPayload());
+  });
+
+  it("acepta una caja del seed", () => {
+    const seedSession = "00000000-0000-4000-e300-000000000101";
+    expect(withCashSession(validPayload(), seedSession).cash_session_id).toBe(
+      seedSession,
+    );
+  });
+
+  it.each(["caja-1", ""])("lanza RangeError con %j", (id) => {
+    expect(() => withCashSession(validPayload(), id)).toThrow(RangeError);
   });
 });

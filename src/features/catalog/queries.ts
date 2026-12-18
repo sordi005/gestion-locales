@@ -4,8 +4,8 @@ import type { OrgContext } from "@/features/tenancy";
 import { createClient } from "@/shared/db/server";
 import { toQuantityMilli } from "@/shared/lib/money";
 import type { QuantityMilli } from "@/shared/lib/money";
+import { dbErrorLogFields } from "@/shared/lib/db-errors";
 
-import { dbErrorLogFields } from "./domain/db-errors";
 import {
   PRICE_CHANGE_COLUMNS,
   PRICE_HISTORY_LIMIT,

@@ -52,6 +52,9 @@ export const DOMAIN_ERROR_CODES = [
   "VT-E09",
   "VT-E10",
   "VT-E11",
+  "VT-E12",
+  "VT-E13",
+  "VT-E14",
   "PA-E01",
   "PA-E02",
   "PA-E03",
@@ -93,6 +96,14 @@ export const DOMAIN_ERROR_MESSAGES: Readonly<Record<DomainErrorCode, string>> =
     "VT-E10": "Falta el motivo de la anulación.",
     "VT-E11":
       "La venta tiene comprobante fiscal: se anula con nota de crédito.",
+    // C-16 (DD-41). El número de la venta ya registrada viaja en `details.sale_number`.
+    "VT-E12":
+      "Esta venta ya se registró con otros datos y no se cambió. Si faltó algo, cobralo en una venta nueva.",
+    // "No sé si se registró": es la única respuesta que se reintenta tal cual (RN-OF-04).
+    "VT-E13":
+      "No pudimos confirmar la venta. Volvé a intentar: no se va a duplicar.",
+    "VT-E14":
+      "No tenés permiso para vender en este local o la cuenta está suspendida.",
     "PA-E01": "Todavía falta cobrar una parte del total.",
     "PA-E02": "Un pago que no es en efectivo supera lo que falta cobrar.",
     "PA-E03": "El efectivo recibido es menor que el monto en efectivo.",
