@@ -390,8 +390,8 @@ select is(
          where p.pronamespace = 'private'::regnamespace
            and has_function_privilege('authenticated', p.oid, 'execute')
          order by p.proname),
-  array['can_view_profile', 'cash_register_is_active', 'cash_session_forgotten_after', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
-  'blindaje: authenticated ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14 (las funciones de trigger no)'
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
+  'blindaje: authenticated ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14 y cash_session_breakdown de C-17 (la usa la vista security_invoker cash_session_balances) (las funciones de trigger no)'
 );
 
 select is(
@@ -400,8 +400,8 @@ select is(
          where p.pronamespace = 'private'::regnamespace
            and has_function_privilege('service_role', p.oid, 'execute')
          order by p.proname),
-  array['can_view_profile', 'cash_register_is_active', 'cash_session_forgotten_after', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
-  'blindaje: service_role ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14'
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
+  'blindaje: service_role ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14 y cash_session_breakdown de C-17 (la usa la vista security_invoker cash_session_balances)'
 );
 
 select is(has_schema_privilege('anon', 'private', 'usage'), false, 'blindaje: anon no tiene USAGE sobre private');

@@ -180,9 +180,15 @@ Las cajas cerradas van en "Almacén Demo Sur", que sigue sin caja abierta: al ab
 
 ### Entregas a otros changes
 
-- **C-18**: `void_sale` toma la sesión de la venta con `private.lock_open_session` **antes** de decidir si la anulación es con la caja abierta o posterior al cierre. Sin eso, la anulación tiene esta misma carrera. La función nace sin `EXECUTE` para la API, así que C-18 la llama desde un trigger `security definer`. No entra acá porque hoy nadie puede anular por la API.
+- **C-16**:
+  - El delta `domain-result` de C-16 reemplaza su ejemplo `domainError("CJ-E05", { difference_cents })`: `CJ-E05` va sin montos ni detail. La lista de C-17 tiene 27 códigos (con `CJ-E09`).
+  - Arnés de dos conexiones en `tests/db/harness.ts` (`createCashFixture`, `beginAs`, `waitUntilBlockedBy`, `settle`, `insertCashSale`), corrido con `pnpm test:db:race` en el job `db`.
+  - El `INSERT` de la venta ya toma la caja con `FOR SHARE` (`private.prepare_sale_insert`, C-15). Si `register_sale` lee el estado de la caja antes de insertar, lo hace con `private.lock_open_session`, nunca con un `select` suelto: si no, puede ver "abierta" mientras el cierre congela el arqueo, y la venta queda afuera del esperado o entra después del cierre.
+  - Se prueba en los dos órdenes, con el arnés.
+- **C-18**: `void_sale` toma la sesión de la venta con `private.lock_open_session` **antes** de decidir si la anulación es con la caja abierta o posterior al cierre. Sin eso, la anulación tiene esta misma carrera. La función nace sin `EXECUTE` para la API, así que C-18 la llama desde un trigger `security definer`. No entra acá porque hoy nadie puede anular por la API. La carrera entre el cierre y la anulación de una **venta** queda fuera de C-17: `tests/db/cash-close-race.db.test.ts` prueba la anulación de un movimiento; C-18 suma los dos órdenes con `void_sale`.
 - **C-22**: el esperado en vivo sale de `cash_session_balances`; para el `employee` no hay filas, y la pantalla no tiene que mostrarle el efectivo vendido (P2).
 - **C-23**: `CJ-E05` llega sin montos. `CJ-E04` trae el id en `detail` para mostrar el resumen. Formatos de `count_detail` y `p_declared_by_method` en D7 y D8.
+- **Antes del piloto (C-23 o un change propio)**: limitar o guardar los intentos de conteo. `CJ-E05` no muestra montos, pero el empleado puede probar contados hasta que el cierre no pida nota y así adivinar el esperado. C-17 no guarda los intentos (ver Risks).
 - **C-54**: puede reutilizar `cash_session_breakdown`. `freeze_counted_close` es solo para el cierre contado.
 
 ### Correcciones propuestas a la KB
@@ -192,6 +198,16 @@ No se tocan en esta propuesta. Se aplican en la tarea 0.3, con el OK del fundado
 - `04` §RLS: `close_cash_session` pasa a ser `security definer` (D3). §Caja: columnas nuevas de `cash_session_method_totals`. §Vistas: quién ve `cash_session_balances`.
 - `13` §10: `CJ-E09`, conteo o declaración inválidos.
 - `13` §5.4, `07` F-08 y `06` US-042: momento de la nota, según P1. `05` RN-ES-11: según P2.
+
+## Ajustes técnicos del apply (2026-12-17)
+
+Ninguno cambia una regla de negocio; quedan anotados para la revisión.
+
+- **Escribir en la vista** `cash_session_balances` da `55000` (vista no actualizable) y no `42501`: Postgres revisa eso antes que el privilegio. El privilegio se prueba aparte con `table_privs_are`.
+- **La foto de los medios** en `private.freeze_counted_close` se arma en una variable `jsonb` y no en una tabla temporal: menos piezas, el mismo resultado y nada que limpiar.
+- **Helpers nuevos de pgTAP** en el esquema `tests`: `create_mixed_sale`, `void_sale` y `load_example_shift` (el turno de 13 §6.2). Las listas blancas de funciones de `private` (`021`, `041`) suman `cash_session_breakdown`, que la vista necesita ejecutar como `authenticated`.
+- **Sabotaje de los tests de carrera:** sin el `FOR UPDATE` del cierre fallan 4 de 7; sin el `FOR SHARE` de `lock_open_session` fallan 3. El caso "cierre en curso y después una venta" sigue en verde sin el `FOR UPDATE`, porque el `UPDATE` del cierre ya bloquea la fila: el `FOR UPDATE` cuida el otro orden (la venta primero).
+- **Avisos de `supabase db advisors`:** solo `function_search_path_mutable` sobre funciones del esquema `tests` (las de antes y las tres nuevas), que no existe en staging ni en producción. Nada nuevo en `public` ni en `private`.
 
 ## Risks / Trade-offs
 

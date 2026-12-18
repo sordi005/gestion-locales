@@ -523,3 +523,112 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Cajas cerradas demo (C-17)
+-- ---------------------------------------------------------------------------
+-- Tres sesiones CERRADAS en la "Caja 1" de Almacén Demo Sur (Local Centro), de días anteriores,
+-- abiertas y cerradas por su employee. Sur sigue sin caja abierta: al abrirla se ve la propuesta
+-- de lo contado en el último cierre ($12.700). Se cargan en orden (abrir, vender, cerrar) porque
+-- hay una sola abierta por caja. Sur no tiene proveedores demo: los movimientos son un retiro y
+-- un gasto. El cierre usa private.freeze_counted_close, la misma cuenta que close_cash_session:
+-- ningún esperado se escribe a mano.
+--   201  hace 3 días  abre $10.000 · efectivo $2.500 + transferencia $1.500 · retiro $2.000
+--                     esperado $10.500 · contado $10.500 · sin diferencia
+--   202  hace 2 días  abre $10.500 · efectivo $4.200 (recibe $5.000) + Mercado Pago $3.000 · gasto $700
+--                     esperado $14.000 · contado $14.100 · sobrante $100, con nota
+--   203  ayer         abre $14.100 · efectivo $3.900 + débito $2.200 · retiro $5.000
+--                     esperado $13.000 · contado $12.700 · faltante $300, con nota (KB 13 §6.2)
+-- Ids fijos: sesiones e300-...20N; movimientos e300-...21N; ventas a400 11..16 (líneas y pagos
+-- con el mismo esquema que las de Norte).
+
+-- Venta de un ítem manual con un solo pago, a nombre del employee de Sur.
+create function pg_temp.demo_sur_sale(
+  p_n int, p_session int, p_sold_at timestamptz, p_amount numeric, p_method text, p_received numeric default null
+)
+returns void
+language plpgsql
+as $$
+begin
+  insert into public.sales (id, organization_id, location_id, cash_session_id, sold_at, total, created_by)
+  select pg_temp.demo_id('a400', p_n), s.organization_id, s.location_id, s.id, p_sold_at, p_amount,
+         '00000000-0000-4000-c000-000000000007'
+    from public.cash_sessions s
+   where s.id = pg_temp.demo_id('e300', p_session);
+
+  insert into public.sale_items
+    (id, organization_id, location_id, sale_id, line_no, item_type, description, quantity, unit_price, cost_basis)
+  select pg_temp.demo_id('a400', p_n * 100 + 1), v.organization_id, v.location_id, v.id, 1, 'manual',
+         'Varios almacén', 1, p_amount, 'none'
+    from public.sales v
+   where v.id = pg_temp.demo_id('a400', p_n);
+
+  insert into public.payments
+    (id, organization_id, location_id, sale_id, cash_session_id, payment_method_id, method_kind, amount,
+     cash_received, created_by)
+  select pg_temp.demo_id('a400', p_n * 100 + 91), v.organization_id, v.location_id, v.id, v.cash_session_id,
+         m.id, m.kind, p_amount,
+         case when m.kind = 'cash' then coalesce(p_received, p_amount) end, v.created_by
+    from public.sales v
+    join public.payment_methods m on m.organization_id = v.organization_id and m.name = p_method
+   where v.id = pg_temp.demo_id('a400', p_n);
+end;
+$$;
+
+create function pg_temp.demo_sur_shift(
+  p_session int, p_days_ago int, p_opening numeric,
+  p_cash_sale int, p_cash numeric, p_cash_received numeric,
+  p_other_sale int, p_other numeric, p_other_method text,
+  p_movement_type text, p_movement numeric, p_movement_description text,
+  p_counted numeric, p_note text
+)
+returns void
+language plpgsql
+as $$
+declare
+  v_opened_at timestamptz := date_trunc('day', now()) - make_interval(days => p_days_ago) + interval '11 hours';
+begin
+  insert into public.cash_sessions (id, organization_id, location_id, register_id, opening_float, opened_by, opened_at)
+  select pg_temp.demo_id('e300', p_session), r.organization_id, r.location_id, r.id, p_opening,
+         '00000000-0000-4000-c000-000000000007', v_opened_at
+    from public.cash_registers r
+   where r.location_id = '00000000-0000-4000-b000-000000000002';
+
+  perform pg_temp.demo_sur_sale(p_cash_sale, p_session, v_opened_at + interval '1 hour', p_cash, 'Efectivo', p_cash_received);
+  perform pg_temp.demo_sur_sale(p_other_sale, p_session, v_opened_at + interval '3 hours', p_other, p_other_method);
+
+  insert into public.cash_movements
+    (id, organization_id, location_id, cash_session_id, type, amount, description, created_by)
+  select pg_temp.demo_id('e300', p_session + 10), s.organization_id, s.location_id, s.id, p_movement_type,
+         p_movement, p_movement_description, '00000000-0000-4000-c000-000000000007'
+    from public.cash_sessions s
+   where s.id = pg_temp.demo_id('e300', p_session);
+
+  perform private.freeze_counted_close(
+    pg_temp.demo_id('e300', p_session), p_counted, null, null, p_note,
+    '00000000-0000-4000-c000-000000000007', v_opened_at + interval '9 hours'
+  );
+end;
+$$;
+
+-- Cada turno en su propio bloque: la base verifica las sumas de cada venta al confirmar.
+do $$
+begin
+  perform pg_temp.demo_sur_shift(201, 3, 10000, 11, 2500, null, 12, 1500, 'Transferencia/Alias',
+                                 'withdrawal', 2000, 'Retiro del dueño', 10500, null);
+end;
+$$;
+
+do $$
+begin
+  perform pg_temp.demo_sur_shift(202, 2, 10500, 13, 4200, 5000, 14, 3000, 'Mercado Pago (QR)',
+                                 'expense', 700, 'Bolsas para la verdulería', 14100, 'Sobraron monedas de un vuelto');
+end;
+$$;
+
+do $$
+begin
+  perform pg_temp.demo_sur_shift(203, 1, 14100, 15, 3900, null, 16, 2200, 'Débito',
+                                 'withdrawal', 5000, 'Retiro del dueño', 12700, 'Vuelto mal dado');
+end;
+$$;

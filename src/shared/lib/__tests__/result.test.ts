@@ -86,7 +86,7 @@ describe("ok / err / isOk / isErr", () => {
 
   it("sobrevive a structuredClone y a JSON (Server Action)", () => {
     const success = ok({ total_cents: 1500, label: "ok" });
-    const failure = err(domainError("CJ-E05", { difference_cents: -1500 }));
+    const failure = err(domainError("CJ-E09", { field: "counted_cash" }));
 
     expect(structuredClone(success)).toStrictEqual(success);
     expect(structuredClone(failure)).toStrictEqual(failure);
@@ -124,13 +124,25 @@ const KB_13_SECTION_10_CODES = [
   "CJ-E06",
   "CJ-E07",
   "CJ-E08",
+  "CJ-E09",
 ] as const;
 
 describe("catálogo de códigos de error de dominio", () => {
-  it("DOMAIN_ERROR_CODES coincide con la tabla de KB 13 §10: mismo orden, 26, sin repetidos", () => {
+  it("DOMAIN_ERROR_CODES coincide con la tabla de KB 13 §10: mismo orden, 27, sin repetidos", () => {
     expect([...DOMAIN_ERROR_CODES]).toStrictEqual([...KB_13_SECTION_10_CODES]);
-    expect(DOMAIN_ERROR_CODES).toHaveLength(26);
-    expect(new Set(DOMAIN_ERROR_CODES).size).toBe(26);
+    expect(DOMAIN_ERROR_CODES).toHaveLength(27);
+    expect(new Set(DOMAIN_ERROR_CODES).size).toBe(27);
+  });
+
+  // Arqueo ciego (DD-40, C-17): el aviso de que el conteo no coincide no puede
+  // decir cuánto es la diferencia ni si falta o sobra.
+  it("el mensaje de CJ-E05 no revela montos ni si falta o sobra", () => {
+    const message = DOMAIN_ERROR_MESSAGES["CJ-E05"];
+
+    expect(message).not.toMatch(/\d/);
+    expect(message).not.toMatch(/\$/);
+    expect(message).not.toMatch(/falta|sobra|faltante|sobrante|esperad/i);
+    expect(message).toMatch(/no coincide/i);
   });
 
   it("DomainErrorCode es la unión de los códigos del catálogo", () => {
@@ -165,10 +177,10 @@ describe("domainError", () => {
   });
 
   it("con details los agrega tal cual", () => {
-    expect(domainError("CJ-E05", { difference_cents: -1500 })).toStrictEqual({
-      code: "CJ-E05",
-      message: DOMAIN_ERROR_MESSAGES["CJ-E05"],
-      details: { difference_cents: -1500 },
+    expect(domainError("CJ-E09", { field: "counted_cash" })).toStrictEqual({
+      code: "CJ-E09",
+      message: DOMAIN_ERROR_MESSAGES["CJ-E09"],
+      details: { field: "counted_cash" },
     });
   });
 
@@ -209,6 +221,7 @@ describe("isDomainErrorCode", () => {
   it.each([
     ["VT-E01", true],
     ["CJ-E08", true],
+    ["CJ-E09", true],
     ["PA-E04", true],
     ["vt-e01", false],
     ["VT-E12", false],

@@ -237,6 +237,23 @@ describe("ci.yml", () => {
       expect(step?.if ?? "").toContain("steps.start.outcome == 'success'");
     });
 
+    // C-17 (D10): las carreras con dos conexiones corren después de pgTAP y nunca
+    // fallan en silencio. Se busca la línea exacta: `includes("pnpm test:db")`
+    // también matchea `pnpm test:db:race`.
+    it("corre test:db:race después de pgTAP, sin continue-on-error", () => {
+      const lines = (s: Step) =>
+        (s.run ?? "").split("\n").map((line) => line.trim());
+      const pgtap = stepIndex(db, (s) => lines(s).includes("pnpm test:db"));
+      const race = stepIndex(db, (s) => lines(s).includes("pnpm test:db:race"));
+
+      expect(pgtap).toBeGreaterThanOrEqual(0);
+      expect(race).toBeGreaterThan(pgtap);
+
+      const step = db.steps?.[race];
+      expect(step?.["continue-on-error"]).toBeUndefined();
+      expect(step?.if ?? "").toContain("steps.start.outcome == 'success'");
+    });
+
     it("falla si los tipos generados tienen cambios o quedan sin trackear", () => {
       const typesStep = db.steps?.find((s) => s.run?.includes("pnpm db:types"));
       expect(typesStep?.run).toContain(

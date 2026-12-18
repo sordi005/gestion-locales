@@ -45,6 +45,12 @@ isOneToOne: false
       foreignKeyName: "cash_movements_session_fkey"
       columns: ["cash_session_id","location_id","organization_id"]
 isOneToOne: false
+      referencedRelation: "cash_session_balances"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "cash_movements_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
       referencedRelation: "cash_sessions"
       referencedColumns: ["id","location_id","organization_id"]
     },{
@@ -74,6 +80,37 @@ isOneToOne: false
       referencedColumns: ["id","organization_id"]
     }
                   ]
+                },"cash_session_method_totals": {
+                  Row: {
+                    "cash_session_id": string,"declared_amount": number | null,"declared_at": string | null,"declared_by": string | null,"difference": number | null,"location_id": string,"method_kind": string,"method_name": string,"organization_id": string,"payment_method_id": string,"payments_count": number,"system_amount": number
+                  }
+                  Insert: {
+                    "cash_session_id": string,"declared_amount"?: number | null,"declared_at"?: string | null,"declared_by"?: string | null,"difference"?: never,"location_id": string,"method_kind": string,"method_name": string,"organization_id": string,"payment_method_id": string,"payments_count": number,"system_amount": number
+                  }
+                  Update: {
+                    "cash_session_id"?: string,"declared_amount"?: number | null,"declared_at"?: string | null,"declared_by"?: string | null,"difference"?: never,"location_id"?: string,"method_kind"?: string,"method_name"?: string,"organization_id"?: string,"payment_method_id"?: string,"payments_count"?: number,"system_amount"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_session_method_totals_payment_method_fkey"
+      columns: ["payment_method_id","organization_id","method_kind"]
+isOneToOne: false
+      referencedRelation: "payment_methods"
+      referencedColumns: ["id","organization_id","kind"]
+    },{
+      foreignKeyName: "cash_session_method_totals_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_session_balances"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "cash_session_method_totals_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_sessions"
+      referencedColumns: ["id","location_id","organization_id"]
+    }
+                  ]
                 },"cash_sessions": {
                   Row: {
                     "cash_difference": number | null,"close_kind": string | null,"closed_at": string | null,"closed_by": string | null,"closing_snapshot": Json | null,"count_detail": Json | null,"counted_cash": number | null,"difference_note": string | null,"expected_cash": number | null,"id": string,"location_id": string,"opened_at": string,"opened_by": string | null,"opening_difference": number | null,"opening_expected": number | null,"opening_float": number,"organization_id": string,"previous_session_id": string | null,"register_id": string,"status": string
@@ -86,6 +123,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "cash_sessions_previous_session_fkey"
+      columns: ["previous_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_session_balances"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
       foreignKeyName: "cash_sessions_previous_session_fkey"
       columns: ["previous_session_id","location_id","organization_id"]
 isOneToOne: false
@@ -477,6 +520,12 @@ isOneToOne: false
       foreignKeyName: "sales_cash_session_fkey"
       columns: ["cash_session_id","location_id","organization_id"]
 isOneToOne: false
+      referencedRelation: "cash_session_balances"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "sales_cash_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
       referencedRelation: "cash_sessions"
       referencedColumns: ["id","location_id","organization_id"]
     },{
@@ -485,6 +534,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "fiscal_documents"
       referencedColumns: ["id","location_id","organization_id"]
+    },{
+      foreignKeyName: "sales_voided_in_session_fkey"
+      columns: ["voided_in_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_session_balances"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
     },{
       foreignKeyName: "sales_voided_in_session_fkey"
       columns: ["voided_in_session_id","location_id","organization_id"]
@@ -528,7 +583,14 @@ isOneToOne: false
                 }
           }
           Views: {
-            "product_costs": {
+            "cash_session_balances": {
+                  Row: {
+                    "cash_sales": number | null,"cash_session_id": string | null,"deposits": number | null,"expected_cash": number | null,"expenses": number | null,"location_id": string | null,"opening_float": number | null,"organization_id": string | null,"refunds": number | null,"supplier_payments": number | null,"withdrawals": number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"product_costs": {
                   Row: {
                     "cost_basis": string | null,"organization_id": string | null,"product_id": string | null,"reference_cost": number | null,"sale_price": number | null,"unit_cost": number | null
                   }
@@ -604,6 +666,35 @@ isOneToOne: false
 "admin_update_shared_product":
 { Args: { "p_barcode": string,"p_brand"?: string,"p_name": string,"p_presentation"?: string }; Returns: undefined
                            },
+"close_cash_session":
+{ Args: { "p_count_detail"?: Json,"p_counted_cash": number,"p_declared_by_method"?: Json,"p_note"?: string,"p_session_id": string }; Returns: {
+              "cash_difference": number | null,
+"close_kind": string | null,
+"closed_at": string | null,
+"closed_by": string | null,
+"closing_snapshot": Json | null,
+"count_detail": Json | null,
+"counted_cash": number | null,
+"difference_note": string | null,
+"expected_cash": number | null,
+"id": string,
+"location_id": string,
+"opened_at": string,
+"opened_by": string | null,
+"opening_difference": number | null,
+"opening_expected": number | null,
+"opening_float": number,
+"organization_id": string,
+"previous_session_id": string | null,
+"register_id": string,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "cash_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "create_location":
 { Args: { "p_address"?: string,"p_name": string,"p_organization_id": string }; Returns: {
               "address": string | null,

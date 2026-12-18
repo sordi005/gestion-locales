@@ -23,6 +23,7 @@ Ya se puede abrir la caja (C-14) y guardar ventas (C-15), pero no hay forma de c
 - `cash-movements`: registrar y anular un movimiento esperan a un cierre en curso.
 - `db-test-harness`: suma las pruebas de concurrencia con dos conexiones, también en el CI.
 - `dev-seed`: suma cajas cerradas demo, con sus ventas, en "Almacén Demo Sur".
+- `domain-result`: suma `CJ-E09` (lo cargado para cerrar no es válido) al catálogo de la app, igual que en KB 13 §10, y el mensaje de `CJ-E05` no revela la diferencia (agregado en el apply, a pedido del Ing. Kioscos).
 
 ## Impact
 
