@@ -191,7 +191,7 @@ Ninguno cambia una regla de negocio; quedan anotados para la revisión.
 - **`detail` suma la clave `reason`** (`invalid_shape`, `not_positive`, `not_whole_unit`, `out_of_range`, `zero_total`), con los mismos valores que ya usa `checkSalePayload`. En TypeScript, `field` y `reason` pasan solo si son de una lista cerrada, y los números solo si son enteros.
 - **Tres funciones de apoyo en `private`**, todas `security invoker`: `is_json_integer`, `check_sale_payload_shape` y `find_registered_sale`. Necesitan `EXECUTE` para `authenticated` porque la RPC corre con los permisos de quien vende; no dan acceso a nada nuevo y `private` no está publicado en la API. Las listas blancas de `021`, `041` y `071` las suman.
 - **Un monto o una cantidad con decimales se rechaza**: convertir `12.5` a entero en Postgres lo redondea a 13 sin avisar. También `1500.0`, que vale lo mismo pero no se puede pasar a `bigint` y fallaba sin código.
-- **Sabotaje de las pruebas de carrera**: sin el bloque `exception` del `INSERT` fallan 3 de las 7 carreras nuevas (reintento simultáneo, mismo id con otro contenido y reintento contra el cierre) y el spec de 8 envíos en paralelo, que recibe `23505`.
+- **Sabotaje de las pruebas de carrera**: sin el bloque `exception` del `INSERT` fallan 3 de las 7 carreras nuevas (reintento simultáneo, mismo id con otro contenido y reintento contra el cierre) y el spec de 8 envíos en paralelo, que recibe `23505`. Sin volver a diferir cada uno de los tres controles de C-15, falla la prueba de `074` que arma otra venta en la misma transacción; con el de pagos es la única que lo detecta.
 - **Tiempo**: una venta de 500 líneas y 10 pagos tarda 0,25 s en la base local; su reintento, 0,12 s.
 - **Avisos de `supabase db advisors`**: solo `function_search_path_mutable` en funciones del esquema `tests`, como antes. Nada en `public` ni en `private`.
 
@@ -202,6 +202,9 @@ Ninguno cambia una regla de negocio; quedan anotados para la revisión.
 - [Un producto desactivado en el medio frena la venta] → Es lo que dice VT-E05; el detalle trae la línea y la pantalla puede ofrecer un ítem manual.
 - [El control de sumas corre una vez por fila] → Con 1 a 3 líneas no se nota. Se mide una venta de 500 líneas en el apply.
 - [VT-E12 confirma que un `id` existe] → Hay que adivinar un UUID v7, y no se informa nada más.
+- [Dos envíos del mismo `id` a la vez, justo cuando se desactiva el medio o el producto] → El segundo puede recibir PA-E05 o VT-E05 aunque el primero termine registrando la venta. Volver a buscar el `id` no lo cierra del todo: el primero puede no estar confirmado. La defensa es del cliente (C-20, C-34): tras un envío sin respuesta, un rechazo no prueba que la venta no exista, y el carrito conserva el mismo `id` al corregir y reenviar. Si la primera entró, responde VT-E12 con su número.
+- [`authenticated` puede insertar directo en `sales`, `sale_items` y `payments`] → Viene de C-15 y la RPC lo necesita por ser `security invoker`. Alguien del propio comercio podría guardar un `list_price` o un `unit_cost` falsos; no cruza comercios. Queda como pendiente antes del piloto en C-36.
+- [Una descripción manual con solo caracteres invisibles, como U+200B] → La rechaza la base (VT-E04) y no `checkSalePayload`, que usa `trim()`. La venta no se guarda igual; solo cambia quién la frena. Cubierto en `074`.
 
 ## Migration Plan
 

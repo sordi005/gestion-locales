@@ -993,7 +993,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Después: vuelto + resumen y carrito nuevo con foco en el escaneo
   - Medios de pago leídos del servidor y cacheados (extiende la caché de C-11)
   - Tests: Vitest (reducer de cobro con las tablas de C-13), Testing Library, Playwright PC solo teclado: venta combinada MP + efectivo con vuelto, medio inválido, referencia requerida
-  - **Notas de C-16**: `registerSale(locationId, payload)` está en `features/pos/actions.ts` y devuelve `RegisteredSale` (`saleNumber`, `status`, `soldAt`, `totalCents`, `changeCents`, `alreadyRegistered`). `VT-E13` = "no sé si se registró": reintentar **el mismo payload**. `VT-E06`: abrir la caja y reintentar con `withCashSession` (cambia solo la caja). `VT-E12`: mostrar la venta existente (`details.sale_number`) y ofrecer un carrito nuevo. `VT-E14`: sin permiso o cuenta suspendida. Mirar `status`: puede venir `voided`. La lectura de los medios del servidor ya está en `features/pos/queries.ts`.
+  - **Notas de C-16**: `registerSale(locationId, payload)` está en `features/pos/actions.ts` y devuelve `RegisteredSale` (`saleNumber`, `status`, `soldAt`, `totalCents`, `changeCents`, `alreadyRegistered`). `VT-E13` = "no sé si se registró": reintentar **el mismo payload**. `VT-E06`: abrir la caja y reintentar con `withCashSession` (cambia solo la caja). `VT-E12`: mostrar la venta existente (`details.sale_number`) y ofrecer un carrito nuevo. `VT-E14`: sin permiso o cuenta suspendida. Mirar `status`: puede venir `voided`. La lectura de los medios del servidor ya está en `features/pos/queries.ts`. **Ojo con una ventana angosta: si dos envíos del mismo `id` corren a la vez y justo se desactiva el medio o el producto, el segundo puede recibir `PA-E05` o `VT-E05` aunque el primero termine registrando la venta. Si ya hubo un envío sin respuesta, un rechazo posterior NO prueba que la venta no exista: al corregir y reenviar, el carrito conserva el mismo `id`. Así, si la primera entró, responde `VT-E12` con su número y no se cobra dos veces**
 - **Dependencias**: C-19, C-16, C-13
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -1271,7 +1271,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Verificación de IndexedDB disponible y `navigator.storage.persist()`; carrito recuperado tras recargar
   - Contrato "listo para la cola" documentado en `docs/` (payload, `id`, `sold_at`, `origin`) para la Etapa 1
   - Tests: Playwright con la red cortada (`context.setOffline`): carrito conservado, sin venta registrada, reintento sin duplicar; Vitest del estado de conexión y reintento (la idempotencia en base ya está cubierta por C-16)
-  - **Notas de C-16**: el reintento automático vale solo con `VT-E13` o sin respuesta, siempre con el mismo payload; los demás códigos son definitivos. Si la venta entra más de 10 minutos después, figura con la hora del servidor y la del celular queda en `sales.device_sold_at`. `origin = 'offline_queue'` necesita un privilegio que hoy no existe (Etapa 1).
+  - **Notas de C-16**: el reintento automático vale solo con `VT-E13` o sin respuesta, siempre con el mismo payload. Los demás códigos no se reintentan solos, pero **son definitivos únicamente si no hubo antes un envío sin respuesta**. Hay una ventana angosta: si dos envíos del mismo `id` corren a la vez y justo se desactiva el medio o el producto, el segundo puede recibir `PA-E05` o `VT-E05` aunque el primero termine registrando la venta. En ese caso la venta sigue "pendiente de confirmar" y el carrito conserva el mismo `id` al corregir y reenviar: si la primera entró, responde `VT-E12` con su número. Si la venta entra más de 10 minutos después, figura con la hora del servidor y la del celular queda en `sales.device_sold_at`. `origin = 'offline_queue'` necesita un privilegio que hoy no existe (Etapa 1).
 - **Dependencias**: C-20
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -1328,6 +1328,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
     - **Production de Vercel apunta PROVISORIAMENTE a Supabase staging** (variables con target Production y `INVITE_DELIVERY=link` en Production, desde el 2026-12-10, para la cuenta de demo): antes del Día 1 hay que reemplazarlas por las de producción y dejar `INVITE_DELIVERY` sin definir o en `email`.
     - **Los deploys de Production de main fallaban** porque no había variables de Production en Vercel (visto el 2026-12-09).
     - **Supabase staging en plan Free se pausa tras 7 días sin uso;** con Pro deja de pasar.
+  - **Notas de C-16 (pendiente antes del piloto)**: `authenticated` conserva el `INSERT` directo en `sales`, `sale_items` y `payments` (viene de C-15; `register_sale` lo necesita por ser `security invoker`). Alguien del propio comercio puede saltear la RPC desde la API y guardar un `list_price` o un `unit_cost` falsos. No cruza comercios. Cómo cerrarlo se decide en su propia pieza.
 - **Dependencias**: C-02, C-07
 - **Governance**: ALTO
 - **Leer antes**:
