@@ -16,7 +16,7 @@ La app SHALL servir en `/manifest.webmanifest`, generado por `src/app/manifest.t
 - **THEN** cada uno responde `200` con `Content-Type: image/png`
 
 ### Requirement: Íconos de la app desde una fuente única
-Los íconos SHALL ser archivos PNG fijos en `public/icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png` con el dibujo dentro de la zona segura central del 80 %, y `apple-touch-icon.png` de 180×180 sin transparencia), generados desde un único `public/icons/icon.svg` por el script `scripts/pwa/generate-icons.ts` y commiteados. El layout raíz MUST declarar el `apple-touch-icon` y el color del tema en sus metadatos. Los íconos MUST NOT servirse desde rutas generadas sin extensión (`/icon`, `/apple-icon`), que pasarían por el control de sesión del `proxy`.
+Los íconos SHALL ser archivos PNG fijos en `public/icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png` con el dibujo dentro de la zona segura central del 80 %, y `apple-touch-icon.png` de 180×180 sin transparencia), generados desde un único `public/icons/icon.svg` (el símbolo de la marca; `icon-dark.svg` es su variante oscura, solo para el favicon) por el script `scripts/pwa/generate-icons.ts` y commiteados. El layout raíz MUST declarar el `apple-touch-icon` y el color del tema en sus metadatos. Los íconos MUST NOT servirse desde rutas generadas sin extensión (`/icon`, `/apple-icon`), que pasarían por el control de sesión del `proxy`.
 
 #### Scenario: Regenerar los íconos
 - **WHEN** se cambia `public/icons/icon.svg` y se corre el script de íconos
@@ -87,7 +87,7 @@ Cuando la app corre instalada (`display-mode: standalone`, o `navigator.standalo
 - **THEN** no llama a `navigator.storage.persist()`
 
 ### Requirement: Ayuda para instalar según el dispositivo
-Una función pura `decideInstallHelp({ userAgent, isStandalone, hasNativePrompt })` SHALL devolver `installed` si la app ya corre instalada; `native` si el navegador entregó el evento `beforeinstallprompt`; `ios` en iPhone, iPad o un iPad que se identifica como Mac con pantalla táctil; y `manual` en cualquier otro caso. El diálogo de instalación MUST mostrar, en español: con `native`, un botón "Instalar" que dispara el aviso nativo del navegador; con `ios`, los pasos "Compartir" y "Agregar a inicio"; con `manual`, dónde buscar la opción de instalar en el menú del navegador. La ayuda MUST NOT guardar nada en el navegador (ni `localStorage` ni cookies).
+Una función pura `decideInstallHelp({ userAgent, maxTouchPoints, isStandalone, hasNativePrompt })` SHALL devolver `installed` si la app ya corre instalada; `native` si el navegador entregó el evento `beforeinstallprompt`; `ios` en iPhone, iPad o un iPad que se identifica como Mac con pantalla táctil; y `manual` en cualquier otro caso. El diálogo de instalación MUST mostrar, en español: con `native`, un botón "Instalar" que dispara el aviso nativo del navegador; con `ios`, los pasos "Compartir" y "Agregar a inicio"; con `manual`, dónde buscar la opción de instalar en el menú del navegador. La ayuda MUST NOT guardar nada en el navegador (ni `localStorage` ni cookies).
 
 #### Scenario: Chrome en Android con el aviso disponible
 - **WHEN** `decideInstallHelp` recibe un agente de Chrome en Android, `isStandalone` falso y `hasNativePrompt` verdadero

@@ -1279,7 +1279,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-35] `pwa-installable`
-- **Estado**: `[~]` propuesta en `openspec/changes/pwa-installable/` (2026-12-14), PR de la propuesta abierto · Prioridad **D1** · PQ-16 decidida (DD-37: "Vendí"). Decisión del fundador (2026-12-14): debajo del ícono va "Vendí" con tilde. Para el fundador (no frena): ¿hay logo o va el monograma "V" provisorio?
+- **Estado**: `[~]` programado en `feat/C-35-pwa-installable-apply` (2026-12-18), PR abierto: falta que el fundador lo pruebe en su celular antes del merge · Prioridad **D1** · PQ-16 decidida (DD-37: "Vendí"). Decisiones del fundador: debajo del ícono va "Vendí" con tilde (2026-12-14) y el ícono es el logo "la caja" (2026-12-16).
 - **Scope**: PWA instalable en celular y PC (US-090)
   - `app/manifest.ts` (`display: standalone`, íconos, nombre "Vendí" desde la constante única `PRODUCT_NAME`) para Android, iOS y PC (Chrome/Edge)
   - Service worker mínimo (Serwist u otro mantenido; no `next-pwa`) solo para instalabilidad y activos estáticos; **nunca** cachea HTML ni datos autenticados; sin cola sin conexión
