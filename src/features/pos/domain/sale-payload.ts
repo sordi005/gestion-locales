@@ -40,7 +40,7 @@ import type { Cart } from "./cart";
 //
 // DD-31: el payload armado al confirmar es la UNIDAD DE REINTENTO. Un reintento
 // reenvía este mismo payload (mismo `id`, mismo `sold_at`); nunca se rearma con
-// otro instante. RN-OF-01: el `id` es el UUID v7 del carrito. RN-OF-02: `sold_at`
+// otro instante. Única excepción: tras VT-E06, `withCashSession` cambia la caja. RN-OF-01: el `id` es el UUID v7 del carrito. RN-OF-02: `sold_at`
 // es el instante del cobro en el dispositivo y entra por `now` (sin reloj acá).
 // ---------------------------------------------------------------------------
 
@@ -54,13 +54,18 @@ export const MAX_SALE_PAYMENTS = 10;
 // el código de dominio preciso.
 // ---------------------------------------------------------------------------
 
+// Ids que ya están en la base: `z.guid()` y no `z.uuid()`, que exige la variante
+// RFC y rechaza los del seed, que Postgres acepta (design D11 de C-16). El id de la
+// venta lo genera la app: ese sí es un UUID v7 estricto.
+const dbIdSchema = z.guid();
+
 const centsSchema = z.number().int().min(0).max(MAX_CENTS);
 const quantityMilliSchema = z.number().int().min(0).max(MAX_QUANTITY_MILLI);
 
 const productItemSchema = z.strictObject({
   line_no: z.number().int().min(1),
   item_type: z.literal("product"),
-  product_id: z.uuid(),
+  product_id: dbIdSchema,
   quantity_milli: quantityMilliSchema,
   unit_price_cents: centsSchema,
   price_source: z.enum(["catalog", "set_at_sale"]),
@@ -75,14 +80,14 @@ const manualItemSchema = z.strictObject({
 });
 
 const cashPaymentSchema = z.strictObject({
-  payment_method_id: z.uuid(),
+  payment_method_id: dbIdSchema,
   method_kind: z.literal("cash"),
   amount_cents: centsSchema,
   cash_received_cents: centsSchema,
 });
 
 const nonCashPaymentSchema = z.strictObject({
-  payment_method_id: z.uuid(),
+  payment_method_id: dbIdSchema,
   method_kind: z.enum(PAYMENT_METHOD_KINDS).exclude(["cash"]),
   amount_cents: centsSchema,
   reference: z.string().max(MAX_PAYMENT_REFERENCE_LENGTH).nullable(),
@@ -97,7 +102,7 @@ export const salePayloadSchema = z
         (id) => isUuidV7(id) && id === id.toLowerCase(),
         "id debe ser un UUID v7 en minúsculas",
       ),
-    cash_session_id: z.uuid(),
+    cash_session_id: dbIdSchema,
     sold_at: z.iso.datetime({ offset: true }),
     total_cents: centsSchema,
     items: z
@@ -120,6 +125,40 @@ export const salePayloadSchema = z
   );
 
 export type SalePayload = z.infer<typeof salePayloadSchema>;
+
+/**
+ * Error de dominio de un payload con FORMA inválida (no hay un código propio):
+ * PA-E07 si el primer problema de Zod está en `payments` y VT-E03 en el resto,
+ * con `reason: "invalid_shape"` y `path`. La usan el armado en el cliente y la
+ * Server Action.
+ */
+export function salePayloadShapeError(error: z.ZodError): DomainError {
+  const path = error.issues[0]?.path ?? [];
+  return domainError(path[0] === "payments" ? "PA-E07" : "VT-E03", {
+    reason: "invalid_shape",
+    path: path.join("."),
+  });
+}
+
+function assertSessionId(cashSessionId: string): void {
+  if (!dbIdSchema.safeParse(cashSessionId).success) {
+    throw new RangeError(`cashSessionId no es un UUID: ${cashSessionId}`);
+  }
+}
+
+/**
+ * Reintento tras `VT-E06` (la caja se cerró durante el cobro, F-05, DD-41): la
+ * venta entra en la caja nueva. Es la ÚNICA parte del payload que puede cambiar
+ * entre intentos; `id`, `sold_at`, líneas y pagos quedan iguales (DD-31). Un id mal
+ * formado es un bug: `RangeError`.
+ */
+export function withCashSession(
+  payload: SalePayload,
+  cashSessionId: string,
+): SalePayload {
+  assertSessionId(cashSessionId);
+  return { ...payload, cash_session_id: cashSessionId };
+}
 
 // ---------------------------------------------------------------------------
 // Revalidación (RN-VT-07): el cliente nunca es la fuente de verdad del dinero.
@@ -302,9 +341,7 @@ export function buildSalePayload(
   if (Number.isNaN(now.getTime())) {
     throw new RangeError("`now` no es una fecha válida.");
   }
-  if (!z.uuid().safeParse(cashSessionId).success) {
-    throw new RangeError(`cashSessionId no es un UUID: ${cashSessionId}`);
-  }
+  assertSessionId(cashSessionId);
 
   const totals = checkCartForCheckout(cart);
   if (!totals.ok) return totals;
@@ -349,19 +386,9 @@ export function buildSalePayload(
 
   // Forma que el servidor rechazaría (más pagos o líneas que el tope, ids que no
   // son UUID): se corta acá en vez de dejar salir un payload que la RPC no
-  // acepta. Código: VT-E03 en general y PA-E07 si el problema está en `payments`
-  // (no hay un código de "forma inválida"); `details.reason` es "invalid_shape"
-  // y `details.path` la ruta del primer problema de Zod. Nunca lanza.
+  // acepta. Nunca lanza.
   const shape = salePayloadSchema.safeParse(payload);
-  if (!shape.success) {
-    const path = shape.error.issues[0]?.path ?? [];
-    return err(
-      domainError(path[0] === "payments" ? "PA-E07" : "VT-E03", {
-        reason: "invalid_shape",
-        path: path.join("."),
-      }),
-    );
-  }
+  if (!shape.success) return err(salePayloadShapeError(shape.error));
 
   const checked = checkSalePayload(payload, methods);
   if (!checked.ok) return checked;

@@ -5,8 +5,8 @@ import { z } from "zod";
 import type { createClient } from "@/shared/db/server";
 import { err, ok } from "@/shared/lib/result";
 import type { Result } from "@/shared/lib/result";
+import { dbErrorLogFields } from "@/shared/lib/db-errors";
 
-import { dbErrorLogFields } from "../domain/db-errors";
 import { rowSchemas } from "../rows";
 import { CACHE_FORMAT_VERSION } from "./datasets";
 import type { CatalogPayload } from "./datasets";

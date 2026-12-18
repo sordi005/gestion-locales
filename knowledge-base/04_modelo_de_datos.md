@@ -225,6 +225,7 @@ sales                                                     -- RN-VT-*
   organization_id, location_id, cash_session_id
   sale_number int NOT NULL                                -- correlativo por local, lo asigna un trigger (ignora lo recibido)
   sold_at timestamptz NOT NULL                            -- instante del cobro en el dispositivo (RN-OF-02)
+  device_sold_at timestamptz NULL                         -- hora del dispositivo, solo si difería > 10 min y se usó la del servidor (RN-OF-02, DD-41)
   total numeric(14,2) CHECK (total > 0)
   status text CHECK (completed|voided) default 'completed'
   voided_at, voided_by, void_reason text NULL, voided_in_session_id NULL   -- RN-VT-10

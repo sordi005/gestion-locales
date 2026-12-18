@@ -507,13 +507,13 @@ isOneToOne: false
                   ]
                 },"sales": {
                   Row: {
-                    "cash_session_id": string,"created_at": string,"created_by": string,"fiscal_document_id": string | null,"id": string,"late_sync": boolean,"location_id": string,"organization_id": string,"origin": string,"sale_number": number,"sold_at": string,"status": string,"total": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"voided_in_session_id": string | null
+                    "cash_session_id": string,"created_at": string,"created_by": string,"device_sold_at": string | null,"fiscal_document_id": string | null,"id": string,"late_sync": boolean,"location_id": string,"organization_id": string,"origin": string,"sale_number": number,"sold_at": string,"status": string,"total": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"voided_in_session_id": string | null
                   }
                   Insert: {
-                    "cash_session_id": string,"created_at"?: string,"created_by"?: string,"fiscal_document_id"?: string | null,"id": string,"late_sync"?: boolean,"location_id": string,"organization_id": string,"origin"?: string,"sale_number": number,"sold_at": string,"status"?: string,"total": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"voided_in_session_id"?: string | null
+                    "cash_session_id": string,"created_at"?: string,"created_by"?: string,"device_sold_at"?: string | null,"fiscal_document_id"?: string | null,"id": string,"late_sync"?: boolean,"location_id": string,"organization_id": string,"origin"?: string,"sale_number": number,"sold_at": string,"status"?: string,"total": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"voided_in_session_id"?: string | null
                   }
                   Update: {
-                    "cash_session_id"?: string,"created_at"?: string,"created_by"?: string,"fiscal_document_id"?: string | null,"id"?: string,"late_sync"?: boolean,"location_id"?: string,"organization_id"?: string,"origin"?: string,"sale_number"?: number,"sold_at"?: string,"status"?: string,"total"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"voided_in_session_id"?: string | null
+                    "cash_session_id"?: string,"created_at"?: string,"created_by"?: string,"device_sold_at"?: string | null,"fiscal_document_id"?: string | null,"id"?: string,"late_sync"?: boolean,"location_id"?: string,"organization_id"?: string,"origin"?: string,"sale_number"?: number,"sold_at"?: string,"status"?: string,"total"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"voided_in_session_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -773,6 +773,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"register_sale":
+{ Args: { "p_location_id": string,"p_payload": Json }; Returns: Json
+                           },
 "set_initial_sale_price":
 { Args: { "p_product_id": string,"p_sale_price": number }; Returns: {
               "brand": string | null,

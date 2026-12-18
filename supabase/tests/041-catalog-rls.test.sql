@@ -1215,10 +1215,10 @@ select is(
      from pg_catalog.pg_proc p
     where p.pronamespace = 'private'::regnamespace
       and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after',
-        'has_location_access', 'is_platform_admin', 'location_role',
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after', 'check_sale_payload_shape',
+        'find_registered_sale', 'has_location_access', 'is_json_integer', 'is_platform_admin', 'location_role',
         'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
-  'private: authenticated sigue ejecutando exactamente los seis helpers de autorización, normalize_text y los tres de caja, más cash_session_breakdown (C-17)'
+  'private: authenticated sigue ejecutando exactamente los seis helpers de autorización, normalize_text y los tres de caja, más cash_session_breakdown (C-17) y las tres de apoyo de register_sale (C-16)'
 );
 select is(
   (select array_agg(p.proname::text order by p.proname)

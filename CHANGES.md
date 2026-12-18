@@ -888,7 +888,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-16] `register-sale-rpc`
-- **Estado**: `[~]` propuesto (`openspec/changes/register-sale-rpc`, PR #68); diseño aprobado por delegación del fundador el 2026-12-16 (P1 a P3, DD-41). **Se aplica después de C-17**: usa su cierre, su arnés de dos conexiones (`test:db:race`) y su lista de códigos · Prioridad **D1**
+- **Estado**: `[~]` implementado el 2026-12-18 en `feat/C-16-register-sale-rpc-apply`; falta el "dale" del fundador para mergear (ALTO) y después archivar (`openspec/changes/register-sale-rpc`, propuesta en el PR #68; diseño aprobado por delegación el 2026-12-16, P1 a P3, DD-41) · Prioridad **D1**
 - **Scope**: Registro atómico e idempotente de ventas (US-020 a US-022 del lado servidor, F-05)
   - RPC `register_sale(payload)` `security invoker`, una transacción (13 §2.3): **idempotente por `id`** (devuelve la existente), verifica sesión `open` del local (VT-E01, VT-E06), congela `description`, `category_id`, `list_price`, `unit_cost` y `cost_basis` desde `product_costs`, inserta `sales`, `sale_items` y `payments` copiando `cash_session_id` y `method_kind`
   - **Notas de C-15 (la base ya lo hace)**: la RPC **no numera** ni toca `locations`, y **no escribe** `sale_number`, `line_total`, `change_given` ni `sale_items.sold_at`: los completa la base. Busca el `id` **antes** de insertar; si dos reintentos chocan, atrapa la violación de clave primaria y devuelve la venta existente. Nunca `ON CONFLICT DO NOTHING`: gastaría un número. Termina con `SET CONSTRAINTS ALL IMMEDIATE` para traducir los códigos que viajan en el `hint`. Los ids demo de sesiones (`e300`) y productos (`f000`) no pasan `z.uuid()` de Zod 4: una prueba de punta a punta con el seed necesita otros ids o cambiarlos
@@ -919,6 +919,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Seed: sesiones cerradas con sobrante, con faltante y sin diferencia
   - Tests: Vitest de tabla con el ejemplo de 13 §6.2 (esperado 13.000, contado 12.700, diferencia −300), ventas anuladas y cada tipo de movimiento; pgTAP: snapshot congelado, nota requerida, venta que llega después del cierre rechazada (VT-E06), sesión cerrada no admite movimientos, RLS A↔B
   - **Notas para los que siguen (apply 2026-12-17)**: el error nuevo `CJ-E09` (datos del cierre inválidos) está en `@/shared/lib/result`; `CJ-E05` viaja sin montos ni detail (no revela si falta o sobra). El cierre es `security definer` y bloquea la sesión con `FOR UPDATE`; ventas, movimientos y anulaciones la toman con `FOR SHARE` (`private.lock_open_session`). Arnés de dos conexiones en `tests/db/harness.ts` (`createCashFixture`, `beginAs`, `waitUntilBlockedBy`) y `pnpm test:db:race` en el job `db`. Helpers pgTAP nuevos: `tests.create_mixed_sale`, `tests.void_sale`, `tests.load_example_shift`. Seed: tres cajas cerradas en Almacén Demo Sur (sin diferencia, sobrante +100 y faltante −300, con nota)
+  - **Notas de C-16**: `register_sale` usa el cierre tal como quedó. `tests/db/harness.ts` suma `actAs` (cambia de identidad dentro de una transacción abierta) e `insertCashSale` acepta el `id` de la venta.
 - **Dependencias**: C-15
 - **Governance**: ALTO
 - **Leer antes**:
@@ -940,6 +941,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - **Notas de C-15**: este change agrega las políticas de `UPDATE` de `sales` y `payments` (hoy nadie puede anular por la API), manda `voided_in_session_id` (de una sesión del mismo local) y anula la venta y todos sus pagos en la misma transacción, o la base la rechaza al confirmar. Sembrar una devolución demo: desde C-15 `cash_movements.sale_id` exige una venta real del mismo local
   - Tests pgTAP: matriz rol × ventana × estado de la sesión; anular dos veces; UPDATE de otras columnas imposible; RLS A↔B. Vitest: tabla de `void-policy`
   - **Notas de C-17**: anular una venta con la sesión abierta cambia el esperado, así que `void_sale` debe tomar la sesión con `private.lock_open_session` (`FOR SHARE`) antes de anular, o el cierre puede congelar un número viejo. `tests/db/cash-close-race.db.test.ts` hoy prueba la anulación de un **movimiento** contra el cierre en los dos órdenes: sumar los dos casos con `void_sale`. El esperado de `cash_session_balances` y el snapshot congelado ya excluyen las ventas anuladas
+  - **Notas de C-16**: un reintento de `register_sale` sobre una venta anulada devuelve la venta con `status: "voided"` y `already_registered: true`: no la revive. `device_sold_at` queda sellada por el trigger de inmutabilidad. La carrera de `void_sale` contra el cierre se puede armar con `register-sale-race.db.test.ts` como modelo.
 - **Dependencias**: C-16, C-17
 - **Governance**: ALTO
 - **Leer antes**:
@@ -968,6 +970,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Tests: Vitest (reducer y persistencia con `fake-indexeddb`), Testing Library (atajos, foco), Playwright en viewport PC **solo teclado**; cronometraje informativo de 3 ítems + efectivo < 10 s (**Suposición**)
   - **Notas de C-05 (para este change)**: registrar la limpieza del carrito y del borrador de la venta en `src/app/logout-cleanups.tsx` (`registerLogoutCleanup`, ver la nota de C-11). Con cookies `httpOnly` no hay Supabase directo desde el navegador: el cobro y la sincronización pasan por Server Actions o Route Handlers. **Antes** de registrar una limpieza que toque ventas sin sincronizar (DD-31) hay que resolver el contrato de la nota de C-11: distinguir "no se pudo verificar la sesión" de "no hay sesión", no borrar por montar `/login` y dejar que la limpieza conserve lo pendiente.
   - **Notas de C-13 (decisión del fundador, 2026-11-18)**: un producto sin precio (`NULL` o $ 0) **no se rechaza**. `addProduct` devuelve `needs_price` y la pantalla ofrece dos caminos. (a) Ponerle el precio en el mostrador: **cualquier empleado** puede, el precio **se guarda en el catálogo** y la línea entra con `priceSource: "set_at_sale"`, así que el stock se mueve normal. (b) Venderlo como ítem manual (`F8`). Si guardar el precio falla, igual se vende con `set_at_sale` y un aviso: nunca dejar de vender. **Conflicto de permisos a resolver acá**: con precio `NULL` ya sirve `set_initial_sale_price`, pero con $ 0 chocan RN-PC-01, la matriz de KB 03 y la spec `catalog-price-editing` (el `employee` recibe CA-E04). Recomendado: tratar $ 0 igual que `NULL` y registrar el cambio en `price_changes` con origen `sale_counter`. Detalle en "Entregas a otros changes" del design de C-13.
+  - **Notas de C-16**: la RPC rechaza un precio de $ 0 (VT-E04) y un producto inactivo (VT-E05), con `details.line_no` para marcar la línea. Un precio distinto al de lista y el stock negativo no frenan la venta.
 - **Dependencias**: C-10, C-11, C-12, C-13, C-14, C-06, C-65
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -990,6 +993,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Después: vuelto + resumen y carrito nuevo con foco en el escaneo
   - Medios de pago leídos del servidor y cacheados (extiende la caché de C-11)
   - Tests: Vitest (reducer de cobro con las tablas de C-13), Testing Library, Playwright PC solo teclado: venta combinada MP + efectivo con vuelto, medio inválido, referencia requerida
+  - **Notas de C-16**: `registerSale(locationId, payload)` está en `features/pos/actions.ts` y devuelve `RegisteredSale` (`saleNumber`, `status`, `soldAt`, `totalCents`, `changeCents`, `alreadyRegistered`). `VT-E13` = "no sé si se registró": reintentar **el mismo payload**. `VT-E06`: abrir la caja y reintentar con `withCashSession` (cambia solo la caja). `VT-E12`: mostrar la venta existente (`details.sale_number`) y ofrecer un carrito nuevo. `VT-E14`: sin permiso o cuenta suspendida. Mirar `status`: puede venir `voided`. La lectura de los medios del servidor ya está en `features/pos/queries.ts`. **Ojo con una ventana angosta: si dos envíos del mismo `id` corren a la vez y justo se desactiva el medio o el producto, el segundo puede recibir `PA-E05` o `VT-E05` aunque el primero termine registrando la venta. Si ya hubo un envío sin respuesta, un rechazo posterior NO prueba que la venta no exista: al corregir y reenviar, el carrito conserva el mismo `id`. Así, si la primera entró, responde `VT-E12` con su número y no se cobra dos veces**
 - **Dependencias**: C-19, C-16, C-13
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -1267,6 +1271,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Verificación de IndexedDB disponible y `navigator.storage.persist()`; carrito recuperado tras recargar
   - Contrato "listo para la cola" documentado en `docs/` (payload, `id`, `sold_at`, `origin`) para la Etapa 1
   - Tests: Playwright con la red cortada (`context.setOffline`): carrito conservado, sin venta registrada, reintento sin duplicar; Vitest del estado de conexión y reintento (la idempotencia en base ya está cubierta por C-16)
+  - **Notas de C-16**: el reintento automático vale solo con `VT-E13` o sin respuesta, siempre con el mismo payload. Los demás códigos no se reintentan solos, pero **son definitivos únicamente si no hubo antes un envío sin respuesta**. Hay una ventana angosta: si dos envíos del mismo `id` corren a la vez y justo se desactiva el medio o el producto, el segundo puede recibir `PA-E05` o `VT-E05` aunque el primero termine registrando la venta. En ese caso la venta sigue "pendiente de confirmar" y el carrito conserva el mismo `id` al corregir y reenviar: si la primera entró, responde `VT-E12` con su número. Si la venta entra más de 10 minutos después, figura con la hora del servidor y la del celular queda en `sales.device_sold_at`. `origin = 'offline_queue'` necesita un privilegio que hoy no existe (Etapa 1).
 - **Dependencias**: C-20
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -1323,6 +1328,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
     - **Production de Vercel apunta PROVISORIAMENTE a Supabase staging** (variables con target Production y `INVITE_DELIVERY=link` en Production, desde el 2026-12-10, para la cuenta de demo): antes del Día 1 hay que reemplazarlas por las de producción y dejar `INVITE_DELIVERY` sin definir o en `email`.
     - **Los deploys de Production de main fallaban** porque no había variables de Production en Vercel (visto el 2026-12-09).
     - **Supabase staging en plan Free se pausa tras 7 días sin uso;** con Pro deja de pasar.
+  - **Notas de C-16 (pendiente antes del piloto)**: `authenticated` conserva el `INSERT` directo en `sales`, `sale_items` y `payments` (viene de C-15; `register_sale` lo necesita por ser `security invoker`). Alguien del propio comercio puede saltear la RPC desde la API y guardar un `list_price` o un `unit_cost` falsos. No cruza comercios. Cómo cerrarlo se decide en su propia pieza.
 - **Dependencias**: C-02, C-07
 - **Governance**: ALTO
 - **Leer antes**:

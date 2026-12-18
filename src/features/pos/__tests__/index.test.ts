@@ -31,6 +31,7 @@ describe("entrada pública de features/pos", () => {
         "salePayloadSchema",
         "scanQuantity",
         "setLineQuantity",
+        "withCashSession",
       ].sort(),
     );
   });

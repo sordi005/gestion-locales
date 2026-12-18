@@ -100,7 +100,7 @@ UI  "Cobrar" (tecla o botón) → pantalla de cobro:
 UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
         → Zod + reglas de dominio (funciones puras: totales, pendiente, vuelto)
         → RPC register_sale(payload)  [transacción única, idempotente por id]
-            · si ya existe una venta con ese id → devuelve la existente (reintento)
+            · si ya existe una venta con ese id → devuelve la existente (reintento); con otro contenido → VT-E12
             · verifica sesión open del local; asigna sale_number (lock de locations)
             · congela precio de lista, costo y base por línea (product_costs)
             · inserta sales + sale_items + payments
@@ -110,8 +110,9 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
 **Errores:**
 - Producto sin precio → no entra al carrito hasta asignarle precio (RN-PC-01) o venderlo como ítem manual.
 - Pendiente ≠ 0 → no se puede confirmar. Medio no efectivo por más del pendiente → error de validación.
-- Sesión cerrada mientras el carrito estaba abierto (otro dispositivo cerró la caja) → la RPC rechaza; la UI pide abrir caja y reintenta con el mismo `id`.
-- Sin conexión o timeout → la UI **no** muestra la venta como registrada; reintenta con el mismo `id` (idempotente; Etapa 0 online-only). Cortes prolongados: cola F-16 en Etapa 1 (DD-31).
+- Sesión cerrada mientras el carrito estaba abierto (otro dispositivo cerró la caja) → la RPC rechaza; la UI pide abrir caja y reintenta la misma venta (mismo `id`) cambiando solo la caja: entra en la **caja nueva** (DD-41).
+- La venta ya se había registrado, se perdió la respuesta y el cajero cambió el carrito → VT-E12: la UI avisa "ya se registró como la N.º X" y lo que faltó se cobra en una venta nueva (DD-41).
+- Sin conexión o timeout (VT-E13) → la UI **no** muestra la venta como registrada; reintenta con el mismo `id` (idempotente; Etapa 0 online-only). Cortes prolongados: cola F-16 en Etapa 1 (DD-31).
 - Stock teórico negativo → no bloquea; queda como inconsistencia (RN-ST-08).
 
 ## F-06 — Anulación de una venta

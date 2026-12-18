@@ -33,12 +33,14 @@ export {
   buildSalePayload,
   checkSalePayload,
   salePayloadSchema,
+  withCashSession,
 } from "./domain/sale-payload";
 export type {
   BuildSalePayloadInput,
   CheckedSale,
   SalePayload,
 } from "./domain/sale-payload";
+export type { RegisteredSale } from "./domain/register-sale-result";
 export {
   HOTKEYS,
   RESERVED_BROWSER_KEYS,

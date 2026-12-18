@@ -51,6 +51,11 @@ export async function backendPid(client: Client): Promise<number> {
  */
 export async function beginAs(client: Client, userId: string): Promise<void> {
   await client.query("begin");
+  await actAs(client, userId);
+}
+
+/** Pasa la transacción abierta a la identidad de un usuario (ver `beginAs`). */
+export async function actAs(client: Client, userId: string): Promise<void> {
   await client.query("set local role authenticated");
   await client.query("select set_config('request.jwt.claims', $1, true)", [
     JSON.stringify({ sub: userId, role: "authenticated" }),
@@ -277,14 +282,15 @@ export async function terminate(
 /**
  * Venta en efectivo de `amount` (una línea manual y un pago exacto) en la sesión,
  * con INSERT comunes en la transacción abierta del cliente: el trigger de la
- * venta toma la sesión con FOR SHARE.
+ * venta toma la sesión con FOR SHARE. `saleId` permite armar la misma venta que
+ * va a reintentar `register_sale` (C-16).
  */
 export async function insertCashSale(
   client: Client,
   fixture: CashFixture,
   amount: number,
+  saleId: string = randomUUID(),
 ): Promise<string> {
-  const saleId = randomUUID();
   await client.query(
     `insert into public.sales (id, organization_id, location_id, cash_session_id, sold_at, total, created_by)
      values ($1, $2, $3, $4, now(), $5, $6)`,

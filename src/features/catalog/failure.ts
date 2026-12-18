@@ -1,8 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { dbErrorLogFields } from "@/shared/lib/db-errors";
 import { err } from "@/shared/lib/result";
 
-import { dbErrorLogFields, mapCatalogDbError } from "./domain/db-errors";
+import { mapCatalogDbError } from "./domain/db-errors";
 import type { CatalogResult } from "./domain/errors";
 
 // Cómo se convierte una falla de la base o una excepción en la respuesta de una

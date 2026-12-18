@@ -201,8 +201,8 @@ Detalle operativo en `11_importacion_de_catalogo.md`.
 
 La estrategia está **decidida** (DD-31; resuelve PQ-01, DD-20). Estas reglas aplican **cualquiera sea la decisión**, porque son baratas y evitan rediseños.
 
-- **RN-OF-01** [K] El `id` de la venta (UUID) lo genera el **cliente**. La RPC `register_sale` es **idempotente** por ese `id`: un reintento nunca duplica la venta.
-- **RN-OF-02** [K] `sold_at` = instante del cobro en el dispositivo; `created_at` = recepción en el servidor. Stock, caja y estadísticas usan `sold_at`. Si `sold_at` difiere de la hora del servidor en más de 10 minutos con conexión, se usa la del servidor y se registra el desvío (**Suposición**).
+- **RN-OF-01** [K] El `id` de la venta (UUID) lo genera el **cliente**. La RPC `register_sale` es **idempotente** por ese `id`: un reintento nunca duplica la venta. Si el mismo `id` llega con **otro contenido**, se rechaza avisando el número de la venta ya registrada, que no cambia (VT-E12, DD-41).
+- **RN-OF-02** [K] `sold_at` = instante del cobro en el dispositivo; `created_at` = recepción en el servidor. Stock, caja y estadísticas usan `sold_at`. Si `sold_at` difiere de la hora del servidor en más de 10 minutos con conexión, se usa la del servidor y la del dispositivo queda guardada en `sales.device_sold_at` (DD-41).
 - **RN-OF-03** [K] El **carrito en curso se persiste localmente**: no se pierde al recargar, cerrar la pestaña o perder la conexión.
 - **RN-OF-04** [K] Sin conexión, la UI lo muestra **siempre** (indicador permanente en la pantalla de venta) y nunca da por registrada una venta que el servidor no confirmó.
 - **RN-OF-05** [K] **Si se adopta la cola sin conexión** (DD-20, opción B): solo se encolan **ventas con sus pagos**; requiere una sesión de caja abierta antes del corte; las ventas se marcan `origin = offline_queue`; si llegan con su sesión ya cerrada, se asocian igual a esa sesión, se marcan `late_sync` y la sesión `has_late_sales`, sin alterar su arqueo congelado.
