@@ -61,4 +61,4 @@
 - [x] 7.2 Confirmar con una consulta de solo lectura que staging no tiene sesiones que incumplan los CHECKs nuevos. Hecho 2026-12-17: staging tiene 0 sesiones de caja.
 - [x] 7.3 Vitest, lint, typecheck y build en verde; anotar los números. Hecho 2026-12-17: Vitest 248 archivos y 6785 tests; lint, typecheck y Prettier sin errores; build OK (con las variables públicas de prueba, como en el CI).
 - [x] 7.4 Actualizar `CHANGES.md` (estado de C-17 y las "Entregas a otros changes" en C-18, C-22, C-23 y C-54) y la tabla de controles de `AGENTS.md`.
-- [ ] 7.5 Commits `feat(C-17): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).
+- [x] 7.5 Commits `feat(C-17): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO). Hecho 2026-12-18: PR #70 mergeado con 0bdf9e9, los cinco checks en verde y el "dale" del fundador, dado en la sesión del Ing. Kioscos.
