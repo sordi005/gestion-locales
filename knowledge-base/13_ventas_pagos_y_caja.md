@@ -207,10 +207,10 @@ pendiente = total − Σ pagos.amount
 
 ### 5.4 Cierre con arqueo (RN-CJ-07 a RN-CJ-09)
 1. **Contar** (arqueo ciego, DD-15): el cajero ingresa el total contado o el detalle por denominación (`count_detail`).
-2. **Comparar**: el sistema muestra esperado, contado y diferencia.
-3. **Justificar**: si `|diferencia| > tolerancia` → nota obligatoria.
-4. **Declarar (opcional)**: por cada medio no efectivo, el monto que muestra la app de MP, el banco o el posnet (RN-CJ-10).
-5. **Congelar**: `expected_cash`, `counted_cash`, `cash_difference`, `closing_snapshot` y `cash_session_method_totals`. La sesión pasa a `closed` y es inmutable (RN-CJ-11).
+2. **Declarar (opcional)**: por cada medio no efectivo, el monto que muestra la app de MP, el banco o el posnet (RN-CJ-10).
+3. **Justificar sin ver la diferencia** (DD-40): si `|diferencia| > tolerancia`, el sistema avisa que el conteo **no coincide**, sin decir cuánto ni si falta o sobra (CJ-E05). El cajero vuelve a contar o escribe una nota, y cierra.
+4. **Congelar**: `expected_cash`, `counted_cash`, `cash_difference`, `closing_snapshot` y `cash_session_method_totals`. La sesión pasa a `closed` y es inmutable (RN-CJ-11).
+5. **Ver el resumen**: recién con la caja cerrada se muestran esperado, contado y diferencia, también al `employee` (DD-38).
 
 ## 6. Arqueo y conciliación
 
@@ -367,6 +367,7 @@ Las Server Actions devuelven `Result<T, E>` con estos códigos (la UI los traduc
 | CJ-E06 | Movimiento inválido (monto, descripción del gasto o proveedor) |
 | CJ-E07 | Sin permiso (cierre forzado, anulación de movimiento) |
 | CJ-E08 | La sesión está cerrada y es inmutable |
+| CJ-E09 | Conteo o declaración inválidos al cerrar (contado, detalle de billetes, monto declarado por medio o nota) |
 
 ## 11. Tests requeridos (Strict TDD)
 

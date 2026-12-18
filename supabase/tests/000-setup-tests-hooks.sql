@@ -463,6 +463,123 @@ begin
 end;
 $$;
 
+-- Venta con VARIOS pagos (C-17): una línea manual por el total y un pago por elemento de
+-- `payments`, un array de {"method": "<nombre del medio>", "amount": n, "received": n?}.
+-- `received` solo en efectivo (por defecto, el monto exacto). `seller` NULL = quien abrió la caja.
+create or replace function tests.create_mixed_sale(
+  session uuid,
+  payments jsonb,
+  seller uuid default null
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_id uuid := gen_random_uuid();
+  v_session public.cash_sessions;
+  v_total numeric;
+  v_payment jsonb;
+  v_method public.payment_methods;
+begin
+  select * into v_session from public.cash_sessions s where s.id = session;
+  select sum((p ->> 'amount')::numeric) into v_total from jsonb_array_elements(payments) p;
+
+  insert into public.sales
+    (id, organization_id, location_id, cash_session_id, sold_at, total, created_by)
+  values
+    (v_id, v_session.organization_id, v_session.location_id, v_session.id, now(), v_total,
+     coalesce(seller, v_session.opened_by));
+
+  insert into public.sale_items
+    (organization_id, location_id, sale_id, line_no, item_type, description, quantity, unit_price, cost_basis)
+  values
+    (v_session.organization_id, v_session.location_id, v_id, 1, 'manual', 'Ítem de prueba', 1, v_total, 'none');
+
+  for v_payment in select * from jsonb_array_elements(payments) loop
+    select * into v_method
+      from public.payment_methods m
+     where m.id = tests.payment_method_of(v_session.organization_id, v_payment ->> 'method');
+
+    insert into public.payments
+      (organization_id, location_id, sale_id, cash_session_id, payment_method_id, method_kind, amount,
+       cash_received, created_by)
+    values
+      (v_session.organization_id, v_session.location_id, v_id, v_session.id, v_method.id, v_method.kind,
+       (v_payment ->> 'amount')::numeric,
+       case when v_method.kind = 'cash'
+         then coalesce((v_payment ->> 'received')::numeric, (v_payment ->> 'amount')::numeric)
+       end,
+       coalesce(seller, v_session.opened_by));
+  end loop;
+
+  return v_id;
+end;
+$$;
+
+-- Anula una venta y sus pagos con UPDATE comunes (corren los triggers de C-15). Hasta C-18 no
+-- hay RPC: llamar como `postgres`.
+create or replace function tests.void_sale(sale uuid, reason text default 'Anulada en el test')
+returns void
+language plpgsql
+as $$
+begin
+  update public.sales s set status = 'voided', void_reason = reason where s.id = sale;
+  update public.payments p set status = 'voided' where p.sale_id = sale;
+end;
+$$;
+
+-- Turno de ejemplo de KB 13 §6.2 sobre una sesión que abrió con $20.000: esperado $13.000.
+--   ventas    $3.500 efectivo (recibidos $5.000) · $8.000 = $4.000 efectivo + $4.000 Mercado Pago (QR)
+--             · $1.800 efectivo ANULADA · $2.200 débito · $6.000 transferencia
+--   caja      aporte $2.000 · gasto $1.500 · pago a proveedor $10.000 · retiro $5.000
+-- Devuelve los ids: {"expense", "deposit", "supplier_payment", "withdrawal", "voided_sale"}.
+-- Crea su propio proveedor. Llamar como `postgres`.
+create or replace function tests.load_example_shift(session uuid)
+returns jsonb
+language plpgsql
+as $$
+declare
+  v_session public.cash_sessions;
+  v_supplier uuid;
+  v_ids jsonb := '{}';
+  v_id uuid;
+begin
+  select * into v_session from public.cash_sessions s where s.id = session;
+  v_supplier := tests.create_supplier(v_session.organization_id, 'Proveedor ' || left(session::text, 8));
+
+  perform tests.create_mixed_sale(session, '[{"method": "Efectivo", "amount": 3500, "received": 5000}]');
+  perform tests.create_mixed_sale(session,
+    '[{"method": "Efectivo", "amount": 4000}, {"method": "Mercado Pago (QR)", "amount": 4000}]');
+  v_id := tests.create_mixed_sale(session, '[{"method": "Efectivo", "amount": 1800}]');
+  perform tests.void_sale(v_id);
+  v_ids := v_ids || jsonb_build_object('voided_sale', v_id);
+  perform tests.create_mixed_sale(session, '[{"method": "Débito", "amount": 2200}]');
+  perform tests.create_mixed_sale(session, '[{"method": "Transferencia/Alias", "amount": 6000}]');
+
+  insert into public.cash_movements (organization_id, location_id, cash_session_id, type, amount)
+  values (v_session.organization_id, v_session.location_id, session, 'deposit', 2000)
+  returning id into v_id;
+  v_ids := v_ids || jsonb_build_object('deposit', v_id);
+
+  insert into public.cash_movements (organization_id, location_id, cash_session_id, type, amount, description)
+  values (v_session.organization_id, v_session.location_id, session, 'expense', 1500, 'Artículos de limpieza')
+  returning id into v_id;
+  v_ids := v_ids || jsonb_build_object('expense', v_id);
+
+  insert into public.cash_movements (organization_id, location_id, cash_session_id, type, amount, supplier_id)
+  values (v_session.organization_id, v_session.location_id, session, 'supplier_payment', 10000, v_supplier)
+  returning id into v_id;
+  v_ids := v_ids || jsonb_build_object('supplier_payment', v_id);
+
+  insert into public.cash_movements (organization_id, location_id, cash_session_id, type, amount)
+  values (v_session.organization_id, v_session.location_id, session, 'withdrawal', 5000)
+  returning id into v_id;
+  v_ids := v_ids || jsonb_build_object('withdrawal', v_id);
+
+  return v_ids;
+end;
+$$;
+
 -- Claves (sub, role, app_metadata) del usuario creado con tests.create_user.
 -- `security definer`: tiene que poder leer auth.users aunque el test ya haya
 -- cambiado a `authenticated` (por ejemplo, al pasar de `ana` a `beto`). Es

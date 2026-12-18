@@ -4,7 +4,7 @@
 -- revierte.
 begin;
 
-select plan(95);
+select plan(100);
 
 -- ---------------------------------------------------------------------------
 -- Organizaciones y locales
@@ -746,7 +746,8 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 
 -- ---------------------------------------------------------------------------
--- Caja demo (C-14): "Caja 1" de cada local, una sesión abierta en Norte y ninguna en Sur
+-- Caja demo (C-14, C-17): "Caja 1" de cada local, una sesión abierta en Norte y, en Sur,
+-- ninguna abierta y tres cerradas
 -- ---------------------------------------------------------------------------
 
 select results_eq(
@@ -797,17 +798,81 @@ select results_eq(
             count(*) filter (where m.cash_session_id in (select id from public.cash_sessions where status = 'open'))::int,
             count(*) filter (where m.type = 'expense' and m.description is not null)::int,
             count(*) filter (where m.type = 'supplier_payment' and m.supplier_id in (select id from public.suppliers where organization_id = m.organization_id))::int
-       from public.cash_movements m $$,
+       from public.cash_movements m
+      where m.organization_id = '00000000-0000-4000-a000-000000000001' $$,
   $$ values (4, 4, 4, 1, 1) $$,
-  'caja demo: solo hay 4 movimientos, todos con id e300, en la sesión abierta; el gasto tiene descripción y el pago a proveedor, un proveedor demo de Norte'
+  'caja demo: Norte tiene 4 movimientos, todos con id e300, en la sesión abierta; el gasto tiene descripción y el pago a proveedor, un proveedor demo de Norte'
 );
 
 select results_eq(
-  $$ select count(*)::int from public.cash_sessions
+  $$ select count(*) filter (where status = 'open')::int, count(*) filter (where status = 'closed')::int
+       from public.cash_sessions
       where organization_id = '00000000-0000-4000-a000-000000000002' $$,
-  $$ values (0) $$,
-  'caja demo: Almacén Demo Sur no tiene ninguna sesión (se ve el estado "abrir caja")'
+  $$ values (0, 3) $$,
+  'caja demo: Almacén Demo Sur no tiene ninguna sesión abierta (se ve el estado "abrir caja") y tiene tres cerradas'
 );
+
+-- Las tres cerradas de Sur (C-17): días distintos, en la "Caja 1" de Local Centro, sin
+-- diferencia, con sobrante y con el faltante de $300 de KB 13 §6.2 (esperado 13.000, contado 12.700).
+select results_eq(
+  $$ select s.id::text, s.close_kind, s.expected_cash, s.counted_cash, s.cash_difference,
+            s.difference_note is not null, s.closed_by::text,
+            s.closed_at::date < (now() at time zone 'utc')::date
+       from public.cash_sessions s
+      where s.organization_id = '00000000-0000-4000-a000-000000000002'
+      order by s.closed_at $$,
+  $$ values ('00000000-0000-4000-e300-000000000201'::text, 'counted'::text, 10500.00::numeric(14,2), 10500.00::numeric(14,2), 0.00::numeric(14,2), false, '00000000-0000-4000-c000-000000000007'::text, true),
+            ('00000000-0000-4000-e300-000000000202', 'counted', 14000.00, 14100.00, 100.00, true, '00000000-0000-4000-c000-000000000007', true),
+            ('00000000-0000-4000-e300-000000000203', 'counted', 13000.00, 12700.00, -300.00, true, '00000000-0000-4000-c000-000000000007', true) $$,
+  'caja demo: Sur tiene tres cajas cerradas en días anteriores: sin diferencia, con sobrante y nota, y con faltante de $300 y nota'
+);
+
+select is(
+  (select count(distinct s.closed_at::date)::int from public.cash_sessions s
+    where s.organization_id = '00000000-0000-4000-a000-000000000002'),
+  3,
+  'caja demo: las tres cerradas de Sur son de días distintos'
+);
+
+select is(
+  (select count(*)::int from public.cash_sessions s
+    cross join lateral private.cash_session_breakdown(s.id) b
+    where s.organization_id = '00000000-0000-4000-a000-000000000002'
+      and s.expected_cash = b.expected_cash
+      and (s.closing_snapshot #>> '{breakdown,expected_cash}')::numeric = b.expected_cash),
+  3,
+  'caja demo: el esperado congelado de cada cerrada coincide con cash_session_breakdown (no se escribió a mano)'
+);
+
+select results_eq(
+  $$ select s.id::text,
+            count(*) filter (where p.status = 'confirmed' and p.method_kind = 'cash')::int > 0,
+            count(*) filter (where p.status = 'confirmed' and p.method_kind <> 'cash')::int > 0,
+            (select count(*)::int from public.cash_movements m where m.cash_session_id = s.id) > 0,
+            (select count(*)::int from public.cash_session_method_totals t where t.cash_session_id = s.id) = 7
+       from public.cash_sessions s
+       join public.payments p on p.cash_session_id = s.id
+      where s.organization_id = '00000000-0000-4000-a000-000000000002'
+      group by s.id order by s.id $$,
+  $$ values ('00000000-0000-4000-e300-000000000201'::text, true, true, true, true),
+            ('00000000-0000-4000-e300-000000000202', true, true, true, true),
+            ('00000000-0000-4000-e300-000000000203', true, true, true, true) $$,
+  'caja demo: cada cerrada de Sur tiene ventas en efectivo y con otro medio, al menos un movimiento y sus 7 totales por medio'
+);
+
+-- La próxima apertura de Sur propone lo contado en el último cierre ($12.700).
+savepoint next_opening;
+insert into public.cash_sessions (organization_id, location_id, register_id, opening_float, opened_by)
+select r.organization_id, r.location_id, r.id, 12700, '00000000-0000-4000-c000-000000000007'
+  from public.cash_registers r where r.location_id = '00000000-0000-4000-b000-000000000002';
+select results_eq(
+  $$ select s.previous_session_id::text, s.opening_expected, s.opening_difference
+       from public.cash_sessions s
+      where s.location_id = '00000000-0000-4000-b000-000000000002' and s.status = 'open' $$,
+  $$ values ('00000000-0000-4000-e300-000000000203'::text, 12700.00::numeric(14,2), 0.00::numeric(14,2)) $$,
+  'caja demo: al abrir la caja de Sur con $12.700, el esperado es $12.700 y la diferencia entre turnos 0'
+);
+rollback to savepoint next_opening;
 
 -- El empleado demo de Norte ve su caja, con sus cuatro movimientos, y nada de Sur.
 select pg_temp.act_as_demo('employee.norte@demo.test');
@@ -830,15 +895,15 @@ select results_eq(
   $$ select (select count(*)::int from public.cash_sessions),
             (select count(*)::int from public.cash_movements),
             (select count(*)::int from public.cash_registers) $$,
-  $$ values (0, 0, 1) $$,
-  'caja demo: employee.sur@demo.test no ve nada de la caja de Norte y ve la "Caja 1" de su local'
+  $$ values (3, 3, 1) $$,
+  'caja demo: employee.sur@demo.test ve las 3 cajas cerradas de su local con sus 3 movimientos, su "Caja 1" y nada de Norte'
 );
 
 reset role;
 select set_config('request.jwt.claims', '', true);
 
 -- ---------------------------------------------------------------------------
--- Ventas demo (C-15): cuatro en la caja abierta de Norte y ninguna en Sur
+-- Ventas demo (C-15, C-17): cuatro en la caja abierta de Norte; las de Sur, en sus cajas cerradas
 -- ---------------------------------------------------------------------------
 
 select results_eq(
@@ -890,9 +955,13 @@ select results_eq(
   'ventas demo: la segunda tiene un ítem manual y un precio puesto en el mostrador'
 );
 
-select is_empty(
-  $$ select id from public.sales where organization_id = '00000000-0000-4000-a000-000000000002' $$,
-  'ventas demo: Almacén Demo Sur no tiene ventas'
+select results_eq(
+  $$ select count(*)::int,
+            count(*) filter (where s.cash_session_id in (select id from public.cash_sessions where status = 'closed'))::int
+       from public.sales s
+      where s.organization_id = '00000000-0000-4000-a000-000000000002' $$,
+  $$ values (6, 6) $$,
+  'ventas demo: Almacén Demo Sur tiene 6 ventas, todas en sus cajas cerradas'
 );
 
 select results_eq(
@@ -916,10 +985,10 @@ reset role;
 select pg_temp.act_as_demo('employee.sur@demo.test');
 set local role authenticated;
 select results_eq(
-  $$ select (select count(*)::int from public.sales), (select count(*)::int from public.sale_items),
-            (select count(*)::int from public.payments) $$,
-  $$ values (0, 0, 0) $$,
-  'ventas demo: employee.sur@demo.test no ve ninguna venta de Norte'
+  $$ select (select count(*)::int from public.sales), (select count(*)::int from public.payments),
+            (select count(*)::int from public.sales where organization_id <> '00000000-0000-4000-a000-000000000002') $$,
+  $$ values (6, 6, 0) $$,
+  'ventas demo: employee.sur@demo.test ve las 6 ventas de su local y ninguna de Norte'
 );
 
 reset role;

@@ -71,6 +71,12 @@ jobs:
         run: pnpm exec supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,supavisor,postgrest
       - name: Tests de base de datos (pgTAP)
         run: pnpm test:db
+      # Carreras con dos conexiones reales (C-17): un cierre de caja espera a las ventas y
+      # movimientos en curso, y al revés. pgTAP no puede probarlo (usa una sola conexión).
+      # Corre aunque pgTAP haya fallado, si Supabase arrancó; nunca falla en silencio.
+      - name: Tests de concurrencia (dos conexiones)
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        run: pnpm test:db:race
       # Informativo (decisión del fundador en C-02): los hallazgos de seguridad y de
       # rendimiento quedan en el log para revisarlos en el PR, pero nunca ponen el job
       # en rojo (continue-on-error). Corre aunque pgTAP haya fallado, si Supabase arrancó.

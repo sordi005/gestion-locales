@@ -909,7 +909,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-17] `cash-close-rpc`
-- **Estado**: `[ ]` propuesto en `openspec/changes/cash-close-rpc/` (2026-12-15); diseño aprobado el 2026-12-16 por el Ing. Kioscos, por delegación del fundador: la nota se escribe antes de ver la diferencia y el empleado no ve lo vendido en efectivo hasta cerrar (DD-40, entra a la KB con el apply). Se aplica antes que C-16; el código necesita otro "dale" (ALTO) · Prioridad **D1** · ✅ PQ-15 (DD-38)
+- **Estado**: `[~]` implementado en la rama `feat/C-17-cash-close-rpc-apply` (2026-12-17), PR de la implementación abierto y a la espera del "dale" del fundador (ALTO); propuesto en `openspec/changes/cash-close-rpc/` (2026-12-15); diseño aprobado el 2026-12-16 por el Ing. Kioscos, por delegación del fundador: la nota se escribe antes de ver la diferencia y el empleado no ve lo vendido en efectivo hasta cerrar (DD-40, ya en la KB). Se aplica antes que C-16 · Prioridad **D1** · ✅ PQ-15 (DD-38)
 - **Scope**: Efectivo esperado y cierre con arqueo (US-042, US-043 del lado servidor, F-08)
   - Vista `cash_session_balances` (`security_invoker = true`): `opening_float` + pagos en efectivo confirmados (monto aplicado) + aportes − gastos − pagos a proveedor − retiros − devoluciones (RN-CJ-06)
   - `cash_session_method_totals` (snapshot al cerrar: `system_amount`, `payments_count`, `declared_amount` opcional, `difference`); RLS (`declared_amount` editable por O/M)
@@ -918,6 +918,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - `features/cash/domain/cash.ts` (puro) con su espejo SQL: esperado, diferencia, tolerancia, diferencia entre turnos
   - Seed: sesiones cerradas con sobrante, con faltante y sin diferencia
   - Tests: Vitest de tabla con el ejemplo de 13 §6.2 (esperado 13.000, contado 12.700, diferencia −300), ventas anuladas y cada tipo de movimiento; pgTAP: snapshot congelado, nota requerida, venta que llega después del cierre rechazada (VT-E06), sesión cerrada no admite movimientos, RLS A↔B
+  - **Notas para los que siguen (apply 2026-12-17)**: el error nuevo `CJ-E09` (datos del cierre inválidos) está en `@/shared/lib/result`; `CJ-E05` viaja sin montos ni detail (no revela si falta o sobra). El cierre es `security definer` y bloquea la sesión con `FOR UPDATE`; ventas, movimientos y anulaciones la toman con `FOR SHARE` (`private.lock_open_session`). Arnés de dos conexiones en `tests/db/harness.ts` (`createCashFixture`, `beginAs`, `waitUntilBlockedBy`) y `pnpm test:db:race` en el job `db`. Helpers pgTAP nuevos: `tests.create_mixed_sale`, `tests.void_sale`, `tests.load_example_shift`. Seed: tres cajas cerradas en Almacén Demo Sur (sin diferencia, sobrante +100 y faltante −300, con nota)
 - **Dependencias**: C-15
 - **Governance**: ALTO
 - **Leer antes**:
@@ -938,6 +939,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - La devolución de efectivo posterior al cierre usa el movimiento `refund` ya soportado por C-14
   - **Notas de C-15**: este change agrega las políticas de `UPDATE` de `sales` y `payments` (hoy nadie puede anular por la API), manda `voided_in_session_id` (de una sesión del mismo local) y anula la venta y todos sus pagos en la misma transacción, o la base la rechaza al confirmar. Sembrar una devolución demo: desde C-15 `cash_movements.sale_id` exige una venta real del mismo local
   - Tests pgTAP: matriz rol × ventana × estado de la sesión; anular dos veces; UPDATE de otras columnas imposible; RLS A↔B. Vitest: tabla de `void-policy`
+  - **Notas de C-17**: anular una venta con la sesión abierta cambia el esperado, así que `void_sale` debe tomar la sesión con `private.lock_open_session` (`FOR SHARE`) antes de anular, o el cierre puede congelar un número viejo. `tests/db/cash-close-race.db.test.ts` hoy prueba la anulación de un **movimiento** contra el cierre en los dos órdenes: sumar los dos casos con `void_sale`. El esperado de `cash_session_balances` y el snapshot congelado ya excluyen las ventas anuladas
 - **Dependencias**: C-16, C-17
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1027,6 +1029,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Caja en vivo: esperado (oculto al `employee` si el arqueo es ciego, PQ-15), **ventas del turno por medio de pago** (cubre las "ventas de hoy por medio" de US-080 básico) y movimientos
   - Server Actions `openCashSession`, `registerCashMovement`, `voidCashMovement`; la pantalla de venta (C-19) deriva aquí cuando no hay sesión
   - Tests: Vitest (formularios y Zod), Playwright: abrir, gasto, aporte, sesión olvidada, dos dispositivos abren a la vez (el segundo toma la sesión ya abierta)
+  - **Notas de C-17**: la caja en vivo lee `cash_session_balances` (solo sesiones abiertas; el `employee` no la ve, DD-40 P2) y la diferencia entre turnos con la misma fórmula de `openingDifferenceCents` en `@/features/cash/domain`
 - **Dependencias**: C-14, C-17, C-09
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1047,6 +1050,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Sugerencia de cerrar la sesión de usuario tras el cierre (cambio de turno, RN-AU-03); el `employee` ve su diferencia solo después de cerrar (PQ-15)
   - Server Action `closeCashSession` con mapeo de CJ-E*
   - Tests: Vitest (arqueo y denominaciones), Playwright PC solo teclado: cierre con diferencia −300 y nota (ejemplo de 13 §6.2), cierre sin diferencia, venta rechazada tras el cierre
+  - **Notas de C-17**: el orden del cierre cambió con DD-40 P1: declarar → nota sin ver la diferencia → cerrar → recién ahí el resumen. La RPC `close_cash_session(p_session_id, p_counted_cash, p_count_detail, p_declared_by_method, p_note)` devuelve la fila cerrada con `closing_snapshot`; `CJ-E05` llega sin montos y `CJ-E09` marca datos inválidos. El detalle de billetes valida con `countDetailTotalCents`
 - **Dependencias**: C-22, C-17
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1639,6 +1643,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - `/l/[id]/caja/historial`: sesiones cerradas con su diferencia, movimientos, quién abrió y cerró y el resumen congelado (RN-CJ-11)
   - RPC `force_close_cash_session` (`owner`/`manager`, `close_kind = forced`, sin arqueo, marcada y auditada, RN-CJ-12); la apertura de caja (C-22) ofrece este camino ante una sesión olvidada; agrega la fila "cierres forzados" al control del dueño (C-49)
   - Tests pgTAP: solo O/M, queda marcada, no altera sesiones cerradas; Playwright
+  - **Notas de C-17**: el cierre forzado reusa el bloqueo `FOR UPDATE` de la sesión y la foto de `private.freeze_counted_close` como modelo (snapshot y `cash_session_method_totals`); los CHECKs de `cash_sessions` exigen `cash_difference` solo para `close_kind = 'counted'`
 - **Dependencias**: C-23, C-17
 - **Governance**: ALTO
 - **Leer antes**:

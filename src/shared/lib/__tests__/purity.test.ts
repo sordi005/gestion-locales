@@ -34,6 +34,7 @@ const PURE_MODULES = [
   "features/pos/domain/sale-payload.ts",
   "features/pos/domain/hotkeys.ts",
   "features/payments/domain/payments.ts",
+  "features/cash/domain/cash.ts",
 ];
 
 const FORBIDDEN: ReadonlyArray<{ label: string; pattern: RegExp }> = [

@@ -200,7 +200,8 @@ Organizadas por **épica** e **historia de usuario** (US-NNN). Cada criterio de 
 ### US-042 — Cerrar la caja con arqueo [D1]
 **Como** cajero **quiero** contar el efectivo y cerrar mi turno **para** dejar registrado si sobra o falta.
 - [ ] Arqueo ciego: ingreso lo contado (con ayuda por billetes) antes de ver el esperado.
-- [ ] Muestra esperado, contado y diferencia; si supera la tolerancia, pide una nota.
+- [ ] Si la diferencia supera la tolerancia, avisa que el conteo no coincide, sin montos ni signo, y pide recontar o una nota (DD-40).
+- [ ] Recién después de cerrar muestra esperado, contado y diferencia.
 - [ ] Guarda el resumen congelado del turno.
 **Reglas:** RN-CJ-06 a RN-CJ-09, RN-CJ-11.
 
