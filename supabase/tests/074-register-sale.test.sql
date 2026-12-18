@@ -15,7 +15,7 @@
 --   Medios A     cash, qr (exige referencia), debit, other = "Fiado (libreta)", off inactivo
 begin;
 
-select plan(172);
+select plan(175);
 
 select set_config('tests.org_a', tests.create_org('rs-org-a')::text, true);
 select set_config('tests.org_b', tests.create_org('rs-org-b')::text, true);
@@ -661,6 +661,48 @@ select tests.void_sale((pg_temp.kept('r') ->> 'id')::uuid);
 select tests.as_user('beto');
 select is(pg_temp.register(pg_temp.kept('r')), pg_temp.kept('again') || '{"status": "voided"}',
   'el reintento de una venta anulada la devuelve con status voided');
+
+-- Después de register_sale los tres controles de C-15 quedan diferidos otra vez. En la misma transacción se
+-- arma otra venta a mano, incompleta: ningún INSERT falla en el momento y sí al pasar a IMMEDIATE. Devuelve
+-- 'paso|sqlstate|código' del primer error: con uno de los tres sin diferir, el paso es el de su tabla.
+create function pg_temp.incomplete_sale(p_with_lines boolean)
+returns text
+language plpgsql
+as $$
+declare
+  v_id uuid := pg_temp.v7()::uuid;
+  v_org uuid := current_setting('tests.org_a')::uuid;
+  v_location uuid := current_setting('tests.l1')::uuid;
+  v_session uuid := current_setting('tests.sl1')::uuid;
+  v_step text := 'venta';
+  v_hint text;
+begin
+  insert into public.sales (id, organization_id, location_id, cash_session_id, sold_at, total)
+  values (v_id, v_org, v_location, v_session, now(), 300);
+  if p_with_lines then
+    v_step := 'línea';
+    insert into public.sale_items (organization_id, location_id, sale_id, line_no, item_type, description, quantity, unit_price, cost_basis)
+    values (v_org, v_location, v_id, 1, 'manual', 'Fotocopias', 1, 300, 'none');
+    v_step := 'pago';
+    insert into public.payments (organization_id, location_id, sale_id, cash_session_id, payment_method_id, method_kind, amount, cash_received)
+    values (v_org, v_location, v_id, v_session, current_setting('tests.m_cash')::uuid, 'cash', 100, 100);
+  end if;
+  v_step := 'immediate';
+  set constraints public.sales_check_integrity, public.sale_items_check_integrity,
+    public.payments_check_integrity immediate;
+  return 'sin error';
+exception
+  when others then
+    get stacked diagnostics v_hint = pg_exception_hint;
+    return concat_ws('|', v_step, sqlstate, v_hint);
+end;
+$$;
+
+select is(pg_temp.code(pg_temp.simple('sl1')), 'ok', 'una venta registrada antes, en esta misma transacción');
+select is(pg_temp.incomplete_sale(false), 'immediate|23514|VT-E02',
+  'después de register_sale, una venta sin líneas falla recién al pasar a IMMEDIATE');
+select is(pg_temp.incomplete_sale(true), 'immediate|23514|PA-E01',
+  'y una con línea y pago parcial también: los controles de líneas y pagos quedaron diferidos');
 
 -- Ningún mensaje ni detalle lleva la referencia de un pago (dato personal).
 select ok(
