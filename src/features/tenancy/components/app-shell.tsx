@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { LogoutButton } from "@/features/auth/components";
+import { InstallAppMenuItem } from "@/features/pwa";
 import { PRODUCT_NAME } from "@/shared/lib/brand";
 import {
   Sidebar,
@@ -43,7 +44,7 @@ type AppShellProps = {
  * - **PC (`md` y más):** menú lateral con el producto, el local y la organización
  *   (sin local, solo la organización),
  *   las secciones, "Cambiar de local" (si hay más de un local) y, abajo, la
- *   persona y "Cerrar sesión".
+ *   persona, "Instalar la app" y "Cerrar sesión".
  * - **Celular:** encabezado con el local y la persona, y barra inferior con las
  *   secciones y "Cuenta".
  *
@@ -100,6 +101,7 @@ export function AppShell({ model, children }: AppShellProps) {
           </SidebarContent>
           <SidebarFooter className="gap-3 border-t p-4">
             <p className="text-sm font-medium break-words">{userName}</p>
+            <InstallAppMenuItem />
             <LogoutButton />
           </SidebarFooter>
         </Sidebar>

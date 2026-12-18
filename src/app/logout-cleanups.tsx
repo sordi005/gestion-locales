@@ -28,6 +28,9 @@ import { clearCatalogCache } from "@/features/catalog/logout-cleanup";
 //   conexión es de la Etapa 1 (DD-31) y suma su propia tarea.
 // - C-19: el carrito y el borrador de la venta en curso.
 //
+// - C-35: NO registra nada: la caché del service worker solo tiene archivos
+//   públicos, iguales para todos (JavaScript, CSS e íconos).
+//
 // El nombre identifica la tarea: registrar el mismo nombre dos veces deja solo la
 // última (el recargado en caliente no la duplica). Cada tarea tiene un tope de 3
 // segundos; una que falla o se cuelga no frena a las demás ni el cierre de sesión.

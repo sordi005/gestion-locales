@@ -137,17 +137,22 @@ describe("AppShell — menú lateral (PC)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("se recorre con Tab en orden visible: secciones, Cambiar de local y Cerrar sesión", async () => {
+  it("se recorre con Tab en orden visible: secciones, Cambiar de local, Instalar la app y Cerrar sesión", async () => {
     renderShell(makeModel({ canSwitchLocation: true }));
     const user = userEvent.setup();
 
     const order: string[] = [];
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       await user.tab();
       order.push(document.activeElement?.textContent ?? "");
     }
 
-    expect(order).toEqual(["Inicio", "Cambiar de local", "Cerrar sesión"]);
+    expect(order).toEqual([
+      "Inicio",
+      "Cambiar de local",
+      "Instalar la app",
+      "Cerrar sesión",
+    ]);
   });
 });
 
@@ -430,5 +435,28 @@ describe("AppShell — sin local (área de organización)", () => {
     renderShell(makeOrgModel());
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+});
+
+describe("AppShell — Instalar la app", () => {
+  it("está en el menú lateral, junto a Cerrar sesión", () => {
+    const { sidebar } = renderShell();
+
+    expect(
+      within(sidebar).getByRole("button", { name: "Instalar la app" }),
+    ).toBeVisible();
+  });
+
+  it('en el celular está dentro de "Cuenta"', async () => {
+    const user = userEvent.setup();
+    const { bottomNav } = renderShell();
+
+    await user.click(within(bottomNav).getByRole("button", { name: "Cuenta" }));
+
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Instalar la app",
+      }),
+    ).toBeVisible();
   });
 });
