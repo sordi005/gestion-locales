@@ -390,8 +390,8 @@ select is(
          where p.pronamespace = 'private'::regnamespace
            and has_function_privilege('authenticated', p.oid, 'execute')
          order by p.proname),
-  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after', 'has_location_access', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
-  'blindaje: authenticated ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14 y cash_session_breakdown de C-17 (la usa la vista security_invoker cash_session_balances) (las funciones de trigger no)'
+  array['can_view_profile', 'cash_register_is_active', 'cash_session_breakdown', 'cash_session_forgotten_after', 'check_sale_payload_shape', 'find_registered_sale', 'has_location_access', 'is_json_integer', 'is_platform_admin', 'location_role', 'normalize_text', 'org_is_active', 'org_role', 'session_is_open'],
+  'blindaje: authenticated ejecuta exactamente los seis helpers, normalize_text y los tres de caja de C-14 y cash_session_breakdown de C-17 (la usa la vista security_invoker cash_session_balances), más las tres de apoyo de register_sale (C-16) (las funciones de trigger no)'
 );
 
 select is(
