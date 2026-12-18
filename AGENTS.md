@@ -174,7 +174,7 @@ Plan completo en [CHANGES.md](CHANGES.md) (leerlo antes de cualquier `/opsx:prop
 
 ### Regla → por qué → quién la controla
 
-Una regla solo escrita depende de que el agente se acuerde; una regla con control no se puede saltear porque el PR no pasa (Método Cepa, parte 3). **⚠ Sin control** = hoy solo la frena la revisión humana del PR. Estado al 2026-12-17.
+Una regla solo escrita depende de que el agente se acuerde; una regla con control no se puede saltear porque el PR no pasa (Método Cepa, parte 3). **⚠ Sin control** = hoy solo la frena la revisión humana del PR. Estado al 2026-12-18.
 
 | # | Regla | Por qué | Quién la controla |
 |---|---|---|---|
@@ -188,7 +188,7 @@ Una regla solo escrita depende de que el agente se acuerde; una regla con contro
 | 8 | Plata en `numeric(14,2)` y centavos enteros (E3) | Los flotantes redondean mal y la caja no cierra | Parcial: los **pgTAP** de modelo (`020`, `040`, `042`, `070` a `073`, `081`) verifican con `col_type_is` las columnas de plata de sus tablas; **Vitest** de `@/shared/lib/money`. Una columna nueva de plata en `float`: ⚠ sin control general |
 | 9 | Stock solo por eventos, sin `UPDATE` | El stock es calculado: si se edita a mano, nadie sabe por qué cambió | ⚠ Sin control (todavía no hay tabla de stock: llega con su change) |
 | 10 | Ventas: anular, nunca editar ni borrar | Trazabilidad de la caja y de quién hizo qué | **pgTAP** `071-sales` y `072-sale-payments` (la API no puede borrar; un trigger rechaza todo cambio que no sea anular con motivo, también para `postgres`). La caja cerrada tampoco cambia: **pgTAP** `081-cash-close` (el arqueo congelado no se edita) y **`test:db:race`** en el job `db` (con dos conexiones reales, ninguna venta, movimiento ni anulación queda afuera del arqueo ni entra después del cierre) |
-| 11 | Id de venta UUID v7 del cliente + `register_sale` idempotente | Una venta reintentada sin conexión no se duplica | Parcial: **Vitest** del dominio de venta (`sale-payload`, `ids`). La idempotencia en la base: llega con `register_sale` |
+| 11 | Id de venta UUID v7 del cliente + `register_sale` idempotente | Una venta reintentada sin conexión no se duplica | **Vitest** del dominio de venta (`sale-payload`, `ids`) + **pgTAP** `074-register-sale` (un reintento devuelve la venta registrada, sin gastar un número; otro contenido da VT-E12) + **`test:db:race`** en el job `db` (dos envíos a la vez y el reintento contra el cierre de caja) + **Playwright** `register-sale.api.spec.ts` (8 envíos en paralelo → una venta) |
 | 12 | Sin marcas de terceros; el producto es "Vendí" | Riesgo legal y de marca | Parcial: el nombre sale solo de `brand.ts` y **Vitest**/**Playwright** verifican "Vendí" en la pantalla de ingreso y los emails. Marcas de terceros: ⚠ sin control (revisión humana) |
 | 13 | Conventional commits con el id del change | Historia legible y PRs fáciles de revisar | ⚠ Sin control (revisión humana) |
 | 14 | Nada directo a `main` | Todo cambio pasa por el CI y por un PR | **GitHub**: `main` protegida (PR obligatorio, checks `lint`, `typecheck`, `unit`, `db`, `e2e`, rama al día, también para administradores) |

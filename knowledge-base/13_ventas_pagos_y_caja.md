@@ -88,12 +88,13 @@ Payload que arma el cliente (contrato implementado en `src/features/pos/domain/s
 Los importes viajan en **centavos enteros** (`$ 1.500,00` = `150000`) y las cantidades en **milésimas** (`2` unidades = `2000`): nada de decimales ni `float` (regla dura 8), y el cliente y la base redondean igual (RN-GL-03). `price_source` deja el rastro de si el precio fue el de catálogo o uno puesto en el mostrador (RN-ES-09); `method_kind` viaja en cada pago para que el payload se explique solo y el servidor lo compare con el medio real; `line_no` numera las líneas de 1 a n sin saltos. `version` permite que la cola sin conexión de la Etapa 1 reenvíe el mismo payload (mismo `id`, mismo `sold_at`) aunque el contrato cambie (DD-31).
 
 Pasos de la RPC (una transacción, `security invoker`):
-1. Si existe una venta con ese `id` → devuelve la existente (reintento idempotente).
-2. Verifica que la sesión esté `open` y sea del local (CJ-E04 / VT-E06).
+1. La firma es `register_sale(p_location_id, p_payload)`: el local va aparte porque la caja tiene que ser **de ese local**. Primero busca el `id`, antes de cualquier control de caja, producto o medio. Si la venta ya existe con el mismo contenido → la devuelve (reintento idempotente, `already_registered: true`), aunque la caja ya esté cerrada o un producto se haya desactivado. Si existe con **otro contenido** (local, total, líneas o pagos) → VT-E12 con el número de la registrada, y no se toca (DD-41).
+2. Verifica que la caja sea del local (VT-E01) y esté abierta (VT-E06). Antes de responder VT-E06, o si dos envíos chocan, **vuelve a buscar el `id`**: otro envío pudo registrar la venta en el medio. Tras un VT-E06 se abre la caja y se reenvía la misma venta cambiando **solo** `cash_session_id`: entra en la **caja nueva** (DD-41).
 3. `sale_number` no lo asigna la RPC: lo pone un trigger al insertar la venta, que además bloquea la sesión para que un cierre simultáneo no la deje afuera del arqueo (C-15).
 4. Por cada línea `product`: congela `description`, `category_id`, `list_price` (precio de catálogo al vender) y `unit_cost` + `cost_basis` desde `product_costs` (RN-VT-07).
 5. Inserta `sales`, `sale_items` y `payments` (con `cash_session_id` y `method_kind` copiados). `line_total`, `change_given` y `sale_items.sold_at` los calcula la base: la RPC no los escribe.
-6. `COMMIT` → constraint triggers: ≥ 1 línea, Σ líneas = total, Σ pagos confirmados = total. El segundo pago en efectivo lo rechaza un índice único.
+6. `sold_at` a más de 10 minutos de la hora del servidor → vale la del servidor y la del dispositivo queda en `device_sold_at` (RN-OF-02, DD-41).
+7. Constraint triggers: ≥ 1 línea, Σ líneas = total, Σ pagos confirmados = total. La RPC los corre al final, antes del `COMMIT`, para traducir sus códigos. El segundo pago en efectivo lo rechaza un índice único.
 
 El servidor **recalcula** totales y vuelto con las mismas funciones puras que el cliente y rechaza cualquier diferencia: el cliente nunca es la fuente de verdad del dinero.
 
@@ -352,6 +353,9 @@ Las Server Actions devuelven `Result<T, E>` con estos códigos (la UI los traduc
 | VT-E09 | La venta ya está anulada |
 | VT-E10 | Falta el motivo de anulación |
 | VT-E11 | La venta tiene documento fiscal: requiere nota de crédito (Etapa 2) |
+| VT-E12 | Ese `id` de venta ya se registró con otro contenido (el detalle trae el número de la registrada) |
+| VT-E13 | No se pudo confirmar si la venta se registró: reintentar es seguro |
+| VT-E14 | Sin permiso para vender en el local, o la cuenta está suspendida |
 | PA-E01 | El pendiente no es $0 |
 | PA-E02 | Un medio no efectivo supera el pendiente |
 | PA-E03 | El efectivo recibido es menor que el monto en efectivo |

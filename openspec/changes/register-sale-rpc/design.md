@@ -115,7 +115,7 @@ Por lo mismo, la acción no corta por comercio suspendido: lo rechaza RLS, despu
 ### D6. Caja cerrada durante el cobro
 
 - `VT-E01`: no hay una caja con ese id en ese local que el usuario pueda ver. Cubre caja de otro local, de otro comercio o inexistente, sin revelar cuál.
-- `VT-E06`: la caja existe y está cerrada. Lo dice el control de la RPC o, si la cerraron en ese instante, el trigger.
+- `VT-E06`: la caja existe y está cerrada. Lo dice el trigger del `INSERT` (`prepare_sale_insert`, C-15), que la toma con `FOR SHARE`. La RPC no lee el estado (ver "Ajustes técnicos").
 
 **Contradicción encontrada**: la spec `sale-payload` manda reenviar **el mismo payload** tras VT-E06 con la caja reabierta. Ese payload lleva el id de la caja cerrada y una caja cerrada no se reabre (RN-CJ-11): se rechazaría siempre. F-05 solo pide el mismo `id`. Se corrige la spec: cambia **únicamente** `cash_session_id`; `id`, `sold_at`, líneas y pagos quedan iguales. Es P2.
 
@@ -169,7 +169,7 @@ Al final de las inserciones, la RPC pasa a `IMMEDIATE` los tres constraint trigg
 - **pgTAP** (`074`): todo lo que se ve con una conexión. Nunca usa el seed.
 - **Simultáneos por la Data API**: pgTAP tiene una sola conexión. Un spec de Playwright del proyecto `api` manda pedidos en paralelo por la Data API: el mismo `id` varias veces → una venta; varios `id` → números seguidos. Usa el tenant descartable de `tenant-fixture`.
 - **Carreras controladas**: con el arnés de dos conexiones que crea C-17 (`tests/db/`, `test:db:race`, D10 de `cash-close-rpc`), que corre en el CI. Casos: el reintento que espera al primer envío, el primero cancelado y el reintento contra el cierre real.
-- **Cómo forzar el reintento contra el cierre**: hay que frenar al reintento después de su primera búsqueda. Una conexión auxiliar bloquea la tabla `products`; el reintento busca, no encuentra y queda esperando ahí. Mientras tanto se confirma la misma venta (solo ítems manuales, insertada sin leer `products`) y se cierra la caja. Al soltar el bloqueo, tiene que devolver la venta y no VT-E06.
+- **Cómo forzar el reintento contra el cierre**: hay que frenar al reintento después de su primera búsqueda. Otra conexión toma la fila de la caja con `FOR UPDATE`; el reintento busca, no encuentra y queda esperando en el trigger. En esa misma transacción se registra la venta, se cierra la caja con `close_cash_session` y se confirma. El reintento tiene que devolver la venta y no VT-E06.
 
 **Alternativa descartada**: probar las carreras a mano con dos `psql`. No protege de una regresión.
 - **Vitest**: traducción de errores, orden de la acción, excepción PA-E05/PA-E06, y que ningún texto de la base llegue a la respuesta ni al log.
@@ -181,6 +181,19 @@ Al final de las inserciones, la RPC pasa a `IMMEDIATE` los tres constraint trigg
 - **C-19**: el precio de catálogo en $ 0 sigue siendo suyo; la RPC rechaza cobrar $ 0 (VT-E04).
 - **C-20**: VT-E13 → reintentar el mismo payload. VT-E06 → abrir caja y cambiar solo `cash_session_id`. VT-E12 → mostrar la venta existente y ofrecer un carrito nuevo. Revisar `status` y `already_registered`.
 - **C-34 y Etapa 1**: el reintento automático vale solo con VT-E13 o sin respuesta. `offline_queue` necesita un privilegio que hoy no existe.
+
+## Ajustes técnicos del apply (2026-12-18)
+
+Ninguno cambia una regla de negocio; quedan anotados para la revisión.
+
+- **El estado de la caja no se lee en la RPC.** Lo decide el trigger de C-15, que ya toma la caja con `FOR SHARE`, espera al cierre en curso y rechaza con `VT-E06`. Un control previo sería redundante y habría obligado a abrir `private.lock_open_session` a `authenticated`: ese permiso no se tocó.
+- **La carrera del reintento contra el cierre** no se puede frenar bloqueando `products`, como decía D12: al insertar una línea, la clave foránea toma un bloqueo sobre `products` aunque la línea sea manual, y la prueba se trababa a sí misma. Se frena con la fila de la caja.
+- **`detail` suma la clave `reason`** (`invalid_shape`, `not_positive`, `not_whole_unit`, `out_of_range`, `zero_total`), con los mismos valores que ya usa `checkSalePayload`. En TypeScript, `field` y `reason` pasan solo si son de una lista cerrada, y los números solo si son enteros.
+- **Tres funciones de apoyo en `private`**, todas `security invoker`: `is_json_integer`, `check_sale_payload_shape` y `find_registered_sale`. Necesitan `EXECUTE` para `authenticated` porque la RPC corre con los permisos de quien vende; no dan acceso a nada nuevo y `private` no está publicado en la API. Las listas blancas de `021`, `041` y `071` las suman.
+- **Un monto o una cantidad con decimales se rechaza**: convertir `12.5` a entero en Postgres lo redondea a 13 sin avisar. También `1500.0`, que vale lo mismo pero no se puede pasar a `bigint` y fallaba sin código.
+- **Sabotaje de las pruebas de carrera**: sin el bloque `exception` del `INSERT` fallan 3 de las 7 carreras nuevas (reintento simultáneo, mismo id con otro contenido y reintento contra el cierre) y el spec de 8 envíos en paralelo, que recibe `23505`.
+- **Tiempo**: una venta de 500 líneas y 10 pagos tarda 0,25 s en la base local; su reintento, 0,12 s.
+- **Avisos de `supabase db advisors`**: solo `function_search_path_mutable` en funciones del esquema `tests`, como antes. Nada en `public` ni en `private`.
 
 ## Risks / Trade-offs
 
