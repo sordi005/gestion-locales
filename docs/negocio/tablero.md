@@ -35,7 +35,7 @@
 | # | Qué falta | Quién lo resuelve | Para cuándo |
 |---|---|---|---|
 | 12 | **PQ-17** Precio después del piloto | Santiago (pasa antes por el ingeniero principal: costos de infraestructura y soporte) | Reunión de cierre, días 31 a 35. Los kioscos lo van a preguntar: la guía ya tiene la respuesta honesta |
-| 13 | ~~PQ-16 Nombre del producto~~ **Decidido: Vendí (DD-37)** | Santiago | Falta registrar `vendi.com.ar` (Santiago, ya) y la marca en INPI (antes de cobrar) |
+| 13 | ~~PQ-16 Nombre del producto~~ **Decidido: Vendí (DD-37)** | Santiago | Falta registrar `vendikiosco.com.ar`, alternativa `vendicaja.com.ar` (Santiago, ya), y la marca en INPI (antes de cobrar) |
 | 14 | PQ-10 factura, PQ-11 descuentos, PQ-12 productos por peso, PQ-13 redondeo, PQ-20 avisos de vencimiento, PQ-26 compra por caja y venta por unidad | Kioscos (bloque E) y Santiago | Semana 1 del piloto o cuando se proponga el change que los usa |
 
 Ya resuelto, no se vuelve a preguntar: venta sin conexión (DD-31, G-1), planes pagos (DD-32), el celular como entrada principal (DD-33), base de productos compartida (DD-34).
