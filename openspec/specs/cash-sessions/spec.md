@@ -68,7 +68,7 @@ Al insertar una sesión, la base SHALL fijar `opened_at` (`now()`), `opened_by` 
 - **THEN** la inserción falla por falta de privilegio sobre esas columnas
 
 ### Requirement: Sesión cerrada inmutable
-Un trigger `BEFORE UPDATE` sobre `cash_sessions` SHALL rechazar con `55000` y un mensaje en español: cualquier cambio sobre una sesión `closed`, cualquier cambio de las columnas de apertura (`organization_id`, `location_id`, `register_id`, `opened_at`, `opened_by`, `opening_float`, `previous_session_id`, `opening_expected`, `opening_difference`) y el paso de `closed` a `open`. Solo MUST dejar pasar `open → closed` con los datos de cierre completos (RN-CJ-11). En este change `authenticated` MUST NOT tener `UPDATE` ni `DELETE` sobre `cash_sessions`; el cierre lo habilitan C-17 y C-54 con sus RPCs.
+Un trigger `BEFORE UPDATE` sobre `cash_sessions` SHALL rechazar con `55000` y un mensaje en español: cualquier cambio sobre una sesión `closed`, cualquier cambio de las columnas de apertura (`organization_id`, `location_id`, `register_id`, `opened_at`, `opened_by`, `opening_float`, `previous_session_id`, `opening_expected`, `opening_difference`) y el paso de `closed` a `open`. Solo MUST dejar pasar `open → closed` con los datos de cierre completos (RN-CJ-11). `authenticated` MUST NOT tener `UPDATE` ni `DELETE` sobre `cash_sessions`: el cierre con arqueo se hace solo con `close_cash_session`, y el forzado lo habilita C-54 con su RPC.
 
 #### Scenario: Reabrir una sesión cerrada
 - **WHEN** como `postgres` se intenta pasar una sesión `closed` a `open` o cambiar su `counted_cash`
@@ -79,7 +79,7 @@ Un trigger `BEFORE UPDATE` sobre `cash_sessions` SHALL rechazar con `55000` y un
 - **THEN** el trigger lo rechaza con `55000`
 
 #### Scenario: Usuario intenta modificar o borrar
-- **WHEN** el `owner` de A hace `UPDATE` o `DELETE` sobre una sesión de A
+- **WHEN** el `owner` de A hace `UPDATE` o `DELETE` sobre una sesión de A, abierta o cerrada
 - **THEN** ambas fallan por falta de privilegio
 
 ### Requirement: Políticas de `cash_sessions`
@@ -153,4 +153,15 @@ La base SHALL exponer `private.session_is_open(session uuid) returns boolean`, `
 #### Scenario: Sesión abierta, cerrada e inexistente
 - **WHEN** se consulta una sesión `open`, una `closed` y un `uuid` que no es una sesión
 - **THEN** devuelve `true`, `false` y `false`
+
+### Requirement: Números del cierre coherentes
+CHECKs con nombre sobre `cash_sessions` SHALL exigir, para cualquier camino de escritura, que `counted_cash` sea mayor o igual que 0, que `cash_difference` sea exactamente `counted_cash − expected_cash` en un cierre `counted`, y que `difference_note`, si tiene valor, esté normalizada, no esté vacía y tenga hasta 200 caracteres. `expected_cash` MAY ser negativo.
+
+#### Scenario: Diferencia inventada
+- **WHEN** como `postgres` se cierra una sesión con esperado 13.000, contado 12.700 y diferencia 0
+- **THEN** la operación falla por un CHECK
+
+#### Scenario: Esperado negativo
+- **WHEN** una sesión abrió con $1.000, tuvo un retiro de $1.500 y se cierra contando $0 con una nota
+- **THEN** se cierra con `expected_cash = -500` y `cash_difference = 500`
 
