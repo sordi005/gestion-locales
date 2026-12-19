@@ -14,7 +14,7 @@ export {
 } from "./domain/barcode-messages";
 export { belowCost, costBasisLabel, resolveProductCost } from "./domain/cost";
 export type { CostBasis, ResolvedCost } from "./domain/cost";
-export { dbErrorLogFields, mapCatalogDbError } from "./domain/db-errors";
+export { mapCatalogDbError } from "./domain/db-errors";
 export {
   CATALOG_ERROR_CODES,
   CATALOG_ERROR_MESSAGES,

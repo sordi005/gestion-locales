@@ -109,6 +109,9 @@ const KB_13_SECTION_10_CODES = [
   "VT-E09",
   "VT-E10",
   "VT-E11",
+  "VT-E12",
+  "VT-E13",
+  "VT-E14",
   "PA-E01",
   "PA-E02",
   "PA-E03",
@@ -128,10 +131,10 @@ const KB_13_SECTION_10_CODES = [
 ] as const;
 
 describe("catálogo de códigos de error de dominio", () => {
-  it("DOMAIN_ERROR_CODES coincide con la tabla de KB 13 §10: mismo orden, 27, sin repetidos", () => {
+  it("DOMAIN_ERROR_CODES coincide con la tabla de KB 13 §10: mismo orden, 30, sin repetidos", () => {
     expect([...DOMAIN_ERROR_CODES]).toStrictEqual([...KB_13_SECTION_10_CODES]);
-    expect(DOMAIN_ERROR_CODES).toHaveLength(27);
-    expect(new Set(DOMAIN_ERROR_CODES).size).toBe(27);
+    expect(DOMAIN_ERROR_CODES).toHaveLength(30);
+    expect(new Set(DOMAIN_ERROR_CODES).size).toBe(30);
   });
 
   // Arqueo ciego (DD-40, C-17): el aviso de que el conteo no coincide no puede
@@ -143,6 +146,12 @@ describe("catálogo de códigos de error de dominio", () => {
     expect(message).not.toMatch(/\$/);
     expect(message).not.toMatch(/falta|sobra|faltante|sobrante|esperad/i);
     expect(message).toMatch(/no coincide/i);
+  });
+
+  // VT-E13 = "no sé si se registró": tiene que invitar a reintentar, no a cobrar de nuevo.
+  it("el mensaje de VT-E13 dice que reintentar no duplica la venta", () => {
+    expect(DOMAIN_ERROR_MESSAGES["VT-E13"]).toMatch(/volvé a intentar/i);
+    expect(DOMAIN_ERROR_MESSAGES["VT-E13"]).toMatch(/no se va a duplicar/i);
   });
 
   it("DomainErrorCode es la unión de los códigos del catálogo", () => {
@@ -220,11 +229,13 @@ describe("domainError", () => {
 describe("isDomainErrorCode", () => {
   it.each([
     ["VT-E01", true],
+    ["VT-E12", true],
+    ["VT-E14", true],
     ["CJ-E08", true],
     ["CJ-E09", true],
     ["PA-E04", true],
     ["vt-e01", false],
-    ["VT-E12", false],
+    ["VT-E15", false],
     ["IMP-E05", false],
     ["", false],
     [null, false],

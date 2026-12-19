@@ -228,8 +228,8 @@ select is(pg_temp.last_number('l1'), 2, 'las ventas rechazadas no consumen núme
 -- ---------------------------------------------------------------------------
 
 select is(pg_temp.cols('authenticated', 'public.sales', 'insert'),
-  array['cash_session_id', 'id', 'location_id', 'organization_id', 'sold_at', 'total'],
-  'authenticated inserta solo las seis columnas de la venta');
+  array['cash_session_id', 'device_sold_at', 'id', 'location_id', 'organization_id', 'sold_at', 'total'],
+  'authenticated inserta solo las siete columnas de la venta');
 select is(pg_temp.cols('authenticated', 'public.sales', 'update'),
   array['status', 'void_reason', 'voided_in_session_id'],
   'authenticated solo tiene UPDATE de las columnas de la anulación');
@@ -241,8 +241,10 @@ select is(
           from unnest(array['anon', 'authenticated', 'service_role']) r, pg_catalog.pg_proc p
          where p.pronamespace = 'private'::regnamespace
            and p.proname ~ '(sale|payment)'
-           and has_function_privilege(r, p.oid, 'execute')),
-  '{}'::text[], 'ninguna función interna de ventas o pagos tiene EXECUTE para la API');
+           and has_function_privilege(r, p.oid, 'execute')
+         order by 1),
+  array['authenticated check_sale_payload_shape', 'authenticated find_registered_sale'],
+  'de las funciones internas de ventas o pagos, la API solo ejecuta las dos de apoyo de register_sale (C-16)');
 
 select tests.as_user('beto');
 select throws_ok(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dbErrorLogFields, mapCatalogDbError } from "../db-errors";
+import { mapCatalogDbError } from "../db-errors";
 import type { CatalogErrorCode } from "../errors";
 
 // Formas reales anotadas en la tarea 0.3(b)/(c)/(d) de C-09: PostgREST con
@@ -295,52 +295,5 @@ describe("mapCatalogDbError: entradas raras", () => {
     ["message que no es texto", { code: "XX000", message: { a: 1 } }],
   ])("%s da CA-E10 sin lanzar", (_label, error) => {
     expect(mapCatalogDbError(error).code).toBe("CA-E10");
-  });
-});
-
-describe("dbErrorLogFields: lo único que se loguea", () => {
-  it("devuelve tipo de error, código y restricción, nada más", () => {
-    const fields = dbErrorLogFields({
-      ...unique("categories_organization_id_lower_name_key"),
-      details: "datos del usuario",
-    });
-
-    expect(fields).toStrictEqual({
-      errorName: "Object",
-      code: "23505",
-      constraint: "categories_organization_id_lower_name_key",
-    });
-  });
-
-  it.each<[string, unknown, string]>([
-    ["un Error común", new Error("datos del usuario"), "Error"],
-    ["un TypeError", new TypeError("fetch failed: cliente@x.com"), "TypeError"],
-    ["un objeto sin clase", { code: "XX000" }, "Object"],
-    ["null", null, "unknown"],
-    ["un texto", "boom", "unknown"],
-  ])(
-    "con %s el tipo es el nombre del constructor, no el mensaje",
-    (_l, error, name) => {
-      const fields = dbErrorLogFields(error);
-
-      expect(fields.errorName).toBe(name);
-      expect(JSON.stringify(fields)).not.toMatch(/datos del usuario|cliente@x/);
-    },
-  );
-
-  it.each<[unknown]>([[null], ["boom"], [{}], [{ code: 7 }]])(
-    "con %j devuelve código y restricción nulos",
-    (error) => {
-      const fields = dbErrorLogFields(error);
-
-      expect(fields.code).toBeNull();
-      expect(fields.constraint).toBeNull();
-    },
-  );
-
-  it("sin restricción en el texto queda nula", () => {
-    expect(
-      dbErrorLogFields({ code: "XX000", message: "internal error" }),
-    ).toStrictEqual({ errorName: "Object", code: "XX000", constraint: null });
   });
 });

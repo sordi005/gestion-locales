@@ -42,7 +42,6 @@ describe("@/features/catalog (entrada pública)", () => {
       "costBasisLabel",
       "createCategorySchema",
       "createProductSchema",
-      "dbErrorLogFields",
       "deactivateProductSchema",
       "diffMinStocks",
       "editField",
