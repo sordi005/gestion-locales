@@ -1026,7 +1026,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-22] `cash-open-movements-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-05, PQ-15 (DD-38)
+- **Estado**: `[ ]` propuesta escrita (2026-12-19, en `openspec/changes/cash-open-movements-ui/`); espera la aprobación del diseño y las respuestas a P1 a P3 antes del código · Prioridad **D1** · ✅ PQ-05, PQ-15 (DD-38)
 - **Scope**: Apertura de caja, movimientos y caja en vivo (US-040, US-041, US-043 parcial)
   - `/l/[id]/caja`: abrir la caja proponiendo lo contado en el cierre anterior; si cambia el monto muestra la diferencia entre turnos (RN-CJ-03); sesión olvidada abierta → pide cerrarla primero (CJ-E02); aviso con una sesión abierta hace más de 16 h (RN-CJ-14)
   - Movimientos: gasto (descripción obligatoria), pago a proveedor (proveedor; la compra opcional la vincula C-33), retiro y aporte; anular un movimiento (`owner`/`manager`, sesión abierta)
