@@ -62,4 +62,4 @@
 - [x] 7.1 `db reset` desde cero (avisando), pgTAP completo, guardias de `001`, tipos sin diferencias y `supabase db advisors` sin avisos nuevos. Hecho 2026-12-18: pgTAP 2991/2991 (28 archivos), tipos sin diff, advisors solo en el esquema `tests`.
 - [x] 7.2 Vitest, lint, typecheck, build, `check:client-bundle`, `test:db:race` y el proyecto `api` de Playwright en verde; anotar los números. Hecho 2026-12-18: Vitest 254 archivos y 6905 tests, `test:db:race` 15/15 dos veces seguidas sin datos sueltos, Playwright `api` 64/64, lint, typecheck, build y bundle en verde.
 - [x] 7.3 Actualizar `CHANGES.md`: estado de C-16 y las "Entregas a otros changes" en C-17, C-18, C-19, C-20 y C-34. Sumar el control nuevo a la regla 11 de `AGENTS.md`.
-- [ ] 7.4 Commits `feat(C-16): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).
+- [x] 7.4 Commits `feat(C-16): …`, PR con el CI en verde y el "dale" del fundador antes de mergear (ALTO).

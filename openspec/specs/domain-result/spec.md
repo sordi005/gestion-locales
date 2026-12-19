@@ -19,11 +19,11 @@ Define el tipo `Result` que devuelven las Server Actions y el catálogo cerrado 
 - **THEN** el resultado es igual (`toStrictEqual`) al original
 
 ### Requirement: Catálogo cerrado de códigos de error de dominio
-`result.ts` SHALL exportar `DOMAIN_ERROR_CODES`, la lista de solo lectura con exactamente los códigos de KB 13 §10: `VT-E01` a `VT-E11`, `PA-E01` a `PA-E07` y `CJ-E01` a `CJ-E09` (27 códigos, sin repetidos), el tipo `DomainErrorCode` derivado de esa lista, y `DOMAIN_ERROR_MESSAGES`, un registro que asigna a **cada** código un mensaje no vacío en español para mostrar al usuario. `CJ-E09` SHALL significar que lo cargado para cerrar la caja no es válido (contado, detalle de billetes, monto declarado por medio o nota). El mensaje de `CJ-E05` MUST decir que el conteo no coincide sin informar montos ni si falta o sobra (arqueo ciego, DD-40). El tipo `DomainError` SHALL ser `{ code: DomainErrorCode; message: string; details?: ... }` con `details` limitado a valores serializables (texto, número, booleano o `null`), y la función `domainError(code, details?)` MUST armarlo con el mensaje del catálogo. `ActionResult<T>` SHALL ser `Result<T, DomainError>`.
+`result.ts` SHALL exportar `DOMAIN_ERROR_CODES`, la lista de solo lectura con exactamente los códigos de KB 13 §10: `VT-E01` a `VT-E14`, `PA-E01` a `PA-E07` y `CJ-E01` a `CJ-E09` (30 códigos, sin repetidos), el tipo `DomainErrorCode` derivado de esa lista, y `DOMAIN_ERROR_MESSAGES`, un registro que asigna a **cada** código un mensaje no vacío en español para mostrar al usuario. `VT-E12` SHALL significar que el `id` de la venta ya se registró con otro contenido, `VT-E13` que no se pudo confirmar si la venta se registró y reintentar es seguro, y `VT-E14` que la persona no tiene permiso para vender en ese local o la cuenta está suspendida. `CJ-E09` SHALL significar que lo cargado para cerrar la caja no es válido (contado, detalle de billetes, monto declarado por medio o nota). El mensaje de `CJ-E05` MUST decir que el conteo no coincide sin informar montos ni si falta o sobra (arqueo ciego, DD-40). El tipo `DomainError` SHALL ser `{ code: DomainErrorCode; message: string; details?: ... }` con `details` limitado a valores serializables (texto, número, booleano o `null`), y la función `domainError(code, details?)` MUST armarlo con el mensaje del catálogo. `ActionResult<T>` SHALL ser `Result<T, DomainError>`.
 
 #### Scenario: El catálogo coincide con la KB
 - **WHEN** un test compara `DOMAIN_ERROR_CODES` con la tabla de KB 13 §10 copiada en el test
-- **THEN** son iguales, en el mismo orden, sin repetidos y con 27 elementos
+- **THEN** son iguales, en el mismo orden, sin repetidos y con 30 elementos
 
 #### Scenario: Todo código tiene mensaje
 - **WHEN** se recorre `DOMAIN_ERROR_CODES`
@@ -45,6 +45,6 @@ Define el tipo `Result` que devuelven las Server Actions y el catálogo cerrado 
 `result.ts` SHALL exportar `isDomainErrorCode(value: unknown): value is DomainErrorCode`, que da `true` solo para un texto que es exactamente uno de los códigos del catálogo. Sirve para traducir errores que vienen de una RPC o de un payload sin usar `any`.
 
 #### Scenario: Códigos válidos e inválidos
-- **WHEN** se evalúa `isDomainErrorCode` sobre `"VT-E01"`, `"CJ-E08"`, `"CJ-E09"`, `"vt-e01"`, `"VT-E12"`, `"IMP-E05"`, `""`, `null`, `undefined`, `7` y `{ code: "VT-E01" }`
-- **THEN** solo los tres primeros dan `true`
+- **WHEN** se evalúa `isDomainErrorCode` sobre `"VT-E01"`, `"VT-E14"`, `"CJ-E08"`, `"CJ-E09"`, `"vt-e01"`, `"VT-E15"`, `"IMP-E05"`, `""`, `null`, `undefined`, `7` y `{ code: "VT-E01" }`
+- **THEN** solo los cuatro primeros dan `true`
 
