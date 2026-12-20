@@ -6,7 +6,7 @@
 
 - [x] 0.1 **[CHECKPOINT — fundador]** Aprobación del "Resumen para el fundador" de `design.md`, respuestas a P1, P2 y P3 y migración de D2.
   - 2026-12-19, textual, en el chat de la sesión de la propuesta: "dale, sí a las tres y a la migración".
-  - P1 = A: el empleado no anula; lo hace el dueño o el encargado. P2 = A: con la caja olvidada se sigue vendiendo, con aviso. P3 = A: el empleado agrega el proveedor escribiendo el nombre. D2: va la migración.
+  - P1 = A: el empleado no anula; lo hace el dueño o el encargado. Confirmado aparte el mismo día, textual: "Confirmo, no puede". P2 = A: con la caja olvidada se sigue vendiendo, con aviso. P3 = A: el empleado agrega el proveedor escribiendo el nombre. D2: va la migración.
 - [ ] 0.2 Mirar qué está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`). Si C-19 ya está en `main`, rehacer los deltas `app-shell` y `tenant-context` sobre su texto.
 - [ ] 0.3 Aplicar las "Correcciones propuestas a la KB" y registrar las respuestas como decisión nueva. Si P1, P2 o P3 no salieron con la opción A, ajustar spec y design antes de escribir código.
 - [ ] 0.4 Medir la red de seguridad (Vitest, pgTAP, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
