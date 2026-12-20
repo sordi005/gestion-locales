@@ -959,7 +959,8 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 > C-19 abre la fase; después C-20, C-26 y la rama de caja (C-22 → C-23) corren en paralelo. C-21, C-24 y C-34 esperan a C-20.
 
 ### [C-19] `pos-sale-screen`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-03 (DD-36) · ⚠ CONDICIONAL PQ-12 (por peso, parcial)
+- **Estado**: `[~]` propuesta en `openspec/changes/pos-sale-screen/` (2026-12-19), PR de la propuesta abierto · Prioridad **D1** · ✅ PQ-03 (DD-36) · ⚠ CONDICIONAL PQ-12 (por peso, parcial). **P1 a P4 decididas por el CEO (2026-12-19): A en las cuatro** (el empleado corrige una vez un precio en $ 0; aviso al cerrar sesión con una venta cargada; peso en kilos; producto desactivado como ítem manual)
+- **Tandas (tres PRs)**: A, estado y carrito guardado; B, pantalla, teclado y E2E (la prueba el CEO en el celular); C, precio $ 0 en la base (**ALTO**, con el "dale" del CEO). A y B son una sesión de apply cada una; B no espera a C
 - **Scope**: Pantalla de venta, layout de PC con teclado y lector (US-020, US-092, parte de US-093)
   - Ruta `/l/[locationId]/vender`; si no hay sesión de caja abierta, lleva a `/l/[id]/caja` (apertura, C-22)
   - Estado del carrito (reducer) sobre el dominio de C-13, **persistido en IndexedDB** a cada cambio y recuperado al recargar (RN-OF-03); `id` de venta UUID v7 al abrir el carrito (DD-31)
@@ -1034,6 +1035,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Server Actions `openCashSession`, `registerCashMovement`, `voidCashMovement`; la pantalla de venta (C-19) deriva aquí cuando no hay sesión
   - Tests: Vitest (formularios y Zod), Playwright: abrir, gasto, aporte, sesión olvidada, dos dispositivos abren a la vez (el segundo toma la sesión ya abierta)
   - **Notas de C-17**: la caja en vivo lee `cash_session_balances` (solo sesiones abiertas; el `employee` no la ve, DD-40 P2) y la diferencia entre turnos con la misma fórmula de `openingDifferenceCents` en `@/features/cash/domain`
+  - **Notas de C-19 (propuesta)**: la barra inferior del celular no entra en 360 px al sumar "Caja" para el `owner` (5 secciones y "Cuenta" piden 372 px): agregar "Más". Al marcar `caja` como construida aparece solo el botón "Abrir la caja" de la pantalla de venta. La lectura de la caja abierta es `readOpenCashSession` en `@/features/cash/server`: la crea el primero de los dos que se aplique
 - **Dependencias**: C-14, C-17, C-09
 - **Governance**: ALTO
 - **Leer antes**:
