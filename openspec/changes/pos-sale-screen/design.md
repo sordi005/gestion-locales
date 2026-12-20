@@ -25,7 +25,7 @@ Este change arma la pantalla donde el cajero **carga la venta**. Todavía no cob
 | Se vence la sesión | Vuelve a ingresar y encuentra su venta |
 | Entra otra persona en el mismo aparato | Empieza con la venta vacía: no ve la de la otra |
 
-Las cuatro preguntas (P1 a P4) están al final.
+Las cuatro preguntas (P1 a P4) están al final, ya respondidas: A en todas.
 
 ## Context
 
@@ -145,7 +145,7 @@ La hoja del precio termina de una de estas formas, y la venta sabe cuál:
 
 Un producto desactivado no entra como producto (VT-E05, también en la base). La pantalla ofrece el ítem manual con el nombre y el precio ya puestos (P4).
 
-### D9. Precio $ 0 (solo si P1 = A)
+### D9. Precio $ 0 (P1 = A)
 
 Una migración, sin tablas nuevas:
 
@@ -214,9 +214,9 @@ Casi todos cobran con el celular (DD-36), así que se evaluó hacer primero ese 
 
 | Tanda | Qué trae | Nivel | Espera a |
 |---|---|---|---|
-| A | Estado, guardado, pestañas, cierre de sesión | MEDIO | P2 |
-| B | Pantalla, diálogos, teclado, E2E | MEDIO | A, P3, P4 y la prueba del CEO |
-| C | Precio $ 0 en la base | ALTO | P1 y el "dale" del CEO |
+| A | Estado, guardado, pestañas, cierre de sesión | MEDIO | La propuesta mergeada |
+| B | Pantalla, diálogos, teclado, E2E | MEDIO | A y la prueba del CEO |
+| C | Precio $ 0 en la base | ALTO | El "dale" del CEO |
 
 A y B son dos sesiones de apply. C es corta, usa el Supabase local y puede ir antes o después. El change se archiva con las tres.
 
@@ -238,7 +238,9 @@ A y B son dos sesiones de apply. C es corta, usa el Supabase local y puede ir an
 - **C-26**: conectar `F4` pasando su acción a `<Hotkeys/>`; la ayuda lo muestra sola. `offerProduct` es la entrada de cada botón.
 - **C-34**: reemplazar la fuente del indicador.
 
-## Preguntas para el CEO
+## Preguntas para el CEO (respondidas)
+
+**Decidido el 2026-12-19: A en las cuatro.** Respuesta textual del CEO: "dale con la A en las cuatro". Las opciones quedan como registro.
 
 ### P1. Un producto quedó cargado con precio $ 0. ¿Lo puede corregir el empleado en el mostrador?
 

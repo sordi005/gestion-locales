@@ -11,7 +11,7 @@ El carrito (C-13), el catálogo en el dispositivo (C-11), el escáner (C-10), el
 - **Sin caja abierta no se vende** (RN-VT-06): la pantalla lo dice y lleva a abrirla cuando exista C-22.
 - **Teclado en la PC** (US-020, US-092): atajos, foco en el campo del código y ayuda con `?`.
 - **Piso para el celular**: la misma pantalla se puede usar a 360 px con la cámara. El diseño de celular terminado sigue siendo C-21.
-- **Producto con precio $ 0** (P1, pendiente del CEO): se trata igual que uno sin precio; cualquier empleado puede corregirlo una vez y queda registrado. Necesita una migración chica.
+- **Producto con precio $ 0** (P1 = A): se trata igual que uno sin precio; cualquier empleado puede corregirlo una vez y queda registrado. Necesita una migración chica.
 - **Fuera de alcance**: el cobro (C-20), abrir la caja (C-22), el diseño final de celular (C-21), la grilla de venta rápida y `F4` (C-26), el reintento y el latido de conexión (C-34), el contador de vencimientos (C-39), cambiar el precio de una línea o hacer descuentos (PQ-11) y la balanza con etiqueta (PQ-12).
 
 ## Capabilities
@@ -23,7 +23,7 @@ El carrito (C-13), el catálogo en el dispositivo (C-11), el escáner (C-10), el
 ### Modified Capabilities
 - `auth-session`: la limpieza al cerrar sesión recibe el motivo y el botón avisa antes de perder datos.
 - `product-quick-create`: el modo "Poné el precio" ofrece, en la venta, vender igual si no se pudo guardar, o pasar a ítem manual.
-- `catalog-pricing`, `catalog-access-control`, `catalog-price-editing`: un precio $ 0 cuenta como "sin precio" para el primer precio, con origen `sale_counter` (solo si P1 = A).
+- `catalog-pricing`, `catalog-access-control`, `catalog-price-editing`: un precio $ 0 cuenta como "sin precio" para el primer precio, con origen `sale_counter`.
 - `app-shell`: "Vender" construida y destino de inicio.
 - `pos-hotkeys`: la ayuda muestra solo los atajos que funcionan en la pantalla.
 - `cash-sessions`: lectura de la caja abierta del local.
@@ -31,7 +31,7 @@ El carrito (C-13), el catálogo en el dispositivo (C-11), el escáner (C-10), el
 ## Impact
 
 - **App**: `src/features/pos/` (estado, almacenamiento, componentes), `src/features/cash/server.ts` (nuevo), `src/app/(app)/l/[locationId]/vender/`, `src/app/logout-cleanups.tsx`, `features/auth`, `features/catalog/quick-create` y `features/tenancy/domain/navigation.ts`.
-- **Base**: una migración solo si P1 = A: la función `set_initial_sale_price`, la guardia del `employee` y la lista de orígenes de `price_changes`. Sin tablas nuevas.
+- **Base**: una migración (tanda C): la función `set_initial_sale_price`, la guardia del `employee` y la lista de orígenes de `price_changes`. Sin tablas nuevas.
 - **Dependencias**: ninguna nueva (`idb` y `fake-indexeddb` ya están).
 - **Tests**: Vitest, Testing Library y Playwright (PC solo con teclado y celular). Cambia el destino después de ingresar, así que hay que ajustar al menos siete specs de E2E que esperan `/l/<id>`.
 - **Governance**: **MEDIO**, salvo la tanda del precio $ 0, que es **ALTO** (permiso sobre precios) y va en su propio PR con el "dale" del CEO.

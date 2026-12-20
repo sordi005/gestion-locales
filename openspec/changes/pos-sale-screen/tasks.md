@@ -4,9 +4,12 @@
 
 ## 0. Aprobación y punto de partida
 
-- [ ] 0.1 **[CHECKPOINT — CEO, por medio del Ing. Kioscos]** Respuestas a P1, P2, P3 y P4, con sus palabras textuales anotadas acá. Si una cambia la recomendación, corregir primero el design y los specs. P1 = B elimina la tanda C y los deltas `catalog-pricing`, `catalog-access-control` y `catalog-price-editing`.
+- [x] 0.1 **[CHECKPOINT — CEO]** Respuestas a P1, P2, P3 y P4.
+  - 2026-12-19, respuesta textual del CEO: "dale con la A en las cuatro".
+  - P1 = A: el empleado corrige una vez un precio en $ 0 y queda en el historial. P2 = A: avisar antes de cerrar sesión con una venta cargada. P3 = A: el peso se escribe en kilos. P4 = A: un producto desactivado se vende como ítem manual, con aviso.
+  - La tanda C va. Esta respuesta decide la regla; el "dale" al diseño de la base sigue en 8.1.
 - [ ] 0.2 Mirar qué está en marcha. Confirmar que el PR de la propuesta está mergeado y si C-22 ya creó `readOpenCashSession` o cambió la navegación.
-- [ ] 0.3 Actualizar la KB con lo aprobado: 03 (primer precio y pantalla de inicio), 05 (RN-PC-01, RN-VT-06, RN-OF-03), 07 F-05, 08 §Pantalla de venta y datos locales, una decisión nueva en 09 y el estado de PQ-12 en 10. Con P1 = A, también 04 (`price_changes.source`).
+- [ ] 0.3 Actualizar la KB con lo aprobado: 03 (primer precio y pantalla de inicio), 05 (RN-PC-01, RN-VT-06, RN-OF-03), 07 F-05, 08 §Pantalla de venta y datos locales, una decisión nueva en 09 y el estado de PQ-12 en 10. También 04 (`price_changes.source`).
 - [ ] 0.4 Medir la red de seguridad (Vitest, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
 
 ## 1. Tanda A — estado de la venta (Vitest)
@@ -64,7 +67,7 @@
 - [ ] 7.4 Vitest, lint, typecheck, build, `check:client-bundle` y E2E en verde; anotar los números. PR de la tanda B.
 - [ ] 7.5 **[CHECKPOINT — CEO]** Prueba con su celular antes de mergear. Necesita una caja abierta en el ambiente de prueba: coordinarlo con el Ing. Kioscos. Qué probar: escanear, escanear dos veces, buscar por nombre, un producto por peso, un ítem manual, recargar la página y cerrar sesión con la venta cargada.
 
-## 8. Tanda C — precio $ 0 (solo si P1 = A; ALTO)
+## 8. Tanda C — precio $ 0 (ALTO)
 
 - [ ] 8.1 **[CHECKPOINT — CEO]** "Dale" explícito al diseño de D9 antes de escribir código.
 - [ ] 8.2 RED (pgTAP, `041` y `042`): `set_initial_sale_price` con `0` → 850, `0` → `0`, precio mayor a 0 y dos personas a la vez; `UPDATE` directo del `employee` de `0` a 900, de `0` a `NULL` y sobre un precio mayor a 0; otro comercio; historial con `sale_counter`.
