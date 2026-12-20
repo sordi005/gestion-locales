@@ -140,11 +140,11 @@ describe("sw.js — ciclo de vida", () => {
   });
 
   it("al activarse borra las cachés viejas y toma las pestañas", async () => {
-    const worker = loadWorker("", ["vendi-static-v0", "vendi-static-v1"]);
+    const worker = loadWorker("", ["vendi-static-v1", "vendi-static-v2"]);
 
     await worker.dispatch("activate");
 
-    expect([...worker.stores.keys()]).toEqual(["vendi-static-v1"]);
+    expect([...worker.stores.keys()]).toEqual(["vendi-static-v2"]);
     expect(worker.self.clients.claim).toHaveBeenCalled();
   });
 });

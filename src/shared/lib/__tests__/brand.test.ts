@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BRAND_COLORS, PRODUCT_NAME, PRODUCT_TAGLINE } from "../brand";
 
 // DD-37 (nombre y bajada) y colores de la marca elegida por el fundador el
-// 2026-12-16 (logo "la caja").
+// 2026-12-16 (logo "la caja"), en azul desde el 2026-12-19.
 
 describe("marca", () => {
   it("expone el nombre y la bajada", () => {
@@ -13,8 +13,8 @@ describe("marca", () => {
 
   it("expone los colores del manifest en hexadecimal", () => {
     expect(BRAND_COLORS).toEqual({
-      theme: "#2f6b45",
-      background: "#f2f7f3",
+      theme: "#2554c7",
+      background: "#ffffff",
     });
   });
 });

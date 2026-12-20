@@ -49,11 +49,13 @@ No se fija `orientation`: en la PC se usa apaisado y en el celular vertical.
 
 **Decidido por el fundador (2026-12-16):** el ícono es el logo V3, "la caja" (`cepa-hq/marca/vendi/`, PR #31). Reemplaza el monograma "V" provisorio. Guía de uso: `cepa-hq/marca/vendi/uso.md`.
 
+**Decidido por el fundador (2026-12-19):** la marca de Vendí pasa de verde a azul (`cepa-hq/decisiones/2026-12-19-color-productos.md`, PR #42); el verde queda para Cepa. Cambian los SVG (el oscuro además cambia de dibujo: fondo Noche, círculo blanco y `viewBox` propio), los colores del manifest y los PNG; la caché del worker pasa a `vendi-static-v2`. No toca los colores de las pantallas.
+
 - Fuentes: `public/icons/icon.svg` (copia de `simbolo.svg`) e `icon-dark.svg` (copia de `simbolo-oscuro.svg`, solo para el favicon con el navegador en modo oscuro). Son trazados: no hace falta la letra Outfit.
-- Archivos: `icon-192.png`, `icon-512.png` (cuadrado de esquinas redondeadas), `icon-maskable-512.png` y `apple-touch-icon.png` (180×180) con fondo lleno. Fondo "Blanco verdoso" `#f2f7f3`. El margen alrededor es el alto de la tapa de la caja (lienzo de 85 unidades sobre el símbolo de 40×43), dentro de la zona segura central del 80 %.
+- Archivos: `icon-192.png`, `icon-512.png` (cuadrado de esquinas redondeadas), `icon-maskable-512.png` y `apple-touch-icon.png` (180×180) con fondo lleno. Fondo blanco `#ffffff`. El margen alrededor es el alto de la tapa de la caja (lienzo de 85 unidades sobre el símbolo de 40×43), dentro de la zona segura central del 80 %.
 - Script `scripts/pwa/generate-icons.ts` (`pnpm icons`): genera los PNG con `ImageResponse` de `next/og` (probado: corre fuera del servidor de Next, sin dependencia nueva). Los PNG se commitean: el build no los genera. Al cambiar el dibujo hay que subir la versión de la caché en `public/sw.js`.
 - El layout raíz declara los favicon, `icons.apple`, `appleWebApp.title` (nombre bajo el ícono en iPhone) y `themeColor` en `viewport`.
-- Colores del manifest (`BRAND_COLORS`): tema "Verde Vendí" `#2f6b45`, fondo "Blanco verdoso" `#f2f7f3`.
+- Colores del manifest (`BRAND_COLORS`): tema "Azul Vendí" `#2554c7`, fondo blanco `#ffffff`.
 
 **Por qué no los íconos generados por código de Next (`app/icon.tsx`, `app/apple-icon.tsx`):** se sirven en `/icon` y `/apple-icon`, **sin extensión**, así que el `matcher` del `proxy` no los excluye: pasarían por el control de sesión y, sin sesión (la pantalla de login, o Android bajando el ícono), redirigirían a `/login`. Con archivos `.png` dentro de `/icons/` el `matcher` de C-06 ya los deja pasar sin tocarlo.
 

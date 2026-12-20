@@ -39,6 +39,6 @@ describe("íconos de la app", () => {
     const svg = await readFile("public/icons/icon.svg", "utf8");
 
     expect(svg).toContain('viewBox="0 0 48 48"');
-    expect(svg).toContain("#2f6b45");
+    expect(svg).toContain("#2554c7");
   });
 });

@@ -13,12 +13,12 @@ export const PRODUCT_NAME = "Vendí";
 export const PRODUCT_TAGLINE = "Ventas, caja y stock para tu kiosco";
 
 /**
- * Colores de la marca (logo "la caja", decisión del fundador del 2026-12-16;
+ * Colores de la marca (logo "la caja", decisión del fundador del 2026-12-16, en azul desde el 2026-12-19;
  * guía en `cepa-hq/marca/vendi/uso.md`). El manifest no entiende variables CSS.
  */
 export const BRAND_COLORS = {
-  /** Verde Vendí. */
-  theme: "#2f6b45",
-  /** Blanco verdoso. */
-  background: "#f2f7f3",
+  /** Azul Vendí. */
+  theme: "#2554c7",
+  /** Blanco: la guía pide el ícono sobre blanco. */
+  background: "#ffffff",
 } as const;

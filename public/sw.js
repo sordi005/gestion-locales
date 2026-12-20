@@ -9,7 +9,7 @@
 // desinstala un worker ya registrado.
 
 // Subir la versión si cambian los íconos: `/icons/` se responde desde la caché.
-const CACHE = "vendi-static-v1";
+const CACHE = "vendi-static-v2";
 const PREFIXES = ["/_next/static/", "/icons/"];
 // En `next dev` se registra con `?cache=off`: los estáticos cambian sin cambiar
 // de nombre y se serviría JavaScript viejo.

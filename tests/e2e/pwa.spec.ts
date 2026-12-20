@@ -52,7 +52,7 @@ test.describe("sin sesión", () => {
     );
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
       "content",
-      "#2f6b45",
+      "#2554c7",
     );
   });
 });
