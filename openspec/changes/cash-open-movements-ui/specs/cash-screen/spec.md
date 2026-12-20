@@ -58,7 +58,7 @@ Si al abrir ya hay una sesión abierta en la caja (`CJ-E01` o `CJ-E02`), `openCa
 - **THEN** ve la caja abierta como en una apertura normal
 
 ### Requirement: Volver a la venta después de abrir
-La página SHALL aceptar el parámetro `volver` con el único valor `vender`; cualquier otro MUST ignorarse. Tras una apertura propia con `volver=vender`, y si la sección "Vender" está construida, MUST ir a la venta del mismo local reemplazando la entrada del historial. En los demás casos MUST quedarse en la caja y ofrecer "Ir a vender" (solo si "Vender" está construida). Al cargarse, la página MUST NOT redirigir por su cuenta. `features/cash` MUST exportar `cashOpenHref(locationId, { returnTo })` para armar el enlace.
+La página SHALL aceptar el parámetro `volver` con el único valor `vender`; cualquier otro MUST ignorarse. Tras una apertura propia con `volver=vender`, y si la sección "Vender" está construida, MUST ir a la venta del mismo local reemplazando la entrada del historial. En los demás casos MUST quedarse en la caja y ofrecer "Ir a vender" (solo si "Vender" está construida). Al cargarse, la página MUST NOT redirigir por su cuenta. `features/cash` MUST exportar `cashOpenHref(locationId, { returnTo })` para armar el enlace, y el botón "Abrir la caja" de la pantalla de venta, cuando esa pantalla exista, MUST usarlo con `returnTo: "vender"`.
 
 #### Scenario: Venía de vender
 - **WHEN** el cajero abre la caja desde `/l/<id>/caja?volver=vender` con "Vender" construida
@@ -208,17 +208,6 @@ Con la organización suspendida, la pantalla SHALL mostrar la caja en solo lectu
 #### Scenario: Acción directa
 - **WHEN** se invoca `openCashSession` en una organización suspendida
 - **THEN** responde `CJ-E07` y no se crea ninguna sesión
-
-### Requirement: Caja abierta disponible para la venta
-`features/cash/server` SHALL exportar `getOpenCashSession(locationId)`, que devuelve `{ id, openedAt, openedByName, forgotten }` de la sesión abierta del local, o `null` si no hay. Una sesión olvidada MUST contar como abierta. Si la lectura falla, MUST lanzar un error y nunca devolver `null`. MUST NOT incluir montos.
-
-#### Scenario: Con y sin caja
-- **WHEN** se consulta un local con una sesión abierta y otro sin ninguna
-- **THEN** devuelve los datos de la primera y `null` para el segundo
-
-#### Scenario: Error de lectura
-- **WHEN** la base devuelve un error
-- **THEN** la función lanza, y la venta no interpreta que no hay caja
 
 ### Requirement: Datos al día entre dispositivos
 La pantalla SHALL mostrar a qué hora se actualizó, ofrecer "Actualizar" y volver a pedir los datos cuando la app vuelve a primer plano. Tras cada acción exitosa MUST mostrar el estado nuevo. Un refresco MUST NOT borrar lo que se está escribiendo en un formulario abierto.

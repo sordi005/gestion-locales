@@ -28,7 +28,7 @@ La base ya sabe abrir la caja (C-14), cobrar (C-16) y cerrar (C-17), pero el caj
 - `cash-movements`: el cliente puede mandar el `id` del movimiento, para reintentar sin duplicar.
 - `client-ids`: suma el id de movimiento de caja.
 - `domain-result`: suma `CJ-E10`.
-- `app-shell`: "Caja" pasa a estar construida y aparece en el menú.
+- `app-shell`: "Caja" pasa a estar construida y aparece en el menú; la barra inferior del celular suma "Más" cuando hay cinco secciones o más.
 - `tenant-context`: con "Caja" construida y "Vender" todavía no, el inicio pasa a ser la caja.
 
 ## Impact

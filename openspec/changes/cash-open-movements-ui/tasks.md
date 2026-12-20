@@ -4,7 +4,9 @@
 
 ## 0. Aprobación y punto de partida
 
-- [ ] 0.1 **[CHECKPOINT — fundador, lo pide el Ing. Kioscos]** Aprobación del "Resumen para el fundador" de `design.md` y respuestas a P1, P2 y P3, con sus palabras textuales anotadas acá. El Ing. Kioscos decide la migración de D2.
+- [x] 0.1 **[CHECKPOINT — fundador]** Aprobación del "Resumen para el fundador" de `design.md`, respuestas a P1, P2 y P3 y migración de D2.
+  - 2026-12-19, textual, en el chat de la sesión de la propuesta: "dale, sí a las tres y a la migración".
+  - P1 = A: el empleado no anula; lo hace el dueño o el encargado. P2 = A: con la caja olvidada se sigue vendiendo, con aviso. P3 = A: el empleado agrega el proveedor escribiendo el nombre. D2: va la migración.
 - [ ] 0.2 Mirar qué está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`). Si C-19 ya está en `main`, rehacer los deltas `app-shell` y `tenant-context` sobre su texto.
 - [ ] 0.3 Aplicar las "Correcciones propuestas a la KB" y registrar las respuestas como decisión nueva. Si P1, P2 o P3 no salieron con la opción A, ajustar spec y design antes de escribir código.
 - [ ] 0.4 Medir la red de seguridad (Vitest, pgTAP, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
@@ -28,7 +30,7 @@
 
 - [ ] 3.1 RED → GREEN (`features/cash/queries.ts`): `getCashScreen` en sus tres estados; último cierre con el mismo orden que el trigger y cierre forzado; nombres no visibles; zona horaria del local; un error de lectura lanza.
 - [ ] 3.2 RED → GREEN: para el `employee` no se consulta `cash_session_balances`, y el DTO serializado no contiene montos de efectivo, total vendido ni cantidad de ventas.
-- [ ] 3.3 RED → GREEN (`features/cash/server.ts`): `getOpenCashSession` para C-19, sin montos.
+- [ ] 3.3 `readOpenCashSession` en `features/cash/server.ts`: si C-19 ya la creó, usarla; si no, RED → GREEN con el contrato de su delta de `cash-sessions`.
 
 ## 4. Server Actions
 
@@ -47,6 +49,9 @@
 - [ ] 5.5 RED → GREEN: buscador y alta de proveedor (según P3); diálogo de anulación.
 - [ ] 5.6 RED → GREEN: refresco al volver a primer plano sin perder lo escrito, y hora de actualización.
 - [ ] 5.7 Página `/l/[locationId]/caja` con su guarda y `volver`, y `caja` en `built: true` en el mismo commit. Ajustar los tests que esperan el inicio del local (`home-route`, `navigation`, `shell-model`, `tenant-home.spec.ts` y los de ingreso).
+
+- [ ] 5.8 RED → GREEN: "Más" en la barra inferior (D13): función pura que reparte las secciones, panel y sección actual. Probar a 360 px con cinco secciones.
+- [ ] 5.9 Si C-19 ya está en `main`: su botón "Abrir la caja" usa `cashOpenHref` con `returnTo: "vender"`, con un test de ida y vuelta que conserve el carrito. Si no, dejarlo anotado en C-19 en `CHANGES.md`.
 
 ## 6. De punta a punta (Playwright, con tenants descartables)
 

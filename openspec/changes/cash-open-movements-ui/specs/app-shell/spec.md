@@ -26,3 +26,20 @@ Las secciones de la app SHALL declararse en un único registro puro (`features/t
 #### Scenario: Caja para cada rol
 - **WHEN** se piden las secciones visibles de `owner`, `manager` y `employee` con el registro real
 - **THEN** "Caja" (`/l/<locationId>/caja`) aparece para los tres
+
+## ADDED Requirements
+
+### Requirement: Barra inferior con "Más"
+La barra inferior del celular SHALL tener como máximo cinco lugares, con "Cuenta" siempre al final. Hasta cuatro secciones visibles MUST mostrarse todas. Con cinco o más, MUST mostrar tres secciones, "Más" y "Cuenta": las tres se eligen con la preferencia "Vender", "Caja", "Productos" y, si falta alguna, las siguientes en el orden del registro. "Más" MUST abrir un panel con las secciones restantes, usable con teclado y lector de pantalla, y marcarse como actual si la sección abierta está adentro. El menú lateral de PC MUST NOT cambiar.
+
+#### Scenario: Dueño con cinco secciones
+- **WHEN** el `owner` tiene "Inicio", "Vender", "Productos", "Caja" y "Catálogo" y abre la app a 360 px de ancho
+- **THEN** la barra muestra "Vender", "Caja", "Productos", "Más" y "Cuenta" sin desplazamiento horizontal, y "Más" contiene "Inicio" y "Catálogo"
+
+#### Scenario: Cuatro secciones
+- **WHEN** la persona tiene cuatro secciones visibles
+- **THEN** la barra muestra las cuatro y "Cuenta", sin "Más"
+
+#### Scenario: La sección actual está en "Más"
+- **WHEN** el `owner` con cinco secciones está en "Catálogo"
+- **THEN** "Más" se ve marcado como actual, y adentro "Catálogo" tiene `aria-current="page"`

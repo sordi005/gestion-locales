@@ -4,7 +4,7 @@ Esta es la pantalla **Caja**: donde se abre la caja para empezar a vender y dond
 
 **Qué ve el cajero, paso a paso**
 
-1. Quiere vender y no hay caja abierta: Vendí lo lleva a "Abrir la caja".
+1. Quiere vender y no hay caja abierta: la pantalla de venta se lo dice y le ofrece el botón "Abrir la caja".
 2. Ve "En el último cierre se contaron $ 18.000", con ese monto ya escrito. Cuenta la plata del cajón. Si hay otra cantidad, la corrige y ve "Hay $ 2.000 más que en el último cierre". Queda anotado.
 3. Toca "Abrir la caja" y vuelve solo a la venta.
 4. Durante el turno toca uno de cuatro botones: **Gasto**, **Pago a proveedor**, **Retiro** o **Aporte**. Pone el monto y los datos que pida ese botón, y guarda.
@@ -53,7 +53,7 @@ Esta es la pantalla **Caja**: donde se abre la caja para empezar a vender y dond
 - Ningún kiosco debería usar esta pantalla de verdad hasta que esté C-23: la app va a abrir la caja, pero todavía no la va a cerrar. Para mostrar la apertura y la venta alcanza.
 - El conteo a ciegas evita darle el número servido al empleado. No impide que lo calcule a mano sumando las ventas de su local (límite ya aceptado en C-17).
 
-Las preguntas para decidir (P1, P2 y P3) están al final, cada una con una recomendación.
+Las tres preguntas (P1, P2 y P3) ya están decididas: están al final de este documento.
 
 ## Context
 
@@ -147,7 +147,7 @@ Que otro haya abierto antes **no es un error**: el objetivo, tener una caja abie
 
 ### D5. Volver a la venta
 
-- C-19 manda a `/l/[id]/caja?volver=vender`. `volver` acepta **solo** el valor `vender`; cualquier otro se ignora. No es una URL, así que nadie puede armar un link que lleve a otro sitio.
+- El botón "Abrir la caja" de la venta (C-19) lleva a `/l/[id]/caja?volver=vender`. `volver` acepta **solo** el valor `vender`; cualquier otro se ignora. No es una URL, así que nadie puede armar un link que lleve a otro sitio.
 - Después de abrir: con `volver=vender` y "Vender" construida, va directo a la venta con `replace` (así "atrás" no vuelve al formulario). Sin `volver`, queda en la caja, con un botón "Ir a vender".
 - En `already_open` **no** salta solo: primero muestra quién la abrió y con cuánto, y ofrece el botón. Si los montos no coinciden, conviene que lo lean.
 - **La caja nunca redirige por su cuenta al cargarse.** Si ya hay una abierta, muestra el botón. Así C-19 y C-22 no pueden quedar en un ida y vuelta infinito.
@@ -202,9 +202,17 @@ La caja cambia desde otros celulares. La pantalla se vuelve a pedir al volver a 
 - Un comercio suspendido no puede escribir: la pantalla muestra todo sin botones, y la acción contesta `CJ-E07` sin intentar la escritura.
 - En los logs, solo paso, código y restricción (`dbErrorLogFields`). Nunca la descripción ni el nombre del proveedor: "Pago de fiado de Juan" es un dato personal.
 
+### D13. La barra de abajo del celular suma "Más"
+
+Con "Vender" y "Caja", el dueño llega a cinco secciones más "Cuenta": piden 372 px como mínimo y no entran en un celular de 360 px (medido por C-19). Con cinco o más secciones, la barra muestra "Vender", "Caja", "Productos", "Más" y "Cuenta": las tres que se usan atendiendo quedan a un toque, y el resto va adentro de "Más". La elección es una función pura de `features/tenancy/domain`. Achicar los botones no sirve: los siguientes changes suman más secciones.
+
 ### Entregas a otros changes
 
-- **C-19**: sin caja abierta, redirige a `cashOpenHref(locationId, { returnTo: "vender" })`. Para saber si hay caja, `getOpenCashSession(locationId)` de `@/features/cash/server`: `{ id, openedAt, openedByName, forgotten }` o `null`. Una caja olvidada cuenta como abierta (según P2). Los dos changes tocan el registro de secciones, `tenant-context` y sus tests: el segundo que llega a `main` rehace esos deltas sobre lo que dejó el primero.
+- **C-19** (propuesta en sordi005/gestion-locales#77, revisada el 2026-12-19):
+  - La lectura de la caja abierta es la de C-19, `readOpenCashSession(client, { organizationId, locationId })` en `@/features/cash/server`, especificada en su delta de `cash-sessions`. El primero que se aplica la crea; el otro la usa. C-22 lee aparte el nombre, los montos y si está olvidada.
+  - C-19 no redirige: muestra un panel con "Abrir la caja". Ese botón tiene que usar `cashOpenHref(locationId, { returnTo: "vender" })`; con `/caja` a secas, el cajero no vuelve solo a la venta. Lo conecta el segundo de los dos que se aplique.
+  - Una caja olvidada cuenta como abierta (P2).
+  - Los dos cambian `app-shell` y los tests de inicio, y C-22 además `tenant-context`: el segundo que llega a `main` rehace su delta sobre lo que dejó el primero.
 - **C-20**: ante `VT-E06`, el mismo link.
 - **C-21**: la revisión a 375 px de la caja queda hecha acá.
 - **C-23**: suma el cierre en la caja en vivo y en el aviso de D6.
@@ -241,7 +249,9 @@ Se aplican en la tarea 0.3, con la aprobación del diseño:
 
 ## Open Questions
 
-Preguntas de negocio para el fundador:
+Ninguna abierta. El fundador aprobó el 2026-12-19, en el chat de esta sesión: "dale, sí a las tres y a la migración". Se toma como la opción recomendada (A) en P1, P2 y P3, y la migración de D2.
+
+Cómo se plantearon:
 
 **P1. El empleado cargó mal un gasto ($ 50.000 en vez de $ 5.000). ¿Puede anularlo él?**
 - **A (recomendada, la regla de hoy): no, lo anula el dueño o el encargado.** Si el dueño no está en el local, entra desde su celular y lo anula. Si nadie puede, el empleado carga un aporte por la diferencia y lo explica. Nadie quita un gasto propio sin que lo vea otro.
@@ -255,4 +265,4 @@ Preguntas de negocio para el fundador:
 - **A (recomendada): lo agrega ahí mismo escribiendo el nombre**, y Vendí avisa si hay uno parecido. En un kiosco nuevo la lista arranca vacía, así que sin esto el botón no sirve. El riesgo son nombres repetidos, que se unifican en C-56.
 - **B: solo elige de la lista.** Queda ordenado, pero el empleado lo va a cargar como "gasto" y el dueño pierde cuánto le paga a cada proveedor.
 
-Pregunta técnica para el Ing. Kioscos: **¿va la migración de D2?** Se recomienda que sí.
+Pregunta técnica: **¿va la migración de D2?** Sí, aprobada.
