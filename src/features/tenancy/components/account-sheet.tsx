@@ -4,6 +4,7 @@ import { UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 
 import { LogoutButton } from "@/features/auth/components";
+import { InstallAppMenuItem } from "@/features/pwa";
 import { Button } from "@/shared/ui/button";
 import {
   Sheet,
@@ -72,6 +73,7 @@ export function AccountSheet({
               <Link href={LOCATIONS_PATH}>Cambiar de local</Link>
             </Button>
           ) : null}
+          <InstallAppMenuItem />
           <LogoutButton />
           {/* La "X" de shadcn mide 28 px: acá un botón de texto de 44 px. */}
           <SheetClose asChild>

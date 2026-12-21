@@ -18,7 +18,7 @@
 **Non-Goals:**
 - Vender sin conexión, página "sin conexión" o cola de ventas (Etapa 1, DD-31). El aviso de conexión y el reintento son de C-34.
 - Notificaciones push, sincronización en segundo plano, atajos del ícono (`shortcuts`).
-- Logo definitivo y pantalla de bienvenida (splash) a medida en iOS.
+- Pantalla de bienvenida (splash) a medida en iOS.
 - CSP y headers de seguridad de toda la app (C-36). Acá solo las cabeceras de `/sw.js`.
 
 ## Decisions
@@ -36,7 +36,7 @@
 | `start_url` / `scope` | `/` | `/` ya lleva a cada persona a su local o a `/login` (C-06, D7) |
 | `display` | `standalone` | US-090 |
 | `lang` / `dir` | `es-AR` / `ltr` | |
-| `background_color` / `theme_color` | colores de la marca en hex, fijados en una constante `BRAND_COLORS` de `brand.ts` | El manifest no entiende variables CSS; se elige el más cercano a los tokens de `globals.css` |
+| `background_color` / `theme_color` | colores de la marca en hex, fijados en una constante `BRAND_COLORS` de `brand.ts` | El manifest no entiende variables CSS; salen de la guía de la marca (D2) |
 | `icons` | `/icons/icon-192.png`, `/icons/icon-512.png` (`purpose: any`) y `/icons/icon-maskable-512.png` (`purpose: maskable`) | Android recorta el ícono "maskable" en círculo o gota; sin él queda un cuadrado chico con borde blanco |
 
 No se fija `orientation`: en la PC se usa apaisado y en el celular vertical.
@@ -45,12 +45,17 @@ No se fija `orientation`: en la PC se usa apaisado y en el celular vertical.
 
 **Decidido por el fundador (2026-12-14):** debajo del ícono va **"Vendí" con tilde** (`short_name` = `PRODUCT_NAME`). `vendi` sin tilde queda solo en el `id`, que es un identificador técnico (DD-37). CHANGES.md decía `vendi` en `short_name`; se corrigió.
 
-### D2. Íconos: PNG fijos en `public/icons/`, provisorios, generados por script
+### D2. Íconos: PNG fijos en `public/icons/`, con el logo de la marca, generados por script
 
-- Archivos: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (dibujo dentro del 80 % central, la "zona segura" de Android) y `apple-touch-icon.png` (180×180, fondo lleno: iOS no admite transparencia). Fuente única: `public/icons/icon.svg`.
-- Script `scripts/pwa/generate-icons.ts` (`pnpm icons`): lee el SVG y escribe los PNG con `ImageResponse` de `next/og` (ya viene con Next, sin dependencia nueva). Si `ImageResponse` no corre fuera del servidor de Next, se usa `sharp`, que Next ya instala para optimizar imágenes; se decide en la tarea 1.1 y se anota acá. Los PNG se commitean: el build no los genera.
-- El layout raíz declara `icons.apple` (el `apple-touch-icon`) y el favicon en su `metadata`, y `themeColor` en `viewport`.
-- **Dibujo provisorio**: una "V" blanca sobre el color de la marca. Se anota como supuesto nuevo en la KB (`SU-*`: "ícono provisorio hasta tener logo"). Cambiar el logo = cambiar `icon.svg` y correr `pnpm icons`.
+**Decidido por el fundador (2026-12-16):** el ícono es el logo V3, "la caja" (`cepa-hq/marca/vendi/`, PR #31). Reemplaza el monograma "V" provisorio. Guía de uso: `cepa-hq/marca/vendi/uso.md`.
+
+**Decidido por el fundador (2026-12-19):** la marca de Vendí pasa de verde a azul (`cepa-hq/decisiones/2026-12-19-color-productos.md`, PR #42); el verde queda para Cepa. Cambian los SVG (el oscuro además cambia de dibujo: fondo Noche, círculo blanco y `viewBox` propio), los colores del manifest y los PNG; la caché del worker pasa a `vendi-static-v2`. No toca los colores de las pantallas.
+
+- Fuentes: `public/icons/icon.svg` (copia de `simbolo.svg`) e `icon-dark.svg` (copia de `simbolo-oscuro.svg`, solo para el favicon con el navegador en modo oscuro). Son trazados: no hace falta la letra Outfit.
+- Archivos: `icon-192.png`, `icon-512.png` (cuadrado de esquinas redondeadas), `icon-maskable-512.png` y `apple-touch-icon.png` (180×180) con fondo lleno. Fondo blanco `#ffffff`. El margen alrededor es el alto de la tapa de la caja (lienzo de 85 unidades sobre el símbolo de 40×43), dentro de la zona segura central del 80 %.
+- Script `scripts/pwa/generate-icons.ts` (`pnpm icons`): genera los PNG con `ImageResponse` de `next/og` (probado: corre fuera del servidor de Next, sin dependencia nueva). Los PNG se commitean: el build no los genera. Al cambiar el dibujo hay que subir la versión de la caché en `public/sw.js`.
+- El layout raíz declara los favicon, `icons.apple`, `appleWebApp.title` (nombre bajo el ícono en iPhone) y `themeColor` en `viewport`.
+- Colores del manifest (`BRAND_COLORS`): tema "Azul Vendí" `#2554c7`, fondo blanco `#ffffff`.
 
 **Por qué no los íconos generados por código de Next (`app/icon.tsx`, `app/apple-icon.tsx`):** se sirven en `/icon` y `/apple-icon`, **sin extensión**, así que el `matcher` del `proxy` no los excluye: pasarían por el control de sesión y, sin sesión (la pantalla de login, o Android bajando el ícono), redirigirían a `/login`. Con archivos `.png` dentro de `/icons/` el `matcher` de C-06 ya los deja pasar sin tocarlo.
 
@@ -81,8 +86,8 @@ Comportamiento completo (unas 50 líneas, se lee entero en la revisión):
 
 ### D6. "Instalar la app": entrada en el marco + diálogo según el dispositivo
 
-- Una función pura `decideInstallHelp({ userAgent, isStandalone, hasNativePrompt })` devuelve `"installed"` (no se muestra nada), `"native"` (Chrome/Edge con el evento `beforeinstallprompt` capturado: botón **Instalar**), `"ios"` (iPhone/iPad, incluido el iPad que se presenta como Mac con pantalla táctil: pasos con "Compartir" → "Agregar a inicio") o `"manual"` (otros: "abrí el menú del navegador y buscá *Instalar app* o *Agregar a pantalla de inicio*").
-- Un hook cliente escucha `beforeinstallprompt` (lo guarda y llama a `preventDefault()` para usarlo desde el botón) y `appinstalled` (la entrada desaparece).
+- Una función pura `decideInstallHelp({ userAgent, maxTouchPoints, isStandalone, hasNativePrompt })` devuelve `"installed"` (no se muestra nada), `"native"` (Chrome/Edge con el evento `beforeinstallprompt` capturado: botón **Instalar**), `"ios"` (iPhone/iPad, incluido el iPad que se presenta como Mac con pantalla táctil: pasos con "Compartir" → "Agregar a inicio") o `"manual"` (otros: "abrí el menú del navegador y buscá *Instalar app* o *Agregar a pantalla de inicio*").
+- Un módulo cliente (`install-prompt-store.ts`, leído con `useSyncExternalStore`) escucha `beforeinstallprompt` (lo guarda y llama a `preventDefault()` para usarlo desde el botón) y `appinstalled` (la entrada desaparece). Escucha desde que carga la página, no desde que se abre el menú: el evento llega una sola vez y el panel "Cuenta" todavía no está montado.
 - Componente `InstallAppMenuItem`: entrada "Instalar la app" en el menú de los marcos del local y de la organización (C-06; junto a "Cerrar sesión"), que abre un `Dialog` de shadcn con el contenido según la decisión. No aparece en `standalone`. No va en el marco de `/admin` (el super-admin no la necesita) ni en `/login`.
 - No guarda nada en el navegador (ni `localStorage` ni cookies): no hay aviso insistente que haya que "cerrar para siempre". Por eso no se registra ninguna tarea de limpieza al cerrar sesión.
 
@@ -104,7 +109,7 @@ La caché `vendi-static-*` solo tiene archivos públicos e iguales para todos (J
 - **[iOS no ofrece instalar solo]** → el diálogo explica los pasos y el Día 1 lo hace el fundador en persona (12 §6).
 - **[`beforeinstallprompt` no existe en Firefox ni Safari]** → caen en `"manual"` o `"ios"`; nunca se muestra un botón que no hace nada.
 - **[`storage.persist()` puede ser negado]** → la caché del catálogo se reconstruye desde el servidor (C-11); solo se pierde velocidad.
-- **[Ícono provisorio queda en los teléfonos del piloto]** → al cambiar los PNG, Android e iOS actualizan el ícono instalado en días o al reinstalar; conviene tener el logo antes del Día 1 (pregunta al fundador).
+- **[Cambio de ícono con la app ya instalada]** → Android e iOS actualizan el ícono instalado en días o al reinstalar.
 - **[El worker en desarrollo confunde al programar]** → modo `cache=off` en `next dev` (D4).
 
 ## Migration Plan
@@ -113,11 +118,11 @@ Nada que migrar. Al mergear, Vercel publica el manifest, los íconos y el worker
 
 ## Open Questions
 
-- **Logo**: ¿hay un logo de Vendí o seguimos con el monograma provisorio para el Día 1? (no frena; se pregunta al fundador en el PR).
+- Ninguna. El logo quedó decidido por el fundador el 2026-12-16 (D2). La búsqueda de marca en el INPI sigue pendiente: el logo se usa en la app, pero no se imprime nada con el nombre.
 
 ## Resumen para el fundador
 
 - **Qué es**: hacer que Vendí se pueda "instalar": queda como un ícono en el celular o la PC y se abre como una app, sin la barra del navegador.
 - **Qué vas a ver**: en el menú de la app, "Instalar la app". En Android y en la PC aparece un botón "Instalar"; en iPhone te explica los dos toques para agregarla al inicio.
 - **Qué no hace**: no funciona sin internet (eso es para más adelante) y no guarda en el teléfono ninguna venta, precio ni dato del kiosco: solo los archivos de la app, que son iguales para todos.
-- **Qué te toca**: decirnos si hay logo o usamos una "V" provisoria. (Debajo del ícono va "Vendí" con tilde: decidido el 2026-12-14.)
+- **Qué te toca**: probarlo en tu celular. El ícono es la caja que elegiste el 16/12/2026 y debajo dice "Vendí".

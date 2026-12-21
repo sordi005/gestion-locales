@@ -181,7 +181,7 @@ test.describe("recorrido con teclado", () => {
 
   // Solo corre en `desktop-keyboard` (el proyecto `mobile` excluye @keyboard).
   test(
-    "Tab pasa por 'Saltar al contenido', el menú (con 'Productos' y 'Catálogo'), 'Cambiar de local' y 'Cerrar sesión' en ese orden, y Enter sigue el enlace",
+    "Tab pasa por 'Saltar al contenido', el menú (con 'Productos' y 'Catálogo'), 'Cambiar de local', 'Instalar la app' y 'Cerrar sesión' en ese orden, y Enter sigue el enlace",
     { tag: "@keyboard" },
     async ({ page }) => {
       await page.goto(`/l/${LOCAL_CENTRO_SUR}`);
@@ -204,11 +204,16 @@ test.describe("recorrido con teclado", () => {
       ).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(
+        menu.getByRole("button", { name: "Instalar la app" }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
         menu.getByRole("button", { name: "Cerrar sesión" }),
       ).toBeFocused();
 
       // Sin tocar "Cerrar sesión" (la sesión guardada es de solo lectura): se vuelve al
       // enlace anterior y se lo activa con Enter.
+      await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Shift+Tab");
       await expect(
         menu.getByRole("link", { name: "Cambiar de local" }),
