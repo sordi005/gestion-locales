@@ -270,7 +270,7 @@ export async function createTenant(
 /**
  * Le da un hogar a una persona que el test ya tiene (`isolatedUser`, `invitedUser`):
  * un local ("Local Centro" por defecto) y una membresía en el tenant. Desde ahí
- * el ingreso termina en `/l/<id>` (con el nombre de la persona en el marco) en
+ * el ingreso termina en `/l/<id>/caja` (con el nombre de la persona en el marco) en
  * lugar de la salida por falta de acceso. Por defecto es `employee`, el rol más
  * común y de menos permisos; al terminar, la fixture del usuario lo bloquea.
  */

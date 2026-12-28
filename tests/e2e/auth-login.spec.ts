@@ -33,7 +33,7 @@ test.describe("ingreso con email y contraseña", () => {
       password: readSeedPassword(),
     });
 
-    await expect(page).toHaveURL(`/l/${LOCAL_CENTRO_NORTE}`);
+    await expect(page).toHaveURL(`/l/${LOCAL_CENTRO_NORTE}/caja`);
     await expect(shellText(page, OWNER.fullName)).toBeVisible();
     // En PC está en el menú lateral; en celular, dentro del panel de "Cuenta" (no se toca).
     const controls = await accountControls(page, { isMobile });
@@ -117,7 +117,7 @@ test.describe("ingreso con email y contraseña", () => {
     );
 
     // `/` (el destino por defecto) la lleva a su local: nunca a `evil.example`.
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
     await expect(shellText(page, isolatedUser.email)).toBeVisible();
   });
 
@@ -134,7 +134,7 @@ test.describe("ingreso con email y contraseña", () => {
       "/login?next=%2F%E2%82%AC",
     );
 
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
     await expect(shellText(page, isolatedUser.email)).toBeVisible();
   });
 
@@ -159,12 +159,12 @@ test.describe("ingreso con email y contraseña", () => {
     // Pestaña B, del mismo navegador: ingresa y comparte la sesión por las cookies.
     const otherTab = await context.newPage();
     await signInThroughUi(otherTab, credentials);
-    await expect(otherTab).toHaveURL(`/l/${location.id}`);
+    await expect(otherTab).toHaveURL(`/l/${location.id}/caja`);
 
     // La pestaña A, que sigue mostrando el formulario, lo envía.
     await submitLogin(page, credentials);
 
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
     await expect(shellText(page, isolatedUser.email)).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Algo salió mal" }),
@@ -181,11 +181,11 @@ test.describe("ingreso con email y contraseña", () => {
       email: isolatedUser.email,
       password: isolatedUser.password,
     });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
 
     await page.goto("/login");
 
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
   });
 
   // Solo corre en `desktop-keyboard` (el proyecto `mobile` excluye @keyboard).
@@ -206,9 +206,9 @@ test.describe("ingreso con email y contraseña", () => {
       await page.keyboard.type(isolatedUser.password);
       await page.keyboard.press("Enter");
 
-      await expect(page).toHaveURL(`/l/${location.id}`);
+      await expect(page).toHaveURL(`/l/${location.id}/caja`);
       await expect(
-        page.getByRole("heading", { level: 1, name: "Local Centro" }),
+        page.getByRole("heading", { level: 1, name: "Caja" }),
       ).toBeVisible();
     },
   );
@@ -227,7 +227,7 @@ test.describe("nombre de la persona en el marco", () => {
       password: isolatedUser.password,
     });
 
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
     await expect(shellText(page, isolatedUser.email)).toBeVisible();
   });
 
@@ -243,7 +243,7 @@ test.describe("nombre de la persona en el marco", () => {
     });
     await signInThroughUi(page, person);
 
-    await expect(page).toHaveURL(`/l/${centro.id}`);
+    await expect(page).toHaveURL(`/l/${centro.id}/caja`);
     await expect(shellText(page, "Ana E2E")).toBeVisible();
   });
 });
@@ -260,7 +260,7 @@ test.describe("cookies de sesión", () => {
       email: isolatedUser.email,
       password: isolatedUser.password,
     });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
 
     const sessionCookies = (await context.cookies()).filter(({ name }) =>
       SESSION_COOKIE.test(name),
@@ -286,12 +286,12 @@ test.describe("cookies de sesión", () => {
       email: isolatedUser.email,
       password: isolatedUser.password,
     });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
 
     const secondPage = await context.newPage();
     await secondPage.goto("/");
 
-    await expect(secondPage).toHaveURL(`/l/${location.id}`);
+    await expect(secondPage).toHaveURL(`/l/${location.id}/caja`);
     await expect(shellText(secondPage, isolatedUser.email)).toBeVisible();
   });
 });

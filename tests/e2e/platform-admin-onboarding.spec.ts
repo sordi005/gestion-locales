@@ -177,11 +177,11 @@ test.describe("super-admin", () => {
       await submitNewPassword(personPage, { password });
       await expect(personPage).toHaveURL("/login?aviso=contrasena-actualizada");
       await submitLogin(personPage, { email, password });
-      await expect(personPage).toHaveURL(/\/l\/[0-9a-f-]{36}$/);
+      await expect(personPage).toHaveURL(/\/l\/[0-9a-f-]{36}\/caja$/);
       await expect(shellText(personPage, PERSON_NAME)).toBeVisible();
       const homePath = new URL(personPage.url()).pathname;
       await expect(
-        personPage.getByRole("heading", { level: 1, name: LOCATION_NAME }),
+        personPage.getByRole("heading", { level: 1, name: "Caja" }),
       ).toBeVisible();
 
       // En el equipo ya no hay nada que reenviar.
@@ -238,7 +238,7 @@ test.describe("super-admin", () => {
       await personPage.goto(homePath);
       await expect(personPage).toHaveURL(homePath);
       await expect(
-        personPage.getByRole("heading", { level: 1, name: LOCATION_NAME }),
+        personPage.getByRole("heading", { level: 1, name: "Caja" }),
       ).toBeVisible();
     } finally {
       await personContext.close();
