@@ -117,6 +117,11 @@ describe("layout /l/[locationId]", () => {
           label: "Productos",
           href: `/l/${LOC_NORTE_CENTRO}/productos`,
         },
+        {
+          key: "caja",
+          label: "Caja",
+          href: `/l/${LOC_NORTE_CENTRO}/caja`,
+        },
       ],
     };
     expect(shell.received).toStrictEqual([expected]);

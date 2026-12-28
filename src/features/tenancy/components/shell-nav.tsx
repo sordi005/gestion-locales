@@ -12,8 +12,11 @@ import {
   SidebarMenuItem,
 } from "@/shared/ui/sidebar";
 
+import { splitBottomBar } from "../domain/bottom-bar";
 import { currentSectionKey } from "../domain/shell-model";
 import type { ShellSection } from "../domain/shell-model";
+import { BOTTOM_BAR_ITEM_CLASS } from "./bottom-bar-item";
+import { MoreSheet } from "./more-sheet";
 import { SectionIcon } from "./section-icon";
 
 // Las dos navegaciones del marco (menú lateral de PC y barra inferior del
@@ -58,21 +61,15 @@ export function SidebarNav({ sections }: SectionsProps) {
   );
 }
 
-/**
- * Clases de un ítem de la barra inferior (el botón "Cuenta" las comparte).
- * `min-h-14` = 56 px: por encima de los 44 px mínimos para tocar con el dedo.
- */
-export const BOTTOM_BAR_ITEM_CLASS =
-  "flex min-h-14 min-w-14 flex-1 flex-col items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground touch-manipulation outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground [&_svg]:size-5 [&_svg]:shrink-0";
-
 type BottomNavProps = SectionsProps & {
   /** Último ítem de la barra: el botón "Cuenta" (lo arma el marco). */
   children: ReactNode;
 };
 
-/** Barra inferior (celular): un `nav` con las secciones y, al final, "Cuenta". */
+/** Barra inferior (celular): un `nav` con las secciones, "Más" si no entran, y "Cuenta". */
 export function BottomNav({ sections, children }: BottomNavProps) {
   const current = currentSectionKey(usePathname(), sections);
+  const { bar, more } = splitBottomBar(sections);
 
   return (
     <nav
@@ -80,7 +77,7 @@ export function BottomNav({ sections, children }: BottomNavProps) {
       className="sticky bottom-0 z-20 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="flex items-stretch gap-1 px-2 py-1">
-        {sections.map((section) => (
+        {bar.map((section) => (
           <li key={section.key} className="flex flex-1">
             <Link
               href={section.href}
@@ -92,6 +89,11 @@ export function BottomNav({ sections, children }: BottomNavProps) {
             </Link>
           </li>
         ))}
+        {more.length === 0 ? null : (
+          <li className="flex flex-1">
+            <MoreSheet sections={more} current={current} />
+          </li>
+        )}
         <li className="flex flex-1">{children}</li>
       </ul>
     </nav>

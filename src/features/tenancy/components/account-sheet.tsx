@@ -16,7 +16,7 @@ import {
 } from "@/shared/ui/sheet";
 
 import { LOCATIONS_PATH } from "../domain/navigation";
-import { BOTTOM_BAR_ITEM_CLASS } from "./shell-nav";
+import { BOTTOM_BAR_ITEM_CLASS } from "./bottom-bar-item";
 
 type AccountSheetProps = {
   userName: string;
