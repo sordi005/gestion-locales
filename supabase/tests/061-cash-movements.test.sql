@@ -12,7 +12,7 @@
 --   Proveedores  supA (de A) · supB (de B)
 begin;
 
-select plan(70);
+select plan(76);
 
 select set_config('tests.org_a', tests.create_org('cm-org-a')::text, true);
 select set_config('tests.org_b', tests.create_org('cm-org-b')::text, true);
@@ -345,9 +345,9 @@ select is(
 
 select is(
   pg_temp.cols('authenticated', 'public.cash_movements'::regclass, 'insert'),
-  array['amount', 'cash_session_id', 'description', 'expense_category', 'location_id', 'organization_id',
+  array['amount', 'cash_session_id', 'description', 'expense_category', 'id', 'location_id', 'organization_id',
         'purchase_id', 'sale_id', 'supplier_id', 'type'],
-  'authenticated inserta un movimiento solo con las diez columnas del alta'
+  'authenticated inserta un movimiento solo con las diez columnas del alta y el id (C-22)'
 );
 select is(
   pg_temp.cols('authenticated', 'public.cash_movements'::regclass, 'update'),
@@ -460,6 +460,49 @@ select throws_ok(
   '42501', null,
   'authenticated no borra movimientos (sin privilegio de DELETE)'
 );
+
+-- Id generado por el cliente (C-22, D7): sirve para reintentar sin duplicar, y no abre una
+-- puerta a pisar un movimiento, propio o de otro comercio.
+select tests.as_user('beto');
+select lives_ok(
+  format($$insert into public.cash_movements (id, organization_id, location_id, cash_session_id, type, amount, description)
+           values ('01900000-0000-7000-8000-0000000000c2', %L, %L, %L, 'expense', 1500, 'Con id del celular')$$,
+         current_setting('tests.org_a'), current_setting('tests.l1'), current_setting('tests.sl1')),
+  'el employee registra un movimiento con el id que generó su celular'
+);
+select throws_ok(
+  format($$insert into public.cash_movements (id, organization_id, location_id, cash_session_id, type, amount, description)
+           values ('01900000-0000-7000-8000-0000000000c2', %L, %L, %L, 'expense', 9999, 'Otro')$$,
+         current_setting('tests.org_a'), current_setting('tests.l1'), current_setting('tests.sl1')),
+  '23505', 'duplicate key value violates unique constraint "cash_movements_pkey"',
+  'repetir el id falla con 23505 sobre la clave primaria'
+);
+select tests.as_user('dora');
+select throws_ok(
+  format($$insert into public.cash_movements (id, organization_id, location_id, cash_session_id, type, amount)
+           values ('01900000-0000-7000-8000-0000000000c2', %L, %L, %L, 'deposit', 7777)$$,
+         current_setting('tests.org_b'), current_setting('tests.lb'), current_setting('tests.sb')),
+  '23505', null,
+  'usar el id de un movimiento de otro comercio falla con 23505'
+);
+select is(
+  (select count(*) from public.cash_movements m where m.id = '01900000-0000-7000-8000-0000000000c2'),
+  0::bigint,
+  'y no se lo muestra'
+);
+select tests.as_postgres();
+select is(
+  (select array[m.amount::text, m.description, m.organization_id::text] from public.cash_movements m
+    where m.id = '01900000-0000-7000-8000-0000000000c2'),
+  array['1500.00', 'Con id del celular', current_setting('tests.org_a')],
+  'el movimiento original no cambió'
+);
+select is(
+  (select count(*) from public.cash_movements m where m.amount in (9999, 7777)),
+  0::bigint,
+  'ninguno de los dos intentos creó otro movimiento'
+);
+delete from public.cash_movements where id = '01900000-0000-7000-8000-0000000000c2';
 
 -- Organización suspendida
 select tests.as_postgres();
