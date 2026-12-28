@@ -215,7 +215,8 @@ describe("LoginForm: limpieza de datos locales", () => {
   it("corre la limpieza de la persona anterior al abrirse, una sola vez", () => {
     render(<LoginForm />);
 
-    expect(runLogoutCleanups).toHaveBeenCalledTimes(1);
+    // Con su motivo: la sesión pudo vencer, y el carrito no se puede reconstruir.
+    expect(runLogoutCleanups).toHaveBeenCalledExactlyOnceWith("login-screen");
   });
 
   it("no la vuelve a correr cuando el formulario se actualiza con un error", async () => {

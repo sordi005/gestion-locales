@@ -345,10 +345,10 @@ describe("registrada como limpieza de cierre de sesión", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await seed();
     const otherTab = await openDB(CACHE_DB_NAME, CACHE_FORMAT_VERSION);
-    registerLogoutCleanup("catalog-cache-test", clearCatalogCache);
+    registerLogoutCleanup("catalog-cache-test", () => clearCatalogCache());
     const startedAt = Date.now();
 
-    await runLogoutCleanups();
+    await runLogoutCleanups("logout");
 
     // Mucho antes de los 3 segundos del tope: no se quedó esperando a la otra pestaña.
     expect(Date.now() - startedAt).toBeLessThan(1500);

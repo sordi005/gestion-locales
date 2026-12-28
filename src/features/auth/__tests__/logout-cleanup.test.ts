@@ -47,7 +47,7 @@ describe("runLogoutCleanups", () => {
   it("termina enseguida cuando no hay tareas registradas", async () => {
     const { runLogoutCleanups } = await loadCleanup();
 
-    await expect(runLogoutCleanups()).resolves.toBeUndefined();
+    await expect(runLogoutCleanups("logout")).resolves.toBeUndefined();
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -60,7 +60,7 @@ describe("runLogoutCleanups", () => {
     registerLogoutCleanup("cache", cache);
     registerLogoutCleanup("sync", sync);
 
-    const run = runLogoutCleanups();
+    const run = runLogoutCleanups("logout");
     await vi.advanceTimersByTimeAsync(500);
     await run;
 
@@ -82,7 +82,7 @@ describe("runLogoutCleanups", () => {
     });
     registerLogoutCleanup("despues", despues);
 
-    await expect(runLogoutCleanups()).resolves.toBeUndefined();
+    await expect(runLogoutCleanups("logout")).resolves.toBeUndefined();
 
     expect(antes).toHaveBeenCalledTimes(1);
     expect(despues).toHaveBeenCalledTimes(1);
@@ -94,7 +94,7 @@ describe("runLogoutCleanups", () => {
       throw new Error("no se pudo borrar");
     });
 
-    await runLogoutCleanups();
+    await runLogoutCleanups("logout");
 
     expect(consoleError).toHaveBeenCalledTimes(1);
     expect(String(consoleError.mock.calls[0]?.[0])).toContain("indexeddb");
@@ -107,7 +107,7 @@ describe("runLogoutCleanups", () => {
     registerLogoutCleanup("colgada", colgada);
     registerLogoutCleanup("otra", otra);
 
-    const run = track(runLogoutCleanups());
+    const run = track(runLogoutCleanups("logout"));
     await vi.advanceTimersByTimeAsync(TASK_TIMEOUT_MS - 1);
     expect(run.done).toBe(false);
 
@@ -124,7 +124,7 @@ describe("runLogoutCleanups", () => {
     registerLogoutCleanup("b", neverEndingTask());
     registerLogoutCleanup("c", neverEndingTask());
 
-    const run = track(runLogoutCleanups());
+    const run = track(runLogoutCleanups("logout"));
     await vi.advanceTimersByTimeAsync(TASK_TIMEOUT_MS);
 
     expect(run.done).toBe(true);
@@ -134,7 +134,7 @@ describe("runLogoutCleanups", () => {
     const { registerLogoutCleanup, runLogoutCleanups } = await loadCleanup();
     registerLogoutCleanup("lenta", taskTaking(2_000));
 
-    const run = track(runLogoutCleanups());
+    const run = track(runLogoutCleanups("logout"));
     await vi.advanceTimersByTimeAsync(1_999);
     expect(run.done).toBe(false);
 
@@ -149,8 +149,8 @@ describe("runLogoutCleanups", () => {
     const tarea = vi.fn();
     registerLogoutCleanup("tarea", tarea);
 
-    await runLogoutCleanups();
-    await runLogoutCleanups();
+    await runLogoutCleanups("logout");
+    await runLogoutCleanups("logout");
 
     expect(tarea).toHaveBeenCalledTimes(2);
   });
@@ -164,7 +164,7 @@ describe("registerLogoutCleanup", () => {
     registerLogoutCleanup("carrito", primera);
     registerLogoutCleanup("carrito", ultima);
 
-    await runLogoutCleanups();
+    await runLogoutCleanups("logout");
 
     expect(primera).not.toHaveBeenCalled();
     expect(ultima).toHaveBeenCalledTimes(1);
@@ -177,9 +177,86 @@ describe("registerLogoutCleanup", () => {
     registerLogoutCleanup("a", a);
     registerLogoutCleanup("b", b);
 
-    await runLogoutCleanups();
+    await runLogoutCleanups("logout");
 
     expect(a).toHaveBeenCalledTimes(1);
     expect(b).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("motivo de la limpieza", () => {
+  it.each(["logout", "login-screen"] as const)(
+    "cada tarea recibe el motivo %s",
+    async (reason) => {
+      const { registerLogoutCleanup, runLogoutCleanups } = await loadCleanup();
+      const carrito = vi.fn();
+      const cache = vi.fn();
+      registerLogoutCleanup("carrito", carrito);
+      registerLogoutCleanup("cache", cache);
+
+      await runLogoutCleanups(reason);
+
+      expect(carrito).toHaveBeenCalledExactlyOnceWith(reason);
+      expect(cache).toHaveBeenCalledExactlyOnceWith(reason);
+    },
+  );
+});
+
+describe("avisos antes de cerrar sesión", () => {
+  const WARNING_TIMEOUT_MS = 1_000;
+
+  it("sin avisos registrados no hay nada que preguntar", async () => {
+    const { collectLogoutWarnings } = await loadCleanup();
+
+    expect(await collectLogoutWarnings()).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("junta los que tienen algo que decir, en el orden en que se registraron", async () => {
+    const { collectLogoutWarnings, registerLogoutWarning } =
+      await loadCleanup();
+    registerLogoutWarning("a", async () => "Se pierde A");
+    registerLogoutWarning("b", () => null);
+    registerLogoutWarning("c", () => "Se pierde C");
+
+    expect(await collectLogoutWarnings()).toEqual([
+      "Se pierde A",
+      "Se pierde C",
+    ]);
+  });
+
+  it("registrar el mismo nombre reemplaza al anterior", async () => {
+    const { collectLogoutWarnings, registerLogoutWarning } =
+      await loadCleanup();
+    registerLogoutWarning("carrito", () => "viejo");
+    registerLogoutWarning("carrito", () => "nuevo");
+
+    expect(await collectLogoutWarnings()).toEqual(["nuevo"]);
+  });
+
+  it("uno que falla y uno que se cuelga no cuentan: a 1 segundo se sigue con los demás", async () => {
+    const { collectLogoutWarnings, registerLogoutWarning } =
+      await loadCleanup();
+    registerLogoutWarning("roto", () => {
+      throw new Error("alfajor $ 1.500");
+    });
+    registerLogoutWarning("colgado", () => new Promise(() => {}));
+    registerLogoutWarning("bien", () => "Se pierde algo");
+    let result: readonly string[] | null = null;
+    void collectLogoutWarnings().then((warnings) => {
+      result = warnings;
+    });
+
+    await vi.advanceTimersByTimeAsync(WARNING_TIMEOUT_MS - 1);
+    expect(result).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(result).toEqual(["Se pierde algo"]);
+    expect(vi.getTimerCount()).toBe(0);
+    // Dice qué aviso falló, sin volcar lo que traía el error.
+    const logged = JSON.stringify(consoleError.mock.calls);
+    expect(logged).toContain("roto");
+    expect(logged).toContain("colgado");
+    expect(logged).not.toContain("alfajor");
   });
 });

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { logout } from "@/features/auth/components";
+import { LogoutForm } from "@/features/auth/components";
 import { Button } from "@/shared/ui/button";
 
 const TEXT = {
@@ -10,7 +10,6 @@ const TEXT = {
   description:
     "Ocurrió un problema inesperado. Probá de nuevo; si sigue pasando, cerrá sesión y volvé a ingresar.",
   retry: "Probar de nuevo",
-  logout: "Cerrar sesión",
 } as const;
 
 /**
@@ -18,9 +17,9 @@ const TEXT = {
  * una falla no puede dejar a la persona sin salida: puede reintentar o cerrar la
  * sesión de ese aparato.
  *
- * "Cerrar sesión" es un formulario común hacia la Server Action `logout` (sin
- * pasar por la limpieza del botón de la bienvenida): funciona aunque la sesión ya
- * no exista, y los datos locales igual se borran al llegar a `/login` (D10). No
+ * "Cerrar sesión" es un formulario hacia la Server Action `logout`: funciona aunque la
+ * sesión ya no exista. Hace lo mismo que el botón del marco (avisa si hay una venta sin
+ * cobrar y limpia los datos locales): llegar a `/login` ya no borra la venta (C-19). No
  * muestra el mensaje del error (puede traer datos internos): queda en la consola.
  */
 export default function ErrorPage({
@@ -47,11 +46,7 @@ export default function ErrorPage({
         <Button type="button" size="lg" onClick={reset}>
           {TEXT.retry}
         </Button>
-        <form action={logout}>
-          <Button type="submit" size="lg" variant="outline">
-            {TEXT.logout}
-          </Button>
-        </form>
+        <LogoutForm />
       </div>
     </main>
   );

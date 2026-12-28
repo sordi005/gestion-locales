@@ -37,10 +37,11 @@ export function LoginForm({ next, notice }: LoginFormProps) {
   // Un error de credenciales deja el foco en la contraseña (queda vacía).
   const formRef = useFocusOnError(state, "password");
 
-  // Si la sesión venció o se cerró desde otro lado, al volver acá los datos
-  // locales de la persona anterior igual se borran (D10). Solo al abrir la pantalla.
+  // Si la sesión venció o se cerró desde otro lado, al volver acá los datos locales
+  // que se reconstruyen del servidor igual se borran (D10). Lo que no se puede
+  // reconstruir (una venta a medio cargar) queda: lo dice el motivo. Solo al abrir.
   useEffect(() => {
-    void runLogoutCleanups();
+    void runLogoutCleanups("login-screen");
   }, []);
 
   return (
