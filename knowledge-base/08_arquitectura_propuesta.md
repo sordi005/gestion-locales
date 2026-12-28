@@ -91,6 +91,8 @@ El celular es la entrada principal; la PC es opcional y el lector USB se usa sol
 | Cobro | Teclas `1`–`9` para medios, dígitos para montos, `Enter` confirma | Botones de medios, teclado numérico propio, montos sugeridos |
 | Indicadores | Usuario, caja abierta, conexión, contador de vencimientos | Igual, compactos |
 
+**Estado de la venta (C-19, DD-42):** un reducer puro (`features/pos/domain/sale-state.ts`) sobre el dominio del carrito. Lo que necesita una respuesta del cajero (código desconocido, sin precio, peso, desactivado) va a una **cola** y se muestra de a uno, en orden. El peso se escribe en **kilos**, con la lectura en gramos al lado; de 20 kg para arriba pide confirmar.
+
 **Atajos de teclado propuestos (PC)** — evitan teclas reservadas del navegador (`F5`, `F11`, `F12`, `Ctrl+W/T/N/P`); se validan con los pilotos:
 
 | Tecla | Acción |
@@ -120,7 +122,7 @@ El celular es la entrada principal; la PC es opcional y el lector USB se usa sol
 | Validación de entrada | Esquemas Zod compartidos UI/SA; `CHECK` en la DB como última línea. |
 | Secretos | Variables de entorno de Vercel. La secret key solo en `shared/db/admin.ts` con `import 'server-only'`, y ese módulo lo importa **un único archivo**: `src/features/platform-admin/invitations/auth-admin.ts` (solo Auth admin). Lo hace cumplir una regla de ESLint (`no-restricted-imports`) y, en CI, `pnpm check:client-bundle` corre después del build y falla si `.next/static` trae el valor, el prefijo `sb_secret_` o el nombre de la variable. Las escrituras de tenancy van con la sesión del super-admin, no con la secret key. Nada sensible en `NEXT_PUBLIC_*`. |
 | Links de invitación | El link a `/auth/confirm` es una llave (quien lo abre primero define la contraseña): se muestra una sola vez, y **nunca** se guarda, se loguea ni va a `audit_events`. |
-| Datos locales | La caché del catálogo y el carrito viven en IndexedDB del dispositivo; se borran al cerrar sesión. **Sin** costos ni datos de otros locales en la caché del `employee`. |
+| Datos locales | La caché del catálogo y el carrito viven en IndexedDB del dispositivo, en bases separadas; se borran al cerrar sesión. Abrir `/login` por una sesión vencida vacía la caché pero **conserva el carrito**, que está separado por persona y local (DD-42). **Sin** costos ni datos de otros locales en la caché del `employee`. |
 | Storage | Bucket `imports` privado; subida por URL firmada; políticas por prefijo `{organization_id}/`. |
 | Super-admin | Acciones auditadas en `audit_events`. Lectura de datos de clientes solo para soporte (DD-22). |
 | Headers | CSP estricta, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`. |

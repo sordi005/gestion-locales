@@ -40,7 +40,7 @@ Leyenda: **C** crear · **R** leer · **U** editar · **A** anular/desactivar ·
 | Productos y códigos de barras | R | C R U A | C R U A | C R (alta rápida con precio, RN-CA-05). **Suposición:** sin U |
 | Categorías | R | C R U A | C R U | R |
 | Botones de venta rápida | R | C R U A | C R U A | R |
-| Precio de venta individual | R | U | U | **Suposición:** U solo si el producto no tiene precio (RN-PC-01) |
+| Precio de venta individual | R | U | U | U solo si el producto no tiene precio o está en $ 0 (RN-PC-01, DD-42) |
 | Actualización masiva de precios | R | X (aplicar, revertir) | **Suposición:** X | — |
 | Historial de precios | R | R | R | — |
 | Costos (último y de referencia) | R | R U | R U | **Suposición:** C al cargar una compra; sin lectura agregada |
@@ -88,7 +88,7 @@ No hay landing, registro público ni páginas legales en la Etapa 0. Los términ
 
 | Prefijo | Quién | Contenido |
 |---|---|---|
-| `/l/[locationId]/vender` | Miembros del local | **Pantalla de venta** (POS). Inicio para `employee`; si no hay caja abierta, lleva a abrirla |
+| `/l/[locationId]/vender` | Miembros del local | **Pantalla de venta** (POS). Pantalla de inicio al ingresar al local (C-19); si no hay caja abierta, lo dice y ofrece abrirla |
 | `/l/[locationId]/caja` | Miembros del local | Sesión actual, movimientos, cierre con arqueo, historial de cajas |
 | `/l/[locationId]/ventas` | Miembros del local | Historial de ventas y anulación |
 | `/l/[locationId]/{vencimientos,compras,mermas,conteos,stock}` | Miembros del local | Operación de stock y vencimientos |

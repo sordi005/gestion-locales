@@ -91,7 +91,8 @@ UI  /l/[id]/vender → RSC: ¿hay sesión open en la caja del local?
 
 ```
 UI  escanea / busca / botón rápido / ítem manual → línea en el carrito (precio del catálogo en LC)
-    carrito persistido en LC a cada cambio (RN-OF-03); id de venta = UUID generado al abrir el carrito
+    carrito persistido en LC a cada cambio, por persona y local (RN-OF-03); id de venta = UUID generado al abrir el carrito;
+    corregir, vaciar, recargar o volver del cobro NO lo cambian (DD-42)
 UI  "Cobrar" (tecla o botón) → pantalla de cobro:
       total  →  pago 1: Efectivo por el total (por defecto)
              →  [agregar medio] p. ej. Mercado Pago (QR) por $X → efectivo = pendiente
@@ -108,7 +109,9 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
       ← { sale_number, vuelto } → UI muestra vuelto grande + comprobante (opcional) → carrito nuevo
 ```
 **Errores:**
-- Producto sin precio → no entra al carrito hasta asignarle precio (RN-PC-01) o venderlo como ítem manual.
+- Producto sin precio o en $ 0 → no entra al carrito hasta asignarle precio (RN-PC-01) o venderlo como ítem manual. Si el precio no se pudo guardar, se vende igual con el precio escrito y un aviso.
+- Producto desactivado → no entra como producto; se avisa y se ofrece como ítem manual con su nombre y su precio ya puestos (DD-42).
+- Sesión vencida con una venta cargada → la venta queda guardada y aparece al volver a ingresar. "Cerrar sesión" con una venta cargada → avisa que se pierde y pide confirmar (DD-42).
 - Pendiente ≠ 0 → no se puede confirmar. Medio no efectivo por más del pendiente → error de validación.
 - Sesión cerrada mientras el carrito estaba abierto (otro dispositivo cerró la caja) → la RPC rechaza; la UI pide abrir caja y reintenta la misma venta (mismo `id`) cambiando solo la caja: entra en la **caja nueva** (DD-41).
 - La venta ya se había registrado, se perdió la respuesta y el cajero cambió el carrito → VT-E12: la UI avisa "ya se registró como la N.º X" y lo que faltó se cobra en una venta nueva (DD-41).
