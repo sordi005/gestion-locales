@@ -8,32 +8,46 @@
   - 2026-12-19, respuesta textual del CEO: "dale con la A en las cuatro".
   - P1 = A: el empleado corrige una vez un precio en $ 0 y queda en el historial. P2 = A: avisar antes de cerrar sesión con una venta cargada. P3 = A: el peso se escribe en kilos. P4 = A: un producto desactivado se vende como ítem manual, con aviso.
   - La tanda C va. Esta respuesta decide la regla; el "dale" al diseño de la base sigue en 8.1.
-- [ ] 0.2 Mirar qué está en marcha. Confirmar que el PR de la propuesta está mergeado y si C-22 ya creó `readOpenCashSession` o cambió la navegación.
-- [ ] 0.3 Actualizar la KB con lo aprobado: 03 (primer precio y pantalla de inicio), 05 (RN-PC-01, RN-VT-06, RN-OF-03), 07 F-05, 08 §Pantalla de venta y datos locales, una decisión nueva en 09 y el estado de PQ-12 en 10. También 04 (`price_changes.source`).
-- [ ] 0.4 Medir la red de seguridad (Vitest, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
+- [x] 0.2 Mirar qué está en marcha. Confirmar que el PR de la propuesta está mergeado y si C-22 ya creó `readOpenCashSession` o cambió la navegación.
+  - 2026-12-28: PR #77 (C-19) y PR #76 (C-22) mergeados. C-22 está en apply en otra sesión; en `main` todavía no existe `readOpenCashSession` ni cambió la navegación (importa recién para la tanda B).
+- [x] 0.3 Actualizar la KB con lo aprobado: 03 (primer precio y pantalla de inicio), 05 (RN-PC-01, RN-VT-06, RN-OF-03), 07 F-05, 08 §Pantalla de venta y datos locales, una decisión nueva en 09 y el estado de PQ-12 en 10. También 04 (`price_changes.source`).
+  - Decisión DD-42 (DD-43 queda para C-22). Se sumó 13 §2.2, que decía lo mismo que RN-PC-01.
+- [x] 0.4 Medir la red de seguridad (Vitest, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.
+  - 2026-12-28 sobre `17968c1`: Vitest 254 archivos y 6905 tests en verde; lint y typecheck sin errores.
 
 ## 1. Tanda A — estado de la venta (Vitest)
 
-- [ ] 1.1 RED → GREEN: `sale-state.ts`, el reducer sobre el dominio de C-13 (D3). Agregar, sumar, restar, quitar, línea seleccionada, y `start_new_sale` con el `id` en la acción. Correrlo dos veces con la misma acción da lo mismo.
-- [ ] 1.2 RED → GREEN: `offerProduct`, con el orden desactivado → sin precio → peso → a la lista, y la combinación de peso y sin precio.
-- [ ] 1.3 RED → GREEN: cola de preguntas (D4): dos desconocidos seguidos, en orden y de a uno; cancelar una no borra la otra.
-- [ ] 1.4 RED → GREEN: los cuatro resultados de la hoja del precio (D8).
-- [ ] 1.5 TRIANGULAR: el `id` no cambia al quitar, vaciar, corregir ni volver del cobro (D6).
+- [x] 1.1 RED → GREEN: `sale-state.ts`, el reducer sobre el dominio de C-13 (D3). Agregar, sumar, restar, quitar, línea seleccionada, y `start_new_sale` con el `id` en la acción. Correrlo dos veces con la misma acción da lo mismo.
+- [x] 1.2 RED → GREEN: `offerProduct`, con el orden desactivado → sin precio → peso → a la lista, y la combinación de peso y sin precio.
+  - `offerProduct` es interna del reducer: se entra por la acción `offer_product`, que recibe el `N*` (`multiplier`) en lugar de la cantidad, porque de ahí sale también "pedir el peso".
+- [x] 1.3 RED → GREEN: cola de preguntas (D4): dos desconocidos seguidos, en orden y de a uno; cancelar una no borra la otra.
+  - Cada pregunta lleva un `id` y cada respuesta dice a cuál contesta (un doble toque o un guardado lento no cae en la siguiente). El mismo código desconocido leído dos veces se da de alta una vez, y el mismo producto sin precio pide el precio una vez.
+- [x] 1.4 RED → GREEN: los cuatro resultados de la hoja del precio (D8).
+- [x] 1.5 TRIANGULAR: el `id` no cambia al quitar, vaciar, corregir ni volver del cobro (D6).
 
 ## 2. Tanda A — carrito guardado y pestañas
 
-- [ ] 2.1 RED → GREEN (`fake-indexeddb`): guardar y leer por persona y local, en el orden de los cambios; otra persona y otro local no lo ven.
-- [ ] 2.2 RED → GREEN: filas de otro formato, dañadas, con ids que no coinciden o con un `id` que no es UUID v7 se descartan; si IndexedDB falla, se sigue en memoria con su aviso.
-- [ ] 2.3 RED → GREEN: carrito de más de 30 minutos (aviso, "Seguir" y "Empezar de nuevo"), con reloj inyectado.
-- [ ] 2.4 RED → GREEN: Web Lock por persona y local, "Usar acá" y navegador sin Web Locks. La pestaña que pierde la venta no vuelve a guardar.
+- [x] 2.1 RED → GREEN (`fake-indexeddb`): guardar y leer por persona y local, en el orden de los cambios; otra persona y otro local no lo ven.
+  - En `cart-storage/`: `cart-store.ts` (base) y `cart-session.ts` (la venta en esta pestaña, sin React; la tanda B la conecta con `useSyncExternalStore`).
+- [x] 2.2 RED → GREEN: filas de otro formato, dañadas, con ids que no coinciden o con un `id` que no es UUID v7 se descartan; si IndexedDB falla, se sigue en memoria con su aviso.
+  - Si falla la LECTURA, en esa apertura tampoco se escribe: puede haber una venta guardada que no se vio. Cada operación tiene un tope de 3 segundos.
+- [x] 2.3 RED → GREEN: carrito de más de 30 minutos (aviso, "Seguir" y "Empezar de nuevo"), con reloj inyectado.
+  - Es la pregunta `stale_cart` del reducer: "Seguir" = `dismiss_prompt`, "Empezar de nuevo" = `start_new_sale`.
+- [x] 2.4 RED → GREEN: Web Lock por persona y local, "Usar acá" y navegador sin Web Locks. La pestaña que pierde la venta no vuelve a guardar.
+  - Además del lock, la fila dice qué pestaña la tiene (`holder`) y se controla dentro de la transacción que escribe: el aviso del lock puede llegar tarde.
 
 ## 3. Tanda A — cierre de sesión
 
-- [ ] 3.1 Con los tests actuales en verde como aprobación, RED → GREEN: `runLogoutCleanups(reason)` con `logout` y `login-screen`. El catálogo se sigue vaciando en los dos.
-- [ ] 3.2 RED → GREEN: `registerLogoutWarning`, con tope de 1 segundo y avisos que fallan; "Cerrar sesión" pregunta y volver atrás no limpia nada (P2). Revisar el cierre de sesión de `src/app/error.tsx`.
-- [ ] 3.3 RED → GREEN: entrada angosta `@/features/pos/logout-cleanup`, su alta en `logout-cleanups.tsx` y en la lista de `eslint.config.mjs`. No arrastra Zod ni la pantalla.
-- [ ] 3.4 RED → GREEN: cerrar sesión en una pestaña hace que las otras suelten el carrito y no lo reescriban.
-- [ ] 3.5 Cierre de la tanda: Vitest, lint, typecheck, build y `check:client-bundle` en verde; PR `feat(C-19)` de la tanda A.
+- [x] 3.1 Con los tests actuales en verde como aprobación, RED → GREEN: `runLogoutCleanups(reason)` con `logout` y `login-screen`. El catálogo se sigue vaciando en los dos.
+  - El catálogo se registra como `() => clearCatalogCache()`: la limpieza recibe el motivo y no puede confundirse con sus opciones.
+- [x] 3.2 RED → GREEN: `registerLogoutWarning`, con tope de 1 segundo y avisos que fallan; "Cerrar sesión" pregunta y volver atrás no limpia nada (P2). Revisar el cierre de sesión de `src/app/error.tsx`.
+  - `src/app/error.tsx` cerraba la sesión sin limpiar (confiaba en `/login`, que ahora conserva la venta): usa `LogoutForm`, con el mismo aviso y la misma limpieza que el botón.
+- [x] 3.3 RED → GREEN: entrada angosta `@/features/pos/logout-cleanup`, su alta en `logout-cleanups.tsx` y en la lista de `eslint.config.mjs`. No arrastra Zod ni la pantalla.
+  - El aviso también cuenta una venta que sigue solo en memoria porque no se pudo guardar.
+- [x] 3.4 RED → GREEN: cerrar sesión en una pestaña hace que las otras suelten el carrito y no lo reescriban.
+  - El aviso va por `BroadcastChannel`; que no se reescriba lo asegura la base (sin fila no se guarda), aunque el aviso no llegue.
+- [x] 3.5 Cierre de la tanda: Vitest, lint, typecheck, build y `check:client-bundle` en verde; PR `feat(C-19)` de la tanda A.
+  - 2026-12-28: Vitest 260 archivos y 7058 tests en verde (línea de base: 254 y 6905); lint, formato, typecheck y build sin errores; `check:client-bundle` limpio en 46 archivos. Dos pestañas probadas a mano en Chromium. No se corrieron pgTAP ni E2E en local: los corre el CI del PR.
 
 ## 4. Tanda B — página, caja y navegación
 

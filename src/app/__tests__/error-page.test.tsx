@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ErrorPage from "@/app/error";
 import { logout } from "@/features/auth/actions";
+import {
+  registerLogoutCleanup,
+  registerLogoutWarning,
+} from "@/features/auth/logout-cleanup";
 
 // Pantalla de error inesperado (`src/app/error.tsx`): en la PC compartida del
 // mostrador una falla no puede dejar a la persona trabada. Ofrece reintentar y
@@ -133,6 +137,38 @@ describe("error.tsx", () => {
       await user.keyboard("{Enter}");
 
       await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+    });
+
+    // Tocar "Cerrar sesión" es a propósito: al llegar a `/login` por este camino la
+    // limpieza ya no borra la venta (motivo "login-screen"), así que se borra acá.
+    it("corre la limpieza con el motivo logout antes de cerrar la sesión", async () => {
+      const cleanup = vi.fn(() => {
+        expect(logout).not.toHaveBeenCalled();
+      });
+      registerLogoutCleanup("prueba", cleanup);
+      renderError();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+      await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+      expect(cleanup).toHaveBeenCalledExactlyOnceWith("logout");
+    });
+
+    it("también avisa si hay algo que se pierde", async () => {
+      registerLogoutWarning("prueba", () => "Se pierde la venta.");
+      renderError();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+        "Se pierde la venta.",
+      );
+      expect(logout).not.toHaveBeenCalled();
+      registerLogoutWarning("prueba", () => null);
     });
   });
 });

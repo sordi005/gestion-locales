@@ -66,10 +66,12 @@ const featureInteriorGroup = [
 // - `@/features/auth/logout-cleanup`: el contrato de limpieza (C-05).
 // - `@/features/catalog/logout-cleanup`: la limpieza de la caché del catálogo,
 //   angosta a propósito (se carga en TODAS las páginas).
+// - `@/features/pos/logout-cleanup`: la del carrito de la venta (C-19), igual de angosta.
 const appFeatureInteriorGroup = [
   ...featureInteriorGroup,
   "!@/features/auth/logout-cleanup",
   "!@/features/catalog/logout-cleanup",
+  "!@/features/pos/logout-cleanup",
 ];
 
 // Los alias (`@/features/...`) son la única forma de llegar a otra capa: una ruta

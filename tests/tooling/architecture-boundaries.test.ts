@@ -391,6 +391,8 @@ describe("regla de capas: src/app", () => {
     "@/features/catalog/cache",
     // La entrada angosta de la limpieza de la caché del catálogo (no arrastra el provider).
     "@/features/catalog/logout-cleanup",
+    // La del carrito de la venta (C-19): tampoco arrastra Zod ni la pantalla.
+    "@/features/pos/logout-cleanup",
     "@/features/tenancy",
     "@/features/tenancy/server",
     "@/features/tenancy/components",
@@ -505,7 +507,7 @@ describe("regla de capas: entrada pública de la caché local (`cache`)", () => 
 });
 
 // Las excepciones del ESLint son entradas puntuales, no comodines por nombre: que
-// `catalog` tenga `cache` y `logout-cleanup` no le abre esas puertas a las demás
+// `catalog` tenga `cache` y `logout-cleanup` (y `pos` la suya) no le abre esas puertas a las demás
 // features (un `@/features/*/cache` suelto dejaría importar el interior de cualquiera).
 describe("regla de capas: las entradas `cache` y `logout-cleanup` no son comodines", () => {
   it.each([
@@ -513,9 +515,11 @@ describe("regla de capas: las entradas `cache` y `logout-cleanup` no son comodin
     "@/features/auth/cache",
     "@/features/pos/cache",
     "@/features/tenancy/logout-cleanup",
-    "@/features/pos/logout-cleanup",
+    "@/features/cash/logout-cleanup",
     "@/features/auth/cache/sync",
     "@/features/catalog/logout-cleanup/internal",
+    "@/features/pos/logout-cleanup/internal",
+    "@/features/pos/cart-storage/cart-session",
   ])(
     "prohíbe importar %s desde app y desde otra feature",
     async (specifier) => {
@@ -537,6 +541,7 @@ describe("regla de capas: las entradas `cache` y `logout-cleanup` no son comodin
   it.each([
     "@/features/auth/logout-cleanup",
     "@/features/catalog/logout-cleanup",
+    "@/features/pos/logout-cleanup",
   ])(
     "prohíbe importar %s desde una feature (solo vale en la capa app)",
     async (specifier) => {
@@ -556,6 +561,7 @@ describe("regla de capas: las entradas `cache` y `logout-cleanup` no son comodin
   it.each([
     "@/features/auth/logout-cleanup",
     "@/features/catalog/logout-cleanup",
+    "@/features/pos/logout-cleanup",
   ])(
     "los TESTS de una feature sí pueden ejercitar el contrato %s, pero sus archivos de producción no",
     async (specifier) => {
@@ -605,6 +611,7 @@ describe("regla de capas: las entradas `cache` y `logout-cleanup` no son comodin
   it.each([
     "@/features/auth/logout-cleanup",
     "@/features/catalog/logout-cleanup",
+    "@/features/pos/logout-cleanup",
     "@/features/catalog/cache",
   ])(
     "las entradas puntuales %s siguen permitidas",

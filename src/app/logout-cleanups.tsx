@@ -1,7 +1,14 @@
 "use client";
 
-import { registerLogoutCleanup } from "@/features/auth/logout-cleanup";
+import {
+  registerLogoutCleanup,
+  registerLogoutWarning,
+} from "@/features/auth/logout-cleanup";
 import { clearCatalogCache } from "@/features/catalog/logout-cleanup";
+import {
+  clearSavedCarts,
+  unpaidSaleWarning,
+} from "@/features/pos/logout-cleanup";
 
 // Punto único donde cada feature registra la limpieza de sus datos locales al
 // cerrar sesión (D10). Vive en la capa `app` porque es la única que puede
@@ -11,7 +18,7 @@ import { clearCatalogCache } from "@/features/catalog/logout-cleanup";
 //
 // Vacío en C-05 y en C-06; C-11 registró la primera tarea. Cada change que guarda datos en el navegador suma su
 // línea al lado de las existentes (el alias `@/features/auth/logout-cleanup` es una
-// entrada pública permitida a la capa `app`, igual que `@/features/catalog/logout-cleanup`):
+// entrada pública permitida a la capa `app`, igual que las de `catalog` y `pos`):
 //
 //   import { registerLogoutCleanup } from "@/features/auth/logout-cleanup";
 //   import { clearOfflineCache } from "@/features/offline";
@@ -26,13 +33,18 @@ import { clearCatalogCache } from "@/features/catalog/logout-cleanup";
 //   registrada abajo). VACÍA los almacenes (no borra la base, que puede quedar
 //   bloqueada por otra pestaña) y avisa a las otras pestañas. La cola de ventas sin
 //   conexión es de la Etapa 1 (DD-31) y suma su propia tarea.
-// - C-19: el carrito y el borrador de la venta en curso.
+// - C-19: el carrito de la venta en curso (`pos-cart`). Es lo único que no se puede
+//   reconstruir del servidor: se borra solo con motivo `logout` y se conserva con
+//   `login-screen` (la sesión pudo vencer). Antes de cerrar sesión avisa si hay una
+//   venta sin cobrar.
 //
 // El nombre identifica la tarea: registrar el mismo nombre dos veces deja solo la
 // última (el recargado en caliente no la duplica). Cada tarea tiene un tope de 3
 // segundos; una que falla o se cuelga no frena a las demás ni el cierre de sesión.
 
-registerLogoutCleanup("catalog-cache", clearCatalogCache);
+registerLogoutCleanup("catalog-cache", () => clearCatalogCache());
+registerLogoutCleanup("pos-cart", clearSavedCarts);
+registerLogoutWarning("pos-cart", unpaidSaleWarning);
 
 /** No dibuja nada: existe para que este módulo se cargue en todas las páginas. */
 export function LogoutCleanups() {

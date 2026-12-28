@@ -40,6 +40,14 @@ export type {
   CheckedSale,
   SalePayload,
 } from "./domain/sale-payload";
+export { createSaleState, saleReducer } from "./domain/sale-state";
+export type {
+  PriceResult,
+  SaleAction,
+  SaleNotice,
+  SalePrompt,
+  SaleState,
+} from "./domain/sale-state";
 export type { RegisteredSale } from "./domain/register-sale-result";
 export {
   HOTKEYS,

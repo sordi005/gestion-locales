@@ -85,6 +85,12 @@ Todo producto entra por un solo camino, `offerProduct(product, quantity, scan)`,
 
 Un producto por peso y sin precio pide primero el precio y después el peso.
 
+**Ajustes del apply (tanda A), sin cambiar reglas:**
+
+- Cada pregunta lleva un `id` y la respuesta lo devuelve (`promptId`): una respuesta que llega tarde no contesta la pregunta siguiente.
+- La acción recibe `multiplier` (el `N*`), no una cantidad: en un producto por peso los kilos los escribe el cajero.
+- Si el mismo código desconocido o el mismo producto sin precio se leyó varias veces, se contesta una sola vez y vale para todas las lecturas en espera.
+
 ### D4. Cada lectura cuenta
 
 La pantalla "Productos" se queda con la última lectura; en la venta eso perdería productos. Acá:
@@ -104,6 +110,11 @@ Base de IndexedDB propia, `pos-cart`, aparte de la del catálogo, que se vacía 
 - Si IndexedDB falla, se vende igual y avisa: "Si cerrás esta pantalla, se pierde la venta".
 - Si el carrito recuperado tiene más de 30 minutos, avisa la hora y ofrece "Empezar de nuevo". Nunca se borra solo.
 
+**Ajustes del apply (tanda A):**
+
+- La fila suma `holder`, la pestaña que tiene la venta, y existe desde que se abre la pantalla. Cada escritura comprueba, en la misma transacción, que la fila siga y sea suya. Los avisos entre pestañas pueden llegar tarde; esta comprobación no depende de ellos.
+- Si no se puede **leer** lo guardado (o tarda más de 3 segundos), se vende en memoria y esa sesión no escribe: podría pisar una venta que no vio.
+
 *Descartado:* `localStorage` (bloquea la pantalla al escribir y no tiene transacciones) y guardar el carrito en el servidor (no es un documento, KB 13 §2.1).
 
 ### D6. El `id` de la venta cambia solo cuando empieza otra venta
@@ -113,6 +124,8 @@ El `id` nace con el carrito. Corregir, quitar líneas (aunque quede vacío), rec
 Es lo que evita cobrar dos veces: si el primer envío entró y se perdió la respuesta, el segundo responde VT-E12 con el número.
 
 **Dos pestañas con el mismo carrito** tendrían el mismo `id`. Un Web Lock por persona y local deja la venta en una sola: la otra dice "La venta está abierta en otra pestaña" y ofrece "Usar acá", que la toma y vuelve a leer lo guardado. Sin Web Locks, la pantalla funciona igual y sin esa protección.
+
+**Ajuste del apply (tanda A):** al abrir se espera hasta 300 ms por el Web Lock, en vez de rendirse en el momento: al recargar, la pestaña anterior tarda un instante en soltarlo.
 
 ### D7. Cerrar sesión no es lo mismo que perder la sesión
 
@@ -129,6 +142,12 @@ Con eso se resuelve la nota de C-05: si no se pudo verificar la sesión, no se b
 - Antes de cerrar, el botón pregunta si hay algo que se pierde (`registerLogoutWarning`). Si hay una venta sin cobrar, pide confirmar (P2). El aviso no dice qué productos tiene.
 - Las otras pestañas reciben un aviso, sueltan el carrito de la memoria y dejan de guardar. Sin esto, lo volverían a escribir.
 - La entrada `@/features/pos/logout-cleanup` es angosta, como la del catálogo: se carga en todas las páginas.
+
+**Ajustes del apply (tanda A):**
+
+- El aviso también cubre una venta que no se pudo guardar y está solo en memoria.
+- La pantalla de error (`src/app/error.tsx`) cerraba sesión sin correr las limpiezas y dependía de `/login`, que ahora conserva la venta. Usa `LogoutForm`, con el mismo aviso y la misma limpieza.
+- Las consultas de aviso tienen un tope de 1 segundo: nunca traban el cierre de sesión.
 
 **Para C-20:** un envío sin respuesta (VT-E13) no se puede borrar ni cancelar. C-20 suma ese estado a la fila guardada y la limpieza lo respeta.
 

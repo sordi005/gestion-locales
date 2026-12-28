@@ -959,7 +959,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 > C-19 abre la fase; después C-20, C-26 y la rama de caja (C-22 → C-23) corren en paralelo. C-21, C-24 y C-34 esperan a C-20.
 
 ### [C-19] `pos-sale-screen`
-- **Estado**: `[~]` propuesta en `openspec/changes/pos-sale-screen/` (2026-12-19), PR de la propuesta abierto · Prioridad **D1** · ✅ PQ-03 (DD-36) · ⚠ CONDICIONAL PQ-12 (por peso, parcial). **P1 a P4 decididas por el CEO (2026-12-19): A en las cuatro** (el empleado corrige una vez un precio en $ 0; aviso al cerrar sesión con una venta cargada; peso en kilos; producto desactivado como ítem manual)
+- **Estado**: `[~]` propuesta en `openspec/changes/pos-sale-screen/` mergeada (2026-12-19, [PR 77](https://github.com/sordi005/gestion-locales/pull/77)); **tanda A implementada (2026-12-28), PR abierto**; faltan B y C · Prioridad **D1** · ✅ PQ-03 (DD-36) · ⚠ CONDICIONAL PQ-12 (por peso, parcial). **P1 a P4 decididas por el CEO (2026-12-19): A en las cuatro** (el empleado corrige una vez un precio en $ 0; aviso al cerrar sesión con una venta cargada; peso en kilos; producto desactivado como ítem manual)
 - **Tandas (tres PRs)**: A, estado y carrito guardado; B, pantalla, teclado y E2E (la prueba el CEO en el celular); C, precio $ 0 en la base (**ALTO**, con el "dale" del CEO). A y B son una sesión de apply cada una; B no espera a C
 - **Scope**: Pantalla de venta, layout de PC con teclado y lector (US-020, US-092, parte de US-093)
   - Ruta `/l/[locationId]/vender`; si no hay sesión de caja abierta, lleva a `/l/[id]/caja` (apertura, C-22)

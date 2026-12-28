@@ -32,12 +32,13 @@
 |---|---|---|
 | Escaneo de un código conocido | Línea `product` con el precio del catálogo; si ya está, +1 | RN-VT-03 |
 | `N*` + escaneo (PC) | Línea con N unidades | 08 §Pantalla de venta |
-| Producto por peso | Pide la cantidad en kg | RN-CA-10 |
+| Producto por peso | Pide la cantidad en kilos (`0,250`) | RN-CA-10 |
 | Búsqueda por nombre (`F2`) | Igual que el escaneo | US-011 |
 | Botón de venta rápida (`F4` + tecla / toque) | Línea `product` (con o sin stock) | RN-CA-08 (**Propuesta (LT)**) |
 | Ítem manual (`F8`) | Línea `manual`: descripción + importe, sin stock | RN-VT-04 (**Propuesta (LT)**) |
 | Código desconocido | Alta rápida (nombre + precio) **o** ítem manual | RN-VT-05 |
-| Producto sin precio | No entra hasta asignar precio (`employee` solo si no tenía) o se vende como ítem manual | RN-PC-01 |
+| Producto sin precio o en $ 0 | No entra hasta asignar precio (`employee` solo si no tenía o estaba en $ 0) o se vende como ítem manual | RN-PC-01, DD-42 |
+| Producto desactivado | No entra como producto; se ofrece como ítem manual con nombre y precio puestos | DD-42 |
 | Precio de una línea modificado | Solo `owner`/`manager`; la línea queda marcada | RN-VT-13 (COND PQ-11) |
 
 ### 2.3 Registro (`register_sale`)
