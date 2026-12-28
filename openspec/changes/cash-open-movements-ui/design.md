@@ -247,6 +247,22 @@ Se aplican en la tarea 0.3, con la aprobación del diseño:
 4. El merge a `main` actualiza staging. La migración es compatible con la app anterior. La app nueva sí la necesita: hasta que se aplique, la pantalla de caja da error.
 5. Volver atrás: revertir la app alcanza. La vista, la función y el permiso pueden quedar sin uso.
 
+## Notas del apply (2026-12-28)
+
+Ajustes técnicos que no cambian ninguna regla de negocio:
+
+- Un local sin caja activa muestra "no tiene ninguna caja activa" y `openCashSession` responde `CJ-E07`. Un error de la base que no se reconoce responde `CJ-E10`: no se afirma ni que se guardó ni que falló.
+- `voidCashMovement` no anula devoluciones (`refund`) tampoco en el servidor: esas las maneja C-25.
+- Movimientos y proveedores se leen de a 1000 (`max_rows` de la Data API) hasta traerlos todos.
+- Si la caja se cierra mientras se arma la pantalla, se muestra cerrada.
+- "Más" lleva `aria-current="true"` cuando la sección abierta está adentro, y el enlace de adentro `aria-current="page"`. Con el registro de hoy nadie ve "Más" (el dueño tiene cuatro secciones): aparece cuando C-19 construya "Vender". Lo prueban los tests de componente.
+- `src/shared/ui/field.tsx` se creó desde `shadcn view field`: `shadcn add field` pisaba `label` y `separator`, que están adaptados.
+- Mientras "Vender" no exista, quien tiene un solo local entra directo a la caja (`tenant-context`); se ajustaron los E2E que esperaban el inicio del local.
+- Antes de refrescar se comprueba que haya red (`HEAD /api/ping`, ruta pública que responde 204 sin leer nada, declarada en `route-guards`): sin red, `router.refresh()` termina en una recarga completa y se perdería el id del reintento. El refresco solo espera a que se cierre la hoja abierta, y se repite al volver la red.
+- Un movimiento o una anulación sin confirmar no se pueden cerrar sin red: adentro está el único reintento que no duplica. Con red, al cerrarla se piden los movimientos de nuevo y un aviso dice que hay que mirar la lista.
+- Si un reintento recibe `CJ-E07` (el comercio se suspendió en el medio), la hoja sigue bloqueada: el primer envío pudo guardarse. El orden de D7 no cambia.
+- Revisión con dos jueces: la ronda 1 encontró los tres puntos de arriba y otros menores; en la ronda 2 no quedó nada crítico y los avisos reales se corrigieron con su test. Queda para C-23 el texto del aviso cuando la caja se cerró desde otro dispositivo.
+
 ## Open Questions
 
 Ninguna abierta. El fundador aprobó el 2026-12-19, en el chat de esta sesión: "dale, sí a las tres y a la migración". Se toma como la opción recomendada (A) en P1, P2 y P3, y la migración de D2.
