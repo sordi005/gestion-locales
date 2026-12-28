@@ -450,3 +450,37 @@ export function removeLine(cart: Cart, key: number): Cart {
     cart.lines.filter((line) => line.key !== key),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Carrito que viene de afuera (guardado en el dispositivo, C-19)
+// ---------------------------------------------------------------------------
+
+/**
+ * ¿Es un carrito que estas mismas funciones podrían haber armado? Lo usa la lectura
+ * del carrito guardado, que ya controló la forma: acá van las reglas (cantidades,
+ * precios, claves sin repetir, un producto por línea y totales en rango).
+ */
+export function isConsistentCart(cart: Cart): boolean {
+  if (!isUuidV7(cart.saleId) || cart.saleId !== cart.saleId.toLowerCase()) {
+    return false;
+  }
+  const keys = new Set<number>();
+  const productIds = new Set<string>();
+  for (const line of cart.lines) {
+    if (line.key < 1 || line.key >= cart.nextKey || keys.has(line.key)) {
+      return false;
+    }
+    keys.add(line.key);
+    if (line.unitPriceCents <= 0) return false;
+    if (validateQuantity(quantityKindOf(line), line.quantityMilli) !== null) {
+      return false;
+    }
+    if (line.itemType === "manual") {
+      if (line.description.trim() === "") return false;
+    } else {
+      if (productIds.has(line.productId)) return false;
+      productIds.add(line.productId);
+    }
+  }
+  return checkedCart(cart).ok;
+}
