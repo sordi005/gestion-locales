@@ -82,7 +82,7 @@
 - [x] 7.4 Vitest, lint, typecheck, build, `check:client-bundle` y E2E en verde; anotar los números. PR de la tanda B.
   - 2026-12-29: Vitest 278 archivos y 7438 tests; pgTAP 3035 (base recién reseteada); Playwright 353 en verde y 28 salteados por diseño de cada proyecto; lint, formato, typecheck, build y `check:client-bundle` limpios.
   - `catalog-tolerant-search.spec.ts` fallaba a veces: contaba las precargas del menú como si fueran la búsqueda. Ahora las ignora; 15 repeticiones seguidas en verde en PC y celular.
-- [ ] 7.5 **[CHECKPOINT — CEO]** Prueba con su celular antes de mergear. Necesita una caja abierta en el ambiente de prueba: coordinarlo con el Ing. Kioscos. Qué probar: escanear, escanear dos veces, buscar por nombre, un producto por peso, un ítem manual, recargar la página y cerrar sesión con la venta cargada.
+- [x] 7.5 **[CHECKPOINT — CEO]** Prueba con su celular antes de mergear. Necesita una caja abierta en el ambiente de prueba: coordinarlo con el Ing. Kioscos. Qué probar: escanear, escanear dos veces, buscar por nombre, un producto por peso, un ítem manual, recargar la página y cerrar sesión con la venta cargada. **Hecho 2026-12-29** con el OK del CEO; la cámara y un desactivado por peso quedan para las pruebas completas (C-21).
   - Contra la PC hace falta `https`: con `http` por la red, el build de producción no guarda la sesión (cookie `secure`) y el navegador no da la cámara.
 
 ## 8. Tanda C — precio $ 0 (ALTO)
@@ -99,6 +99,6 @@
 
 ## 9. Cierre del change
 
-- [ ] 9.1 Actualizar `CHANGES.md`: estado de C-19 y las "Entregas a otros changes" en C-20, C-21, C-22, C-25, C-26 y C-34.
-- [ ] 9.2 Con las tres tandas mergeadas, `/opsx:archive pos-sale-screen`. Si C-22 o C-35 cambiaron antes el mismo requisito de `app-shell`, rehacer ese delta sobre la spec actual.
-- [ ] 9.3 Avisar al Ing. Kioscos para la ficha de `cepa-hq`.
+- [x] 9.1 Actualizar `CHANGES.md`: estado de C-19 y las "Entregas a otros changes" en C-20, C-21, C-22, C-25, C-26 y C-34.
+- [x] 9.2 Con las tres tandas mergeadas, `/opsx:archive pos-sale-screen`. Si C-22 o C-35 cambiaron antes el mismo requisito de `app-shell`, rehacer ese delta sobre la spec actual.
+- [x] 9.3 Avisar al Ing. Kioscos para la ficha de `cepa-hq`.
