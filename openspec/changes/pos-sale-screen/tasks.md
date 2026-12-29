@@ -54,7 +54,7 @@
 - [x] 4.1 RED → GREEN: `readOpenCashSession` en `features/cash/server.ts` (la creó C-22; C-19 solo la usa).
 - [x] 4.2 RED → GREEN: `vender/page.tsx` con sus tres estados (D1), el panel sin caja con y sin la sección `caja` construida (D2) y la relectura al volver a la pestaña. Sin `loading.tsx`.
 - [x] 4.3 RED → GREEN: `vender` construida en `navigation.ts`; `decideHome` de los tres roles.
-- [ ] 4.4 Ajustar los E2E que esperan `/l/<id>` después de ingresar: buscar todos los `toHaveURL` y `waitForURL`, sin aflojar lo que comprueban. (Escrito; se tilda al correrlos.)
+- [x] 4.4 Ajustar los E2E que esperan `/l/<id>` después de ingresar: buscar todos los `toHaveURL` y `waitForURL`, sin aflojar lo que comprueban.
 
 ## 5. Tanda B — la venta en pantalla (Testing Library)
 
@@ -75,11 +75,15 @@
 
 ## 7. Tanda B — E2E y cierre
 
-- [ ] 7.1 Playwright en PC, solo teclado: 3 productos, cantidad, quitar, buscar, cancelar y `F9`. Anotar cuánto tarda cargar 3 productos (informativo).
-- [ ] 7.2 Playwright `mobile` a 360 px: cámara falsa, búsqueda e ítem manual; controles de 44 px, total a la vista, sin desplazamiento horizontal y barra inferior completa para el `owner`.
-- [ ] 7.3 Playwright: recargar conserva la venta, dos pestañas, otra persona en el mismo navegador, cierre de sesión con aviso, sin conexión, y un local sin caja (Sur).
-- [ ] 7.4 Vitest, lint, typecheck, build, `check:client-bundle` y E2E en verde; anotar los números. PR de la tanda B.
+- [x] 7.1 Playwright en PC, solo teclado: 3 productos, cantidad, quitar, buscar, cancelar y `F9`. Anotar cuánto tarda cargar 3 productos (informativo).
+  - 2026-12-29: 3 productos en 394 ms con el lector simulado (informativo; no mide a una persona).
+- [x] 7.2 Playwright `mobile` a 360 px: cámara falsa, búsqueda e ítem manual; controles de 44 px, total a la vista, sin desplazamiento horizontal y barra inferior completa para el `owner`.
+- [x] 7.3 Playwright: recargar conserva la venta, dos pestañas, otra persona en el mismo navegador, cierre de sesión con aviso, sin conexión, y un local sin caja (Sur).
+- [x] 7.4 Vitest, lint, typecheck, build, `check:client-bundle` y E2E en verde; anotar los números. PR de la tanda B.
+  - 2026-12-29: Vitest 278 archivos y 7438 tests; pgTAP 3035 (base recién reseteada); Playwright 353 en verde y 28 salteados por diseño de cada proyecto; lint, formato, typecheck, build y `check:client-bundle` limpios.
+  - `catalog-tolerant-search.spec.ts` fallaba a veces: contaba las precargas del menú como si fueran la búsqueda. Ahora las ignora; 15 repeticiones seguidas en verde en PC y celular.
 - [ ] 7.5 **[CHECKPOINT — CEO]** Prueba con su celular antes de mergear. Necesita una caja abierta en el ambiente de prueba: coordinarlo con el Ing. Kioscos. Qué probar: escanear, escanear dos veces, buscar por nombre, un producto por peso, un ítem manual, recargar la página y cerrar sesión con la venta cargada.
+  - Contra la PC hace falta `https`: con `http` por la red, el build de producción no guarda la sesión (cookie `secure`) y el navegador no da la cámara.
 
 ## 8. Tanda C — precio $ 0 (ALTO)
 
