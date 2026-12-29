@@ -85,7 +85,7 @@ test.describe("invitación recibida", () => {
     ).toHaveText(PASSWORD_SAVED);
 
     await submitLogin(page, { email: invitedUser.email, password });
-    await expect(page).toHaveURL(`/l/${location.id}/caja`);
+    await expect(page).toHaveURL(`/l/${location.id}/vender`);
     await expect(shellText(page, "Invitada E2E")).toBeVisible();
   });
 });
@@ -137,7 +137,7 @@ test.describe("invitación vencida o usada: la persona pide otro link sola", () 
     await expect(page).toHaveURL("/login?aviso=contrasena-actualizada");
 
     await submitLogin(page, { email: invitedUser.email, password });
-    await expect(page).toHaveURL(`/l/${location.id}/caja`);
+    await expect(page).toHaveURL(`/l/${location.id}/vender`);
     await expect(shellText(page, "Invitada E2E")).toBeVisible();
   });
 
@@ -170,7 +170,7 @@ test.describe("invitación vencida o usada: la persona pide otro link sola", () 
     expect(accepted.data.user?.email_confirmed_at).toBeTruthy();
 
     await submitLogin(page, { email: invitedUser.email, password });
-    await expect(page).toHaveURL(`/l/${location.id}/caja`);
+    await expect(page).toHaveURL(`/l/${location.id}/vender`);
     await expect(shellText(page, "Invitada E2E")).toBeVisible();
   });
 });

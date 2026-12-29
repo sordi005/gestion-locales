@@ -28,9 +28,9 @@ async function shopWith(tenant: Tenant, role: Role): Promise<Shop> {
   return { location, person, url: `/l/${location.id}/caja` };
 }
 
-/** Ingresa por la pantalla; con un solo local, termina en la caja. */
+/** Ingresa por la pantalla, directo a la caja. */
 async function enterCash(page: Page, person: TenantMember, url: string) {
-  await signInThroughUi(page, person);
+  await signInThroughUi(page, person, `/login?next=${encodeURIComponent(url)}`);
   await expect(page).toHaveURL(url);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Caja");
 }

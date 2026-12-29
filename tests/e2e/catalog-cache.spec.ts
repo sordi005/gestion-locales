@@ -89,7 +89,7 @@ test.describe("caché local del catálogo", () => {
       email: seedEmailFor("employee.norte"),
       password: readSeedPassword(),
     });
-    await expect(page).toHaveURL(`/l/${SEED.localCentroNorte}/caja`);
+    await expect(page).toHaveURL(`/l/${SEED.localCentroNorte}/vender`);
 
     // El proveedor sincroniza al montarse: se espera a que la caché se llene.
     await expect
