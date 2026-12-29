@@ -1276,6 +1276,22 @@ describe("Scanner.Camera: pausa por inactividad (6.7)", () => {
     },
   );
 
+  // En la venta (modo continuo) el único botón lleno es "Cobrar".
+  it.each([
+    ["continuous", "outline"],
+    ["single", "default"],
+  ] as const)(
+    "en %s, los botones de abrir y de seguir son de tipo %s",
+    async (mode, variant) => {
+      installWorkingCamera({ kind: "zxing" });
+      setup({ mode });
+      expect(startButton()).toHaveAttribute("data-variant", variant);
+      await tapStart();
+      await advance(2 * MIN);
+      expect(pausedButton()).toHaveAttribute("data-variant", variant);
+    },
+  );
+
   it("tocar el mensaje de pausa reabre la cámara", async () => {
     const { getUserMedia } = installWorkingCamera({ kind: "zxing" });
     setup();

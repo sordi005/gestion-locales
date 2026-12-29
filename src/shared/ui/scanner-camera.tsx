@@ -475,6 +475,9 @@ function useGuideState(status: ScannerStatus, listening: boolean): GuideState {
 // --- Componente --------------------------------------------------------------------
 
 const BAR_BUTTON_CLASS = "h-12 flex-1 text-base";
+/** Destacado sin relleno: borde y texto del color de la marca. */
+const OUTLINE_ACCENT_CLASS =
+  "border-primary text-primary hover:bg-primary/5 hover:text-primary";
 
 export function ScannerCamera({ mode }: ScannerCameraProps) {
   const { focusInput, enabled, submitRaw, status } =
@@ -823,6 +826,12 @@ export function ScannerCamera({ mode }: ScannerCameraProps) {
     phase.kind === "done";
   const guideState = useGuideState(status, showVideo);
   const showHelp = help.visible && phase.kind === "active";
+  // En modo continuo la cámara acompaña a una venta: el único botón lleno de esa
+  // pantalla es "Cobrar". De a un disparo, escanear es la acción principal.
+  const accent =
+    mode === "continuous"
+      ? ({ variant: "outline", className: OUTLINE_ACCENT_CLASS } as const)
+      : ({ variant: "default", className: "" } as const);
 
   return (
     <div
@@ -867,7 +876,11 @@ export function ScannerCamera({ mode }: ScannerCameraProps) {
       {phase.kind === "paused" ? (
         <Button
           type="button"
-          className="h-auto min-h-12 w-full py-2 text-base whitespace-normal"
+          variant={accent.variant}
+          className={cn(
+            "h-auto min-h-12 w-full py-2 text-base whitespace-normal",
+            accent.className,
+          )}
           onClick={() => void openCamera()}
         >
           <Camera aria-hidden="true" data-icon="inline-start" />
@@ -877,7 +890,8 @@ export function ScannerCamera({ mode }: ScannerCameraProps) {
       {phase.kind === "idle" ? (
         <Button
           type="button"
-          className="h-12 w-full text-base"
+          variant={accent.variant}
+          className={cn("h-12 w-full text-base", accent.className)}
           onClick={() => void openCamera()}
         >
           <Camera aria-hidden="true" data-icon="inline-start" />
@@ -958,8 +972,8 @@ export function ScannerCamera({ mode }: ScannerCameraProps) {
           {torchAvailable ? (
             <Button
               type="button"
-              variant={showHelp ? "default" : "outline"}
-              className={BAR_BUTTON_CLASS}
+              variant={showHelp ? accent.variant : "outline"}
+              className={cn(BAR_BUTTON_CLASS, showHelp && accent.className)}
               aria-pressed={torchOn}
               data-emphasis={showHelp ? "true" : undefined}
               onClick={() => void toggleTorch()}
