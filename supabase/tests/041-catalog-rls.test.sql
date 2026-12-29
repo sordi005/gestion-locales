@@ -15,7 +15,7 @@
 --                 B: lo mismo; configuración por local: A en LA, B en L1 y en L2
 begin;
 
-select plan(182);
+select plan(196);
 
 select set_config('tests.org_a', tests.create_org('cr-org-a')::text, true);
 select set_config('tests.org_b', tests.create_org('cr-org-b')::text, true);
@@ -729,6 +729,92 @@ select throws_ok(
   $$update public.products set unit = 'unit' where name = 'Queso por kilo'$$,
   '42501', null,
   'guardia: el employee no le cambia la unidad a un producto por kilo'
+);
+
+-- Precio en $ 0 (C-19, D9): el employee lo corrige UNA vez, con un precio mayor a 0. No puede
+-- sacarlo, dejarlo negativo ni cambiar otra cosa en la misma sentencia.
+select tests.as_postgres();
+insert into public.products (id, organization_id, name, sale_price) values
+  ('00000000-0000-4000-8000-00000000a0c0', current_setting('tests.org_a')::uuid, 'En cero A', 0),
+  ('00000000-0000-4000-8000-00000000b0c0', current_setting('tests.org_b')::uuid, 'En cero B', 0);
+select tests.as_user('beto');
+select throws_ok(
+  $$update public.products set sale_price = null where id = '00000000-0000-4000-8000-00000000a0c0'$$,
+  '42501', null,
+  'guardia $ 0: el employee no pasa a NULL un precio en 0'
+);
+select is(
+  (select sale_price from public.products where id = '00000000-0000-4000-8000-00000000a0c0'),
+  0.00,
+  'guardia $ 0: el precio sigue en 0'
+);
+select throws_ok(
+  $$update public.products set sale_price = -5 where id = '00000000-0000-4000-8000-00000000a0c0'$$,
+  '42501', null,
+  'guardia $ 0: el employee no lo pasa a un precio negativo'
+);
+select throws_ok(
+  $$update public.products set sale_price = 700, name = 'Renombrado' where id = '00000000-0000-4000-8000-00000000a0c0'$$,
+  '42501', null,
+  'guardia $ 0: el employee no cambia el nombre junto con la corrección'
+);
+select is(
+  pg_temp.affected($$update public.products set sale_price = 900 where id = '00000000-0000-4000-8000-00000000b0c0'$$),
+  0::bigint,
+  'guardia $ 0: el employee de A no toca un producto en 0 de B (0 filas)'
+);
+select tests.as_postgres();
+select is(
+  (select sale_price from public.products where id = '00000000-0000-4000-8000-00000000b0c0'),
+  0.00,
+  'guardia $ 0: el producto de B sigue en 0'
+);
+select tests.as_user('beto');
+select throws_ok(
+  $$update public.products set sale_price = 0 where id = '00000000-0000-4000-8000-00000000a001'$$,
+  '42501', null,
+  'guardia $ 0: el employee no pasa a 0 un precio mayor a 0'
+);
+select is(
+  pg_temp.affected($$update public.products set sale_price = 900 where id = '00000000-0000-4000-8000-00000000a0c0'$$),
+  1::bigint,
+  'guardia $ 0: el employee corrige un precio en 0 por UPDATE directo (1 fila)'
+);
+select is(
+  (select sale_price from public.products where id = '00000000-0000-4000-8000-00000000a0c0'),
+  900.00,
+  'guardia $ 0: quedó en 900'
+);
+select tests.as_postgres();
+-- Por la API directa no hay ajuste de origen: manda el rol (quick_create). La pantalla de venta
+-- usa la RPC, que registra sale_counter (042).
+select is(
+  (select (old_price, new_price, source, changed_by = tests.get_user_id('beto'))::text
+     from public.price_changes
+    where product_id = '00000000-0000-4000-8000-00000000a0c0' and old_price is not null),
+  '(0.00,900.00,quick_create,t)',
+  'guardia $ 0: la corrección directa queda en el historial con el employee como actor'
+);
+select tests.as_user('beto');
+select throws_ok(
+  $$update public.products set sale_price = 950 where id = '00000000-0000-4000-8000-00000000a0c0'$$,
+  '42501', null,
+  'guardia $ 0: ya corregido, el employee no lo vuelve a cambiar'
+);
+select throws_ok(
+  $$update public.products set sale_price = 0 where id = '00000000-0000-4000-8000-00000000a0c0'$$,
+  '42501', null,
+  'guardia $ 0: ya corregido, no lo devuelve a 0'
+);
+select throws_ok(
+  $$update public.products set sale_price = null where id = '00000000-0000-4000-8000-00000000a0c0'$$,
+  '42501', null,
+  'guardia $ 0: ya corregido, no lo borra'
+);
+select is(
+  (select sale_price from public.products where id = '00000000-0000-4000-8000-00000000a0c0'),
+  900.00,
+  'guardia $ 0: el precio corregido no cambió'
 );
 
 -- "El dueño no tiene la restricción" (y el manager tampoco)
