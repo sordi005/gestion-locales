@@ -19,7 +19,7 @@
 | La venta ya estaba registrada con otros datos | Muestra su número y ofrece empezar otra |
 | Un producto cambió o se desactivó | Vuelve a la lista y marca cuál es |
 
-Hay **dos preguntas** al final (P1 y P2).
+Hay **dos preguntas** al final: P1 ya está respondida (A) y falta P2.
 
 ## Context
 
@@ -187,6 +187,8 @@ Sin cambios en la base. Volver atrás es revertir el PR: la versión anterior de
 ## Preguntas para el CEO
 
 ### P1. Se cortó internet justo al cobrar y no sabemos si la venta quedó. ¿El cajero puede dejarla y seguir con otra?
+
+**Decidido el 2026-12-29: A.** Respuesta del CEO: "lo que tú recomiendes" (corregido el tipeo), sobre la recomendación A.
 
 - **A (recomendada)**: primero tiene que reintentar. Si vuelve a fallar, aparece "Dejarla y empezar otra", que avisa: "Puede haber quedado registrada. Anotala para revisarla". En el kiosco: el mostrador no se traba nunca, y queda claro que hay algo para revisar.
 - **B**: no puede seguir hasta que el sistema conteste. En el kiosco: nunca queda una venta en duda, pero si algo falla el cajero no puede vender en ese aparato.
