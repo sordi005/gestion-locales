@@ -53,7 +53,7 @@ La pantalla de cambio de precio y el formulario del producto SHALL mostrar el ma
 - **THEN** recibe `CA-E04` y el precio no cambia
 
 ### Requirement: Historial de precios del producto
-La ficha del producto SHALL mostrar a `owner` y `manager` los últimos 20 cambios de `price_changes` de ese producto, del más nuevo al más viejo, con fecha y hora local (`formatLocalDateTime`), precio anterior ("—" si no había) y nuevo con `formatArs`, origen en castellano (`manual` → "Cambio manual", `quick_create` → "Alta rápida", `bulk_update` → "Actualización masiva", `bulk_revert` → "Reversión", `catalog_import` → "Importación") y quién lo hizo (nombre del perfil si es visible; si no, "Otra persona"; sin usuario, "Sistema"). El historial MUST leerse solo para esos roles y MUST NOT cruzar al cliente de un `employee`. El historial completo y la reversión son de C-53.
+La ficha del producto SHALL mostrar a `owner` y `manager` los últimos 20 cambios de `price_changes` de ese producto, del más nuevo al más viejo, con fecha y hora local (`formatLocalDateTime`), precio anterior ("—" si no había) y nuevo con `formatArs`, origen en castellano (`manual` → "Cambio manual", `quick_create` → "Alta rápida", `bulk_update` → "Actualización masiva", `bulk_revert` → "Reversión", `catalog_import` → "Importación", `sale_counter` → "Puesto en la venta") y quién lo hizo (nombre del perfil si es visible; si no, "Otra persona"; sin usuario, "Sistema"). El historial MUST leerse solo para esos roles y MUST NOT cruzar al cliente de un `employee`. El historial completo y la reversión son de C-53.
 
 #### Scenario: Historial después de dos cambios
 - **WHEN** el `owner` cambia el precio dos veces y abre la ficha
@@ -62,6 +62,10 @@ La ficha del producto SHALL mostrar a `owner` y `manager` los últimos 20 cambio
 #### Scenario: Perfil no visible
 - **WHEN** el `manager` ve un cambio hecho por alguien cuyo perfil RLS no le deja leer
 - **THEN** la fila dice "Otra persona"
+
+#### Scenario: Precio $ 0 corregido en la venta
+- **WHEN** un empleado corrigió un $ 0 a $ 850,00 desde la venta y el `owner` abre la ficha
+- **THEN** ve la fila "Puesto en la venta" de $ 0,00 a $ 850,00
 
 ### Requirement: Precio de productos por peso
 Para un producto con unidad `kg`, el precio y el costo SHALL mostrarse y escribirse como precio por kilo, con el sufijo "/ kg" en el listado, la ficha y el cambio de precio (RN-CA-10). **Suposición** (tarea 0.1, PQ-12 abierta): el precio por kilo es el modelo; si PQ-12 decide otra cosa, lo ajusta el change que la resuelva.

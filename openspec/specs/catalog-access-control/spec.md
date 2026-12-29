@@ -2,7 +2,6 @@
 
 ## Purpose
 Define los privilegios y las políticas RLS que controlan quién lee y escribe el catálogo según rol, local, estado de la organización y membresía, incluido el alta rápida del employee y el acceso de solo lectura del super-admin, y las pruebas de aislamiento A↔B que lo verifican.
-
 ## Requirements
 ### Requirement: Privilegios mínimos en las tablas de catálogo
 Sobre las seis tablas de catálogo, `anon` MUST NOT tener ningún privilegio y `authenticated` SHALL tener solo estos (los demás se revocan explícitamente, sin depender de los privilegios por defecto del proyecto):
@@ -74,7 +73,7 @@ Sobre las seis tablas de catálogo, `anon` MUST NOT tener ningún privilegio y `
 ### Requirement: El `employee` solo hace alta rápida y pone el precio inicial
 Un trigger `BEFORE INSERT OR UPDATE` sobre `products` (`private.guard_employee_product_write()`, `security invoker`, primero entre los `BEFORE` de la tabla) SHALL aplicar, cuando `private.org_role(organization_id) = 'employee'`, estas reglas (RN-CA-05, RN-PC-01, RBAC 03):
 - en INSERT, `reference_cost`, `reference_cost_source`, `preferred_supplier_id`, `quick_sale_position` y `quick_sale_label` MUST ser NULL (puede cargar nombre, marca, categoría, unidad, controles de stock y vencimiento y precio);
-- en UPDATE, MUST poder cambiar únicamente `sale_price`, y solo si el valor anterior era NULL; cualquier otra columna cambiada (comparando la fila sin `sale_price`, `sale_price_updated_at`, `reference_cost_updated_at` ni `updated_at`) o un producto que ya tenía precio MUST rechazarse con `42501` y un mensaje en español.
+- en UPDATE, MUST poder cambiar únicamente `sale_price`, y solo si el valor anterior era NULL, o era `0` y el nuevo es mayor a 0; cualquier otra columna cambiada (comparando la fila sin `sale_price`, `sale_price_updated_at`, `reference_cost_updated_at` ni `updated_at`) o un producto que ya tenía un precio mayor a 0 MUST rechazarse con `42501` y un mensaje en español.
 Para `owner`, `manager` y escrituras sin usuario (`postgres`, `service_role`, seed) el trigger MUST NOT restringir nada. La regla MUST valer igual por la RPC de precio inicial y por un `UPDATE` directo de la API.
 
 #### Scenario: Alta rápida con precio desde la venta
@@ -100,6 +99,14 @@ Para `owner`, `manager` y escrituras sin usuario (`postgres`, `service_role`, se
 #### Scenario: El dueño no tiene la restricción
 - **WHEN** el `owner` de A cambia el precio y el nombre de un producto que ya tenía precio
 - **THEN** la actualización se acepta
+
+#### Scenario: Corregir un precio en $ 0
+- **WHEN** el `employee` de A ejecuta `update products set sale_price = 900` sobre un producto con `sale_price = 0`
+- **THEN** afecta 1 fila y el producto queda con precio 900
+
+#### Scenario: Sacar el $ 0 sin poner un precio
+- **WHEN** el `employee` de A pasa a NULL el precio de un producto con `sale_price = 0`
+- **THEN** la base responde `42501` y el precio sigue en 0
 
 ### Requirement: Políticas de `product_location_settings`
 `product_location_settings` SHALL tener políticas `TO authenticated`: SELECT si `has_location_access(location_id)` o `is_platform_admin()`; INSERT y UPDATE (`USING` = `WITH CHECK`) si `location_role(location_id) in ('owner','manager')` y `org_is_active(organization_id)`. Sin política de DELETE.
@@ -189,3 +196,4 @@ Además de los tests pgTAP, el acceso a las seis tablas de catálogo SHALL proba
 #### Scenario: anon no lee el catálogo
 - **WHEN** se consultan las seis tablas con la clave publicable y sin sesión
 - **THEN** cada una responde `42501`
+
