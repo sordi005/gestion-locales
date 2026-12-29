@@ -38,6 +38,8 @@ const EXCEPTIONS: Record<string, string> = {
     "pública: primer paso de los links de email; no toca Supabase en el GET (un antivirus lo abre por adelantado) y valida los parámetros con Zod",
   "src/app/auth/callback/route.ts":
     "pública: canje del código PKCE de un email; se llama sin sesión previa y el destino es siempre una ruta fija",
+  "src/app/api/ping/route.ts":
+    "pública: solo dice que el servidor responde (204 vacío, C-22); no lee datos, ni la sesión, ni la base",
   "src/features/auth/actions.ts#login":
     "sin sesión por definición: es el ingreso",
   "src/features/auth/actions.ts#requestPasswordReset":

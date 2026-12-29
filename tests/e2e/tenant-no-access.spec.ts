@@ -27,9 +27,9 @@ test.describe("membresía deshabilitada en medio de la sesión", () => {
       locations: [centro],
     });
     await signInThroughUi(page, employee);
-    await expect(page).toHaveURL(`/l/${centro.id}`);
+    await expect(page).toHaveURL(`/l/${centro.id}/caja`);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Local Centro" }),
+      page.getByRole("heading", { level: 1, name: "Caja" }),
     ).toBeVisible();
     expect(
       (await context.cookies()).some(({ name }) => SESSION_COOKIE.test(name)),
@@ -138,7 +138,7 @@ test.describe("la salida por falta de acceso sin JavaScript", () => {
       storageState: await (async () => {
         const page = await withScripts.newPage();
         await signInThroughUi(page, employee);
-        await expect(page).toHaveURL(`/l/${centro.id}`);
+        await expect(page).toHaveURL(`/l/${centro.id}/caja`);
         return withScripts.storageState();
       })(),
     });
@@ -244,7 +244,7 @@ test.describe("pierde un local pero conserva otro", () => {
         (await context.cookies()).some(({ name }) => SESSION_COOKIE.test(name)),
       ).toBe(true);
       await page.goto("/");
-      await expect(page).toHaveURL(`/l/${centro.id}`);
+      await expect(page).toHaveURL(`/l/${centro.id}/caja`);
     } finally {
       await second.dispose();
     }
@@ -261,9 +261,9 @@ test.describe("enlace a la salida con acceso", () => {
     }) => {
       await page.goto("/auth/sin-acceso");
 
-      await expect(page).toHaveURL(`/l/${LOCAL_CENTRO_NORTE}`);
+      await expect(page).toHaveURL(`/l/${LOCAL_CENTRO_NORTE}/caja`);
       await expect(
-        page.getByRole("heading", { level: 1, name: "Local Centro" }),
+        page.getByRole("heading", { level: 1, name: "Caja" }),
       ).toBeVisible();
       expect(
         (await context.cookies()).some(({ name }) => SESSION_COOKIE.test(name)),

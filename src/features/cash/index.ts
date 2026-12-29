@@ -21,3 +21,5 @@ export type {
   CountDetailError,
   PreviousClose,
 } from "./domain/cash";
+export { cashOpenHref, parseReturnTo } from "./domain/open-href";
+export type { CashReturnTo } from "./domain/open-href";

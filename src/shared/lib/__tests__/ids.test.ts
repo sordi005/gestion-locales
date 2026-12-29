@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isUuidV7, newSaleId } from "@/shared/lib/ids";
+import { isUuidV7, newCashMovementId, newSaleId } from "@/shared/lib/ids";
 
 const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -78,6 +78,22 @@ describe("newSaleId: únicos y ordenados en el tiempo", () => {
     const ids = Array.from({ length: 10_000 }, () => newSaleId());
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([...ids].sort());
+  });
+});
+
+describe("newCashMovementId: la llave de reintento de un movimiento de caja", () => {
+  it("tiene el formato de UUID v7 y no se repite", () => {
+    const ids = Array.from({ length: 1_000 }, () => newCashMovementId());
+    expect(ids.every((id) => isUuidV7(id) && UUID_V7.test(id))).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("con el mismo instante y el mismo azar da el mismo id, igual que newSaleId", () => {
+    const options = { now: 1792713600000, random: new Uint8Array(16) };
+    expect(newCashMovementId(options)).toBe(
+      "01a1660e-ac00-7000-8000-000000000000",
+    );
+    expect(newCashMovementId(options)).toBe(newSaleId(options));
   });
 });
 

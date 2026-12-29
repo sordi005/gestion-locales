@@ -455,6 +455,8 @@ Todas las vistas se crean **`WITH (security_invoker = true)`**: sin eso corren c
 | `stock_events` (vista) | `UNION ALL` de: ingresos (`purchase_items` de compras `registered`, +), **ventas** (`sale_items` con `item_type = product` de ventas `completed` y productos con `tracks_stock`, −, en `sold_at`), mermas (`registered`, −) y observaciones (`stock_count_items` de conteos `closed`, sumadas por conteo y producto) | El stock **no se guarda**: se calcula (DD-06, 05 §Fórmulas) |
 | `product_costs` (vista) | Por producto: `sale_price`, `reference_cost`, `unit_cost` y `cost_basis`. Hasta C-31 `unit_cost` es `reference_cost`; después, el costo del último ingreso | Cascadas de costo (RN-PC-07) y de valorización (RN-ME-03) |
 | `cash_session_balances` (vista) | Por sesión: `opening_float` + pagos en efectivo confirmados + aportes − gastos − pagos a proveedor − retiros − devoluciones | Efectivo esperado en vivo (RN-CJ-06). Solo sesiones abiertas, y solo para `owner`/`manager` del local y el super-admin: el `employee` recibe 0 filas (arqueo ciego, DD-40). La fórmula vive en `private.cash_session_breakdown` |
+| `cash_session_live_method_totals` (vista) | Por sesión abierta y medio con pagos `confirmed`: `amount` (suma de lo aplicado) y `payments_count` | Lo cobrado en el turno, en vivo (C-22). La fila del efectivo llega solo a `owner`/`manager` del local y al super-admin, con el mismo filtro que `cash_session_balances` (DD-40). Las cerradas se leen de `cash_session_method_totals` |
+| `cash_session_is_forgotten(session)` (función) | `true` si la sesión está abierta y supera `private.cash_session_forgotten_after()` | El límite de 16 horas (RN-CJ-14) no se repite en la app. NULL si quien llama no ve la sesión |
 | `stats_*(location_ids, from, to)` (RPC) | Agregados por día, hora, sesión, medio, producto, categoría y proveedor | 05 §RN-ES; agrupamiento en la zona del local |
 
 ## Índices relevantes
@@ -515,7 +517,7 @@ Abreviaturas de la tabla: **ORG** = `org_role(organization_id) IS NOT NULL` · *
 | `fiscal_documents` | O/M | — (Etapa 0: nadie; Etapa 2: integración server-only) | — | — |
 | `cash_registers` | LOC | ADM u O | ADM u O | — |
 | `cash_sessions` | LOC | LOC (abrir) | cierre con arqueo: LOC; cierre forzado: O/M | — |
-| `cash_movements` | LOC | LOC con sesión abierta | solo anulación: O/M, con la sesión abierta | — |
+| `cash_movements` | LOC | LOC con sesión abierta; el cliente puede mandar el `id` para reintentar sin duplicar | solo anulación: O/M, con la sesión abierta | — |
 | `cash_session_method_totals` | LOC | RPC `close_cash_session` | `declared_amount`: O/M | — |
 | `purchases`, `purchase_items`, `lots`, `lot_actions`, `waste_records` | LOC | LOC | según matriz de 03 | — |
 | `stock_counts`, `stock_count_items`, `stock_count_results` | LOC | LOC (abrir/cerrar: O/M) | conteos cerrados: sin UPDATE (append-only) | — |

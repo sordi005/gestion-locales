@@ -75,7 +75,7 @@ export type OwnerSession = {
 
 /**
  * Le da al tenant un local y una dueña con contraseña conocida, ingresa por la UI y
- * deja la sesión puesta en `page`. Termina en el inicio de su local.
+ * deja la sesión puesta en `page`. Termina en la caja de su local.
  */
 export async function signInAsNewOwner(
   page: Page,
@@ -89,7 +89,7 @@ export async function signInAsNewOwner(
     fullName: options.fullName ?? "Dueña E2E Catálogo",
   });
   await signInThroughUi(page, owner);
-  await expect(page).toHaveURL(`/l/${location.id}`);
+  await expect(page).toHaveURL(`/l/${location.id}/caja`);
   const orgId = tenant.organization.id;
   return { owner, location, orgId, catalogUrl: catalogPath(orgId) };
 }

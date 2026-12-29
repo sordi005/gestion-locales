@@ -71,6 +71,7 @@ export const DOMAIN_ERROR_CODES = [
   "CJ-E07",
   "CJ-E08",
   "CJ-E09",
+  "CJ-E10",
 ] as const;
 
 export type DomainErrorCode = (typeof DOMAIN_ERROR_CODES)[number];
@@ -124,6 +125,10 @@ export const DOMAIN_ERROR_MESSAGES: Readonly<Record<DomainErrorCode, string>> =
     "CJ-E08": "La caja está cerrada y no se puede modificar.",
     "CJ-E09":
       "Lo cargado para cerrar no es válido. Revisá el total, los billetes, los montos por medio o la nota.",
+    // "No sé si se guardó" una apertura, un movimiento o una anulación (C-22, D12): no
+    // afirma que falló, y es lo único que se reintenta tal cual.
+    "CJ-E10":
+      "No pudimos confirmar si se guardó. Volvé a intentar: no se va a duplicar.",
   };
 
 /** Datos de contexto del error: solo valores serializables. */

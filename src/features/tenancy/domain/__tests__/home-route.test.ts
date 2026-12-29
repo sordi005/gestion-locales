@@ -138,7 +138,7 @@ describe("decideHome", () => {
 
       expect(decideHome(ctx, "desktop", SECTIONS)).toEqual({
         type: "redirect",
-        to: "/l/loc-b",
+        to: "/l/loc-b/caja",
       });
     });
 
@@ -162,13 +162,13 @@ describe("decideHome", () => {
     });
   });
 
-  describe("un local, en C-06 (registro real: solo el inicio construido)", () => {
+  describe("un local, con el registro real (C-22: Caja construida, Vender todavía no)", () => {
     it.each([
-      ["employee.norte", `/l/${LOC_NORTE_CENTRO}`],
-      ["manager.sur", `/l/${LOC_SUR_CENTRO}`],
-      ["employee.sur", `/l/${LOC_SUR_CENTRO}`],
-      ["owner.norte", `/l/${LOC_NORTE_CENTRO}`],
-    ] as const)("%s termina en el inicio de su local", (user, to) => {
+      ["employee.norte", `/l/${LOC_NORTE_CENTRO}/caja`],
+      ["manager.sur", `/l/${LOC_SUR_CENTRO}/caja`],
+      ["employee.sur", `/l/${LOC_SUR_CENTRO}/caja`],
+      ["owner.norte", `/l/${LOC_NORTE_CENTRO}/caja`],
+    ] as const)("%s termina en la caja de su local", (user, to) => {
       for (const device of DEVICES) {
         expect(decideHome(contextOf(user), device, SECTIONS)).toEqual({
           type: "redirect",
@@ -306,10 +306,12 @@ describe("decideHome", () => {
     it.each(
       ROLES.flatMap((role) => DEVICES.map((device) => [role, device] as const)),
     )("%s en %s", (role, device) => {
-      expect(decideHome(oneLocation(role), device, SECTIONS)).toEqual({
-        type: "redirect",
-        to: `/l/${LOC}`,
-      });
+      expect(decideHome(oneLocation(role), device, built("productos"))).toEqual(
+        {
+          type: "redirect",
+          to: `/l/${LOC}`,
+        },
+      );
     });
 
     it("con un registro vacío también", () => {
@@ -364,7 +366,7 @@ describe("decideHome", () => {
 
     expect(decideHome(buildTenantContext(rows), "desktop", SECTIONS)).toEqual({
       type: "redirect",
-      to: `/l/${LOC_SUR_CENTRO}`,
+      to: `/l/${LOC_SUR_CENTRO}/caja`,
     });
   });
 });

@@ -51,6 +51,12 @@ isOneToOne: false
       foreignKeyName: "cash_movements_session_fkey"
       columns: ["cash_session_id","location_id","organization_id"]
 isOneToOne: false
+      referencedRelation: "cash_session_live_method_totals"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "cash_movements_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
       referencedRelation: "cash_sessions"
       referencedColumns: ["id","location_id","organization_id"]
     },{
@@ -107,6 +113,12 @@ isOneToOne: false
       foreignKeyName: "cash_session_method_totals_session_fkey"
       columns: ["cash_session_id","location_id","organization_id"]
 isOneToOne: false
+      referencedRelation: "cash_session_live_method_totals"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "cash_session_method_totals_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
       referencedRelation: "cash_sessions"
       referencedColumns: ["id","location_id","organization_id"]
     }
@@ -127,6 +139,12 @@ isOneToOne: false
       columns: ["previous_session_id","location_id","organization_id"]
 isOneToOne: false
       referencedRelation: "cash_session_balances"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "cash_sessions_previous_session_fkey"
+      columns: ["previous_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_session_live_method_totals"
       referencedColumns: ["cash_session_id","location_id","organization_id"]
     },{
       foreignKeyName: "cash_sessions_previous_session_fkey"
@@ -526,6 +544,12 @@ isOneToOne: false
       foreignKeyName: "sales_cash_session_fkey"
       columns: ["cash_session_id","location_id","organization_id"]
 isOneToOne: false
+      referencedRelation: "cash_session_live_method_totals"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "sales_cash_session_fkey"
+      columns: ["cash_session_id","location_id","organization_id"]
+isOneToOne: false
       referencedRelation: "cash_sessions"
       referencedColumns: ["id","location_id","organization_id"]
     },{
@@ -539,6 +563,12 @@ isOneToOne: false
       columns: ["voided_in_session_id","location_id","organization_id"]
 isOneToOne: false
       referencedRelation: "cash_session_balances"
+      referencedColumns: ["cash_session_id","location_id","organization_id"]
+    },{
+      foreignKeyName: "sales_voided_in_session_fkey"
+      columns: ["voided_in_session_id","location_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "cash_session_live_method_totals"
       referencedColumns: ["cash_session_id","location_id","organization_id"]
     },{
       foreignKeyName: "sales_voided_in_session_fkey"
@@ -586,6 +616,13 @@ isOneToOne: false
             "cash_session_balances": {
                   Row: {
                     "cash_sales": number | null,"cash_session_id": string | null,"deposits": number | null,"expected_cash": number | null,"expenses": number | null,"location_id": string | null,"opening_float": number | null,"organization_id": string | null,"refunds": number | null,"supplier_payments": number | null,"withdrawals": number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"cash_session_live_method_totals": {
+                  Row: {
+                    "amount": number | null,"cash_session_id": string | null,"location_id": string | null,"method_kind": string | null,"method_name": string | null,"organization_id": string | null,"payment_method_id": string | null,"payments_count": number | null
                   }
                   Relationships: [
                     
@@ -665,6 +702,9 @@ isOneToOne: false
                            },
 "admin_update_shared_product":
 { Args: { "p_barcode": string,"p_brand"?: string,"p_name": string,"p_presentation"?: string }; Returns: undefined
+                           },
+"cash_session_is_forgotten":
+{ Args: { "p_session_id": string }; Returns: boolean
                            },
 "close_cash_session":
 { Args: { "p_count_detail"?: Json,"p_counted_cash": number,"p_declared_by_method"?: Json,"p_note"?: string,"p_session_id": string }; Returns: {

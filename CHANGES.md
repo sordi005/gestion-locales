@@ -972,6 +972,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - **Notas de C-05 (para este change)**: registrar la limpieza del carrito y del borrador de la venta en `src/app/logout-cleanups.tsx` (`registerLogoutCleanup`, ver la nota de C-11). Con cookies `httpOnly` no hay Supabase directo desde el navegador: el cobro y la sincronización pasan por Server Actions o Route Handlers. **Antes** de registrar una limpieza que toque ventas sin sincronizar (DD-31) hay que resolver el contrato de la nota de C-11: distinguir "no se pudo verificar la sesión" de "no hay sesión", no borrar por montar `/login` y dejar que la limpieza conserve lo pendiente.
   - **Notas de C-13 (decisión del fundador, 2026-11-18)**: un producto sin precio (`NULL` o $ 0) **no se rechaza**. `addProduct` devuelve `needs_price` y la pantalla ofrece dos caminos. (a) Ponerle el precio en el mostrador: **cualquier empleado** puede, el precio **se guarda en el catálogo** y la línea entra con `priceSource: "set_at_sale"`, así que el stock se mueve normal. (b) Venderlo como ítem manual (`F8`). Si guardar el precio falla, igual se vende con `set_at_sale` y un aviso: nunca dejar de vender. **Conflicto de permisos a resolver acá**: con precio `NULL` ya sirve `set_initial_sale_price`, pero con $ 0 chocan RN-PC-01, la matriz de KB 03 y la spec `catalog-price-editing` (el `employee` recibe CA-E04). Recomendado: tratar $ 0 igual que `NULL` y registrar el cambio en `price_changes` con origen `sale_counter`. Detalle en "Entregas a otros changes" del design de C-13.
   - **Notas de C-16**: la RPC rechaza un precio de $ 0 (VT-E04) y un producto inactivo (VT-E05), con `details.line_no` para marcar la línea. Un precio distinto al de lista y el stock negativo no frenan la venta.
+  - **Notas de C-22**: el botón "Abrir la caja" de la tanda B es un enlace a `cashOpenHref(locationId, { returnTo: "vender" })` (de `@/features/cash`); después de abrir, la caja ofrece volver a Vender. La caja abierta se lee con `readOpenCashSession` de `@/features/cash/server`. Falta el test de ida y vuelta que conserve el carrito. Al construir "Vender", al dueño le aparece "Más" en la barra del celular: probarla a 360 px en Playwright. Antes de un `router.refresh()` conviene comprobar la red como en `use-cash-refresh.ts`: si falla, Next recarga la página entera.
 - **Dependencias**: C-10, C-11, C-12, C-13, C-14, C-06, C-65
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -1027,7 +1028,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-22] `cash-open-movements-ui`
-- **Estado**: `[ ]` propuesta escrita (2026-12-19, en `openspec/changes/cash-open-movements-ui/`); diseño, P1 a P3 y migración aprobados por el fundador el 2026-12-19; falta el apply · Prioridad **D1** · ✅ PQ-05, PQ-15 (DD-38)
+- **Estado**: `[~]` propuesta en `openspec/changes/cash-open-movements-ui/` mergeada (2026-12-19, [PR 76](https://github.com/sordi005/gestion-locales/pull/76)); diseño, P1 a P3 y migración aprobados por el fundador; **implementado (2026-12-28), PR abierto: falta la prueba del fundador en su celular y su "dale"** · Prioridad **D1** · ✅ PQ-05, PQ-15 (DD-38)
 - **Scope**: Apertura de caja, movimientos y caja en vivo (US-040, US-041, US-043 parcial)
   - `/l/[id]/caja`: abrir la caja proponiendo lo contado en el cierre anterior; si cambia el monto muestra la diferencia entre turnos (RN-CJ-03); sesión olvidada abierta → pide cerrarla primero (CJ-E02); aviso con una sesión abierta hace más de 16 h (RN-CJ-14)
   - Movimientos: gasto (descripción obligatoria), pago a proveedor (proveedor; la compra opcional la vincula C-33), retiro y aporte; anular un movimiento (`owner`/`manager`, sesión abierta)
@@ -1057,6 +1058,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Server Action `closeCashSession` con mapeo de CJ-E*
   - Tests: Vitest (arqueo y denominaciones), Playwright PC solo teclado: cierre con diferencia −300 y nota (ejemplo de 13 §6.2), cierre sin diferencia, venta rechazada tras el cierre
   - **Notas de C-17**: el orden del cierre cambió con DD-40 P1: declarar → nota sin ver la diferencia → cerrar → recién ahí el resumen. La RPC `close_cash_session(p_session_id, p_counted_cash, p_count_detail, p_declared_by_method, p_note)` devuelve la fila cerrada con `closing_snapshot`; `CJ-E05` llega sin montos y `CJ-E09` marca datos inválidos. El detalle de billetes valida con `countDetailTotalCents`
+  - **Notas de C-22**: cuando otra persona cierra la caja, la pantalla abierta en otro celular cambia sola a "cerrada". Si ahí había un movimiento sin confirmar, el aviso manda a mirar una lista que ya no está: resolver ese texto acá. El monto propuesto para abrir ya sigue al último cierre mientras nadie lo toque.
 - **Dependencias**: C-22, C-17
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1093,6 +1095,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Anular: motivo obligatorio; **"anular y rehacer"** abre un carrito nuevo con otro `id` y las mismas líneas (usa el estado de C-19); si la sesión de la venta ya cerró, informa "posterior al cierre" y ofrece registrar el movimiento `refund` en la sesión abierta (C-22)
   - Permisos en la UI espejo de `void-policy` (C-18); errores VT-E08, VT-E09 y VT-E10 con mensajes claros; el `employee` ve y anula solo lo permitido
   - Tests: Vitest, Playwright PC solo teclado: vender → anular con motivo → el esperado de caja baja; anular y rehacer; anulación posterior al cierre con devolución
+  - **Notas de C-22**: `voidCashMovement` no anula devoluciones (`refund`), tampoco en el servidor: las maneja este change.
 - **Dependencias**: C-18, C-24, C-22
 - **Governance**: ALTO
 - **Leer antes**:

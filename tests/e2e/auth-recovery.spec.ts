@@ -202,7 +202,7 @@ test.describe("recupero completo", () => {
     await expect(invalidCredentials).toHaveText(INVALID_CREDENTIALS);
 
     await submitLogin(page, { email: isolatedUser.email, password });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
     await expect(shellText(page, isolatedUser.email)).toBeVisible();
   });
 
@@ -271,11 +271,11 @@ test.describe("recupero completo", () => {
       email: isolatedUser.email,
       password: isolatedUser.password,
     });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
 
     await page.goto("/actualizar-contrasena");
 
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
   });
 
   test("sin sesión, /actualizar-contrasena lleva a /login", async ({
@@ -465,7 +465,7 @@ test.describe("canje de código PKCE en /auth/callback (emails de staging)", () 
     await submitNewPassword(page, { password });
     await expect(page).toHaveURL("/login?aviso=contrasena-actualizada");
     await submitLogin(page, { email: isolatedUser.email, password });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
   });
 
   test("abierto en otro navegador (sin la cookie del verificador): muestra el aviso de link inválido", async ({

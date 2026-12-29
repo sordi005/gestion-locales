@@ -373,6 +373,7 @@ Las Server Actions devuelven `Result<T, E>` con estos códigos (la UI los traduc
 | CJ-E07 | Sin permiso (cierre forzado, anulación de movimiento) |
 | CJ-E08 | La sesión está cerrada y es inmutable |
 | CJ-E09 | Conteo o declaración inválidos al cerrar (contado, detalle de billetes, monto declarado por medio o nota) |
+| CJ-E10 | No se pudo confirmar si se guardó la apertura, el movimiento o la anulación; reintentar es seguro |
 
 ## 11. Tests requeridos (Strict TDD)
 

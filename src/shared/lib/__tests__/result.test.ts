@@ -128,13 +128,14 @@ const KB_13_SECTION_10_CODES = [
   "CJ-E07",
   "CJ-E08",
   "CJ-E09",
+  "CJ-E10",
 ] as const;
 
 describe("catálogo de códigos de error de dominio", () => {
-  it("DOMAIN_ERROR_CODES coincide con la tabla de KB 13 §10: mismo orden, 30, sin repetidos", () => {
+  it("DOMAIN_ERROR_CODES coincide con la tabla de KB 13 §10: mismo orden, 31, sin repetidos", () => {
     expect([...DOMAIN_ERROR_CODES]).toStrictEqual([...KB_13_SECTION_10_CODES]);
-    expect(DOMAIN_ERROR_CODES).toHaveLength(30);
-    expect(new Set(DOMAIN_ERROR_CODES).size).toBe(30);
+    expect(DOMAIN_ERROR_CODES).toHaveLength(31);
+    expect(new Set(DOMAIN_ERROR_CODES).size).toBe(31);
   });
 
   // Arqueo ciego (DD-40, C-17): el aviso de que el conteo no coincide no puede
@@ -152,6 +153,15 @@ describe("catálogo de códigos de error de dominio", () => {
   it("el mensaje de VT-E13 dice que reintentar no duplica la venta", () => {
     expect(DOMAIN_ERROR_MESSAGES["VT-E13"]).toMatch(/volvé a intentar/i);
     expect(DOMAIN_ERROR_MESSAGES["VT-E13"]).toMatch(/no se va a duplicar/i);
+  });
+
+  // CJ-E10 = "no sé si se guardó": lo mismo, para la apertura, el movimiento y la anulación.
+  it("el mensaje de CJ-E10 no afirma que falló y dice que reintentar no duplica", () => {
+    expect(DOMAIN_ERROR_MESSAGES["CJ-E10"]).toMatch(
+      /no pudimos confirmar si se guardó/i,
+    );
+    expect(DOMAIN_ERROR_MESSAGES["CJ-E10"]).toMatch(/volvé a intentar/i);
+    expect(DOMAIN_ERROR_MESSAGES["CJ-E10"]).toMatch(/no se va a duplicar/i);
   });
 
   it("DomainErrorCode es la unión de los códigos del catálogo", () => {
@@ -233,6 +243,8 @@ describe("isDomainErrorCode", () => {
     ["VT-E14", true],
     ["CJ-E08", true],
     ["CJ-E09", true],
+    ["CJ-E10", true],
+    ["CJ-E11", false],
     ["PA-E04", true],
     ["vt-e01", false],
     ["VT-E15", false],

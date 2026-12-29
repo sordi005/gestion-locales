@@ -161,7 +161,7 @@ Detalle y ejemplo numérico en `13_ventas_pagos_y_caja.md` §5–§7.
 - **RN-CJ-10** [R/K] Al cerrar se guardan los **totales por medio de pago** de la sesión, para controlar a mano contra lo que entró en Mercado Pago, el banco o el posnet [R]. Opcionalmente se carga el monto informado por cada plataforma y el sistema muestra la diferencia [K].
 - **RN-CJ-11** [K] Una sesión cerrada es **inmutable** (snapshot de totales al cierre). No se agregan ni anulan movimientos en una sesión cerrada.
 - **RN-CJ-12** [K] **Sesión olvidada abierta**: quien quiera abrir otra en la misma caja tiene que cerrar primero la anterior con arqueo. Si no se puede contar, `owner`/`manager` hacen un **cierre forzado** (`close_kind = forced`, sin arqueo, marcado en el control).
-- **RN-CJ-13** [K] Cualquier rol del local abre, registra movimientos y cierra con arqueo. Anular movimientos (con la sesión abierta) es de `owner`/`manager`.
+- **RN-CJ-13** [K] Cualquier rol del local abre, registra movimientos y cierra con arqueo. Anular movimientos (con la sesión abierta) es de `owner`/`manager`; el `employee` no anula, tampoco los suyos (DD-43).
 - **RN-CJ-14** [S] Una sesión abierta hace más de 16 horas muestra un aviso para cerrarla.
 
 ## Estadísticas (RN-ES)
