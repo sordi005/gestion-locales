@@ -2,7 +2,7 @@ import type { IDBPDatabase, IDBPObjectStore } from "idb";
 
 import type { Cart } from "../domain/cart";
 import { buildStoredCart, readStoredCart } from "../domain/stored-cart";
-import type { CartScope } from "../domain/stored-cart";
+import type { CartScope, SavedSale } from "../domain/stored-cart";
 import { CART_STORE_NAME, openCartDb } from "./cart-db";
 
 // Guardado del carrito en curso (C-19, design D5 y D6). Una fila por persona y local.
@@ -33,12 +33,12 @@ export type CartStore = {
     holder: string | null,
     fresh: Cart,
     now: number,
-  ): Promise<{ readonly cart: Cart; readonly updatedAt: number }>;
-  /** Guarda un cambio. `canWrite` se consulta justo antes de escribir. */
+  ): Promise<SavedSale & { readonly updatedAt: number }>;
+  /** Guarda el carrito y su envío juntos: nunca queda uno sin el otro. `canWrite` se consulta justo antes de escribir. */
   save(
     scope: CartScope,
     holder: string | null,
-    cart: Cart,
+    sale: SavedSale,
     now: number,
     canWrite?: () => boolean,
   ): Promise<SaveOutcome>;
@@ -106,24 +106,32 @@ export function createCartStore(): CartStore {
     claim(scope, holder, fresh, now) {
       const key = [scope.userId, scope.locationId];
       return inTransaction(async (rows) => {
-        const { cart, updatedAt } = readStoredCart(
-          await rows.get(key),
-          scope,
-        ) ?? { cart: fresh, updatedAt: now };
+        const opened = readStoredCart(await rows.get(key), scope) ?? {
+          cart: fresh,
+          pending: null,
+          uncertain: false,
+          updatedAt: now,
+        };
         // Conserva la hora del último cambio: abrir la pantalla no es un cambio.
-        await rows.put(buildStoredCart(scope, cart, updatedAt, holder), key);
-        return { cart, updatedAt };
+        await rows.put(
+          buildStoredCart(scope, opened.cart, opened.updatedAt, holder, opened),
+          key,
+        );
+        return opened;
       });
     },
 
-    save(scope, holder, cart, now, canWrite = () => true) {
+    save(scope, holder, sale, now, canWrite = () => true) {
       const key = [scope.userId, scope.locationId];
       return inTransaction<SaveOutcome>(async (rows) => {
         const row: unknown = await rows.get(key);
         if (row === undefined) return "cleared";
         if (holder !== null && holderOf(row) !== holder) return "taken";
         if (!canWrite()) return "skipped";
-        await rows.put(buildStoredCart(scope, cart, now, holder), key);
+        await rows.put(
+          buildStoredCart(scope, sale.cart, now, holder, sale),
+          key,
+        );
         return "saved";
       });
     },
