@@ -82,19 +82,23 @@
 - [x] 7.4 Vitest, lint, typecheck, build, `check:client-bundle` y E2E en verde; anotar los números. PR de la tanda B.
   - 2026-12-29: Vitest 278 archivos y 7438 tests; pgTAP 3035 (base recién reseteada); Playwright 353 en verde y 28 salteados por diseño de cada proyecto; lint, formato, typecheck, build y `check:client-bundle` limpios.
   - `catalog-tolerant-search.spec.ts` fallaba a veces: contaba las precargas del menú como si fueran la búsqueda. Ahora las ignora; 15 repeticiones seguidas en verde en PC y celular.
-- [ ] 7.5 **[CHECKPOINT — CEO]** Prueba con su celular antes de mergear. Necesita una caja abierta en el ambiente de prueba: coordinarlo con el Ing. Kioscos. Qué probar: escanear, escanear dos veces, buscar por nombre, un producto por peso, un ítem manual, recargar la página y cerrar sesión con la venta cargada.
+- [x] 7.5 **[CHECKPOINT — CEO]** Prueba con su celular antes de mergear. Necesita una caja abierta en el ambiente de prueba: coordinarlo con el Ing. Kioscos. Qué probar: escanear, escanear dos veces, buscar por nombre, un producto por peso, un ítem manual, recargar la página y cerrar sesión con la venta cargada. **Hecho 2026-12-29** con el OK del CEO; la cámara y un desactivado por peso quedan para las pruebas completas (C-21).
   - Contra la PC hace falta `https`: con `http` por la red, el build de producción no guarda la sesión (cookie `secure`) y el navegador no da la cámara.
 
 ## 8. Tanda C — precio $ 0 (ALTO)
 
-- [ ] 8.1 **[CHECKPOINT — CEO]** "Dale" explícito al diseño de D9 antes de escribir código.
-- [ ] 8.2 RED (pgTAP, `041` y `042`): `set_initial_sale_price` con `0` → 850, `0` → `0`, precio mayor a 0 y dos personas a la vez; `UPDATE` directo del `employee` de `0` a 900, de `0` a `NULL` y sobre un precio mayor a 0; otro comercio; historial con `sale_counter`.
-- [ ] 8.3 GREEN: migración con la función, la guardia y el `CHECK` de `price_changes.source`. Sin tocar migraciones ya aplicadas.
-- [ ] 8.4 RED → GREEN (Vitest): `sale_counter` se lee "Puesto en la venta" en el historial.
-- [ ] 8.5 `db reset` desde cero (avisando), pgTAP completo, tipos sin diferencias, `test:db:race` y `supabase db advisors` sin avisos nuevos. PR propio, con el "dale" del CEO antes de mergear.
+- [x] 8.1 **[CHECKPOINT — CEO]** "Dale" explícito al diseño de D9 antes de escribir código.
+  - 2026-12-29: el CEO respondió "Dale" a "¿Me das el \"dale\" para programar el arreglo del precio en $ 0?", con D9 explicado. Autoriza a programar, no a mergear.
+- [x] 8.2 RED (pgTAP, `041` y `042`): `set_initial_sale_price` con `0` → 850, `0` → `0`, precio mayor a 0 y dos personas a la vez; `UPDATE` directo del `employee` de `0` a 900, de `0` a `NULL` y sobre un precio mayor a 0; otro comercio; historial con `sale_counter`.
+  - 2026-12-29: 14 pruebas nuevas en `041` y 15 en `042`, vistas fallar (la guardia rechazaba `0` → 900 y el `CHECK` rechazaba `sale_counter`). Se sumaron 2 de concurrencia real en `tests/db/initial-price-race.db.test.ts`.
+- [x] 8.3 GREEN: migración con la función, la guardia y el `CHECK` de `price_changes.source`. Sin tocar migraciones ya aplicadas.
+  - `20261229160000_initial_price_from_zero.sql`.
+- [x] 8.4 RED → GREEN (Vitest): `sale_counter` se lee "Puesto en la venta" en el historial.
+- [x] 8.5 `db reset` desde cero (avisando), pgTAP completo, tipos sin diferencias, `test:db:race` y `supabase db advisors` sin avisos nuevos. PR propio, con el "dale" del CEO antes de mergear.
+  - 2026-12-29: `db reset` desde cero (autorizado; el modo automático lo había frenado). pgTAP 29 archivos y 3064 pruebas en verde; tipos sin diferencias; `test:db:race` 17/17; advisors solo sobre ayudas del schema `tests`; Vitest 278 archivos y 7439 tests; lint, formato, typecheck, build y `check:client-bundle` limpios; E2E del $ 0 en PC y celular.
 
 ## 9. Cierre del change
 
-- [ ] 9.1 Actualizar `CHANGES.md`: estado de C-19 y las "Entregas a otros changes" en C-20, C-21, C-22, C-25, C-26 y C-34.
-- [ ] 9.2 Con las tres tandas mergeadas, `/opsx:archive pos-sale-screen`. Si C-22 o C-35 cambiaron antes el mismo requisito de `app-shell`, rehacer ese delta sobre la spec actual.
-- [ ] 9.3 Avisar al Ing. Kioscos para la ficha de `cepa-hq`.
+- [x] 9.1 Actualizar `CHANGES.md`: estado de C-19 y las "Entregas a otros changes" en C-20, C-21, C-22, C-25, C-26 y C-34.
+- [x] 9.2 Con las tres tandas mergeadas, `/opsx:archive pos-sale-screen`. Si C-22 o C-35 cambiaron antes el mismo requisito de `app-shell`, rehacer ese delta sobre la spec actual.
+- [x] 9.3 Avisar al Ing. Kioscos para la ficha de `cepa-hq`.

@@ -760,7 +760,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Actualiza la caché local (C-11) y vuelve al flujo de origen; reutilizable por venta, compras, mermas y conteos
   - Tests: Vitest + Testing Library (flujo, duplicado), Playwright (escanear código desconocido → alta → producto agregado), pgTAP (el `employee` inserta pero no edita)
   - **Notas de C-08**:
-    - **RPC `set_initial_sale_price(p_product_id uuid, p_sale_price numeric)`** (devuelve la fila de `products`; sirve a cualquier rol de la organización y solo para el **primer** precio; origen `quick_create`). Errores: `23514` (precio vacío, negativo o con más de 2 decimales), `P0002` (el producto no existe o no es visible), `55000` (ya tiene precio: lo cambia el dueño o el encargado), `42501` (sin permiso, por ejemplo organización suspendida). Un `numeric` fuera de rango sube como `22003`.
+    - **RPC `set_initial_sale_price(p_product_id uuid, p_sale_price numeric)`** (devuelve la fila de `products`; sirve a cualquier rol de la organización y solo para el **primer** precio; origen `quick_create`. C-19: también acepta un producto en $ 0, con origen `sale_counter`). Errores: `23514` (precio vacío, negativo o con más de 2 decimales), `P0002` (el producto no existe o no es visible), `55000` (ya tiene precio: lo cambia el dueño o el encargado), `42501` (sin permiso, por ejemplo organización suspendida). Un `numeric` fuera de rango sube como `22003`.
     - **Alta del `employee`:** inserta el producto con nombre, unidad y, si ya tiene el precio, `sale_price`; sin costo, proveedor ni botón. Después agrega el código en `product_barcodes` (puede agregar, no cambiar ni mover códigos).
     - **Carrera por el mismo código:** si dos usuarios crean el mismo código, el segundo recibe `23505` sobre `product_barcodes_organization_id_barcode_key_key` (o `..._barcode_norm_key` si es idéntico): buscar el producto por `barcode_key = ltrim(código, '0')` y devolver ese.
   - **Notas de C-64 (base compartida)**:
@@ -959,7 +959,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 > C-19 abre la fase; después C-20, C-26 y la rama de caja (C-22 → C-23) corren en paralelo. C-21, C-24 y C-34 esperan a C-20.
 
 ### [C-19] `pos-sale-screen`
-- **Estado**: `[~]` propuesta en `openspec/changes/pos-sale-screen/` mergeada (2026-12-19, [PR 77](https://github.com/sordi005/gestion-locales/pull/77)); **tanda A mergeada (2026-12-28, [PR 78](https://github.com/sordi005/gestion-locales/pull/78))**; **tanda B implementada (2026-12-29), [PR 80](https://github.com/sordi005/gestion-locales/pull/80) abierto**; falta C · Prioridad **D1** · ✅ PQ-03 (DD-36) · ⚠ CONDICIONAL PQ-12 (por peso, parcial). **P1 a P4 decididas por el CEO (2026-12-19): A en las cuatro** (el empleado corrige una vez un precio en $ 0; aviso al cerrar sesión con una venta cargada; peso en kilos; producto desactivado como ítem manual)
+- **Estado**: `[x]` completado (archivado 2026-12-29 en `openspec/changes/archive/2026-12-29-pos-sale-screen/`; propuesta en el [PR 77](https://github.com/sordi005/gestion-locales/pull/77), tandas A, B y C en los PR [78](https://github.com/sordi005/gestion-locales/pull/78), [80](https://github.com/sordi005/gestion-locales/pull/80) y [82](https://github.com/sordi005/gestion-locales/pull/82), con el OK del CEO a la B y la C el 2026-12-29. Para las pruebas completas: la cámara en el mostrador y un producto desactivado por peso) · Prioridad **D1** · ✅ PQ-03 (DD-36) · ⚠ CONDICIONAL PQ-12 (por peso, parcial). **P1 a P4 decididas por el CEO (2026-12-19): A en las cuatro** (el empleado corrige una vez un precio en $ 0; aviso al cerrar sesión con una venta cargada; peso en kilos; producto desactivado como ítem manual)
 - **Tandas (tres PRs)**: A, estado y carrito guardado; B, pantalla, teclado y E2E (la prueba el CEO en el celular); C, precio $ 0 en la base (**ALTO**, con el "dale" del CEO). A y B son una sesión de apply cada una; B no espera a C
 - **Scope**: Pantalla de venta, layout de PC con teclado y lector (US-020, US-092, parte de US-093)
   - Ruta `/l/[locationId]/vender`; si no hay sesión de caja abierta, lleva a `/l/[id]/caja` (apertura, C-22)
@@ -1018,6 +1018,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Grilla de venta rápida con botones grandes (la configura C-26), ítem manual y búsqueda
   - Revisión responsive del resto de las pantallas ya construidas (caja, catálogo, ventas) a 375 px
   - Tests: Playwright mobile (375×812, cámara falsa): venta de 2 ítems con pago combinado, cronometraje informativo < 20 s (**Suposición**); Testing Library de ambos layouts
+  - **Notas de C-19**: un solo árbol de componentes para los dos anchos; falta fijar la cámara arriba y ajustar su alto, colapsar la lista y el teclado numérico propio (D14 de `openspec/changes/archive/2026-12-29-pos-sale-screen/design.md`). Probar en el celular la cámara y un producto desactivado por peso.
 - **Dependencias**: C-19, C-20
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -1101,6 +1102,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Permisos en la UI espejo de `void-policy` (C-18); errores VT-E08, VT-E09 y VT-E10 con mensajes claros; el `employee` ve y anula solo lo permitido
   - Tests: Vitest, Playwright PC solo teclado: vender → anular con motivo → el esperado de caja baja; anular y rehacer; anulación posterior al cierre con devolución
   - **Notas de C-22**: `voidCashMovement` no anula devoluciones (`refund`), tampoco en el servidor: las maneja este change.
+  - **Notas de C-19**: "anular y rehacer" no puede pisar una venta en curso guardada en el dispositivo.
 - **Dependencias**: C-18, C-24, C-22
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1121,6 +1123,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Tests: Vitest, Playwright: configurar un medio y verlo en el cobro, botón de venta rápida con tecla, el efectivo no se desactiva
   - **Notas de C-08**: `quick_sale_position` va de 1 a 99 y es único por organización (índice único parcial); la etiqueta (hasta 24 caracteres) es única sin distinguir mayúsculas (`products_organization_id_lower_quick_sale_label_key`) y no existe sin posición. Un producto inactivo no puede tener botón. Los índices únicos no se difieren: intercambiar dos posiciones en un solo `UPDATE` choca (`23505`), así que reordenar pasa por una posición libre o por una RPC. Escribir el botón es de `owner` y `manager`; el `employee` no puede.
   - **Notas de C-15**: el `kind` de un medio no se edita (se desactiva y se crea otro). `sort_order` no es único, así que reordenar no choca. El efectivo no se desactiva, no se duplica y no exige referencia: lo rechaza la base
+  - **Notas de C-19**: `F4` se conecta sumando la acción `quick_sale` en `sale-hotkeys.tsx`; la ayuda la muestra sola. Cada botón entra por la acción `offer_product`.
 - **Dependencias**: C-19, C-15, C-09
 - **Governance**: BAJO
 - **Leer antes**:
@@ -1283,6 +1286,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Contrato "listo para la cola" documentado en `docs/` (payload, `id`, `sold_at`, `origin`) para la Etapa 1
   - Tests: Playwright con la red cortada (`context.setOffline`): carrito conservado, sin venta registrada, reintento sin duplicar; Vitest del estado de conexión y reintento (la idempotencia en base ya está cubierta por C-16)
   - **Notas de C-16**: el reintento automático vale solo con `VT-E13` o sin respuesta, siempre con el mismo payload. Los demás códigos no se reintentan solos, pero **son definitivos únicamente si no hubo antes un envío sin respuesta**. Hay una ventana angosta: si dos envíos del mismo `id` corren a la vez y justo se desactiva el medio o el producto, el segundo puede recibir `PA-E05` o `VT-E05` aunque el primero termine registrando la venta. En ese caso la venta sigue "pendiente de confirmar" y el carrito conserva el mismo `id` al corregir y reenviar: si la primera entró, responde `VT-E12` con su número. Si la venta entra más de 10 minutos después, figura con la hora del servidor y la del celular queda en `sales.device_sold_at`. `origin = 'offline_queue'` necesita un privilegio que hoy no existe (Etapa 1).
+  - **Notas de C-19**: el indicador de conexión sale de `useConnection` (`features/pos/sale-screen/connection.ts`): reemplazar su fuente sin cambiar la interfaz.
 - **Dependencias**: C-20
 - **Governance**: MEDIO
 - **Leer antes**:

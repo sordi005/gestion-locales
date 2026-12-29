@@ -173,7 +173,7 @@ price_changes                                             -- append-only (RN-PC-
   id, organization_id, product_id
   old_price numeric NULL, new_price numeric NOT NULL
   source text CHECK (manual|quick_create|bulk_update|bulk_revert|catalog_import|sale_counter)
-                                                          -- sale_counter: precio $ 0 corregido en la venta (DD-42; lo agrega la tanda C de C-19)
+                                                          -- sale_counter: precio $ 0 corregido en la venta (DD-42, tanda C de C-19; por la API directa queda quick_create)
   bulk_update_id uuid NULL, import_id uuid NULL
   changed_at timestamptz default now(), changed_by
 

@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-import { expect } from "./support/catalog-ui";
+import { expect, seedProduct } from "./support/catalog-ui";
 import {
   CODES,
   addByCode,
@@ -90,6 +90,51 @@ test.describe("venta", () => {
       await expect(codeField(page)).toBeFocused();
     },
   );
+
+  test("un producto en $ 0: el empleado pone el precio y queda guardado", async ({
+    page,
+    tenant,
+    admin,
+  }) => {
+    const { person, url } = await saleShop(admin, tenant);
+    const product = await seedProduct(admin, tenant.organization.id, {
+      name: "Turrón de prueba",
+      salePrice: 0,
+      barcode: CODES.alfajor,
+    });
+    await enterSale(page, person, url);
+
+    await codeField(page).fill(CODES.alfajor);
+    await codeField(page).press("Enter");
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel("Precio").fill("850");
+    await sheet.getByRole("button", { name: "Guardar" }).click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(saleLine(page, "Turrón de prueba")).toHaveCount(1);
+    await expect(saleTotal(page)).toContainText("850,00");
+    await expect(page.getByText(/no quedó guardado/)).toHaveCount(0);
+
+    const stored = await admin
+      .from("products")
+      .select("sale_price")
+      .eq("id", product.id)
+      .single();
+    expect(stored.data?.sale_price).toBe(850);
+    const history = await admin
+      .from("price_changes")
+      .select("old_price, new_price, source, changed_by")
+      .eq("product_id", product.id)
+      .not("old_price", "is", null);
+    expect(history.data).toEqual([
+      {
+        old_price: 0,
+        new_price: 850,
+        source: "sale_counter",
+        changed_by: person.id,
+      },
+    ]);
+  });
 
   test("recargar conserva la venta con el mismo id", async ({
     page,
