@@ -996,6 +996,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Medios de pago leídos del servidor y cacheados (extiende la caché de C-11)
   - Tests: Vitest (reducer de cobro con las tablas de C-13), Testing Library, Playwright PC solo teclado: venta combinada MP + efectivo con vuelto, medio inválido, referencia requerida
   - **Notas de C-16**: `registerSale(locationId, payload)` está en `features/pos/actions.ts` y devuelve `RegisteredSale` (`saleNumber`, `status`, `soldAt`, `totalCents`, `changeCents`, `alreadyRegistered`). `VT-E13` = "no sé si se registró": reintentar **el mismo payload**. `VT-E06`: abrir la caja y reintentar con `withCashSession` (cambia solo la caja). `VT-E12`: mostrar la venta existente (`details.sale_number`) y ofrecer un carrito nuevo. `VT-E14`: sin permiso o cuenta suspendida. Mirar `status`: puede venir `voided`. La lectura de los medios del servidor ya está en `features/pos/queries.ts`. **Ojo con una ventana angosta: si dos envíos del mismo `id` corren a la vez y justo se desactiva el medio o el producto, el segundo puede recibir `PA-E05` o `VT-E05` aunque el primero termine registrando la venta. Si ya hubo un envío sin respuesta, un rechazo posterior NO prueba que la venta no exista: al corregir y reenviar, el carrito conserva el mismo `id`. Así, si la primera entró, responde `VT-E12` con su número y no se cobra dos veces**
+  - **Notas de C-22**: si el cobro recibe `VT-E06` (no hay caja abierta), se abre con `cashOpenHref(locationId, { returnTo: "vender" })` y la caja ofrece volver.
 - **Dependencias**: C-19, C-16, C-13
 - **Governance**: MEDIO
 - **Leer antes**:
@@ -1028,7 +1029,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-22] `cash-open-movements-ui`
-- **Estado**: `[~]` propuesta en `openspec/changes/cash-open-movements-ui/` mergeada (2026-12-19, [PR 76](https://github.com/sordi005/gestion-locales/pull/76)); diseño, P1 a P3 y migración aprobados por el fundador; **implementado (2026-12-28), PR abierto: falta la prueba del fundador en su celular y su "dale"** · Prioridad **D1** · ✅ PQ-05, PQ-15 (DD-38)
+- **Estado**: `[x]` completado (archivado 2026-12-29, PR #79 mergeado el 2026-12-29 con adab930, propuesta en el PR #76; en `openspec/changes/archive/2026-12-29-cash-open-movements-ui/`; diseño, P1 a P3 y migración aprobados por el fundador el 2026-12-19, DD-43; probado por el fundador en su celular; migración comprobada en staging) · Prioridad **D1** · ✅ PQ-05, PQ-15 (DD-38)
 - **Scope**: Apertura de caja, movimientos y caja en vivo (US-040, US-041, US-043 parcial)
   - `/l/[id]/caja`: abrir la caja proponiendo lo contado en el cierre anterior; si cambia el monto muestra la diferencia entre turnos (RN-CJ-03); sesión olvidada abierta → pide cerrarla primero (CJ-E02); aviso con una sesión abierta hace más de 16 h (RN-CJ-14)
   - Movimientos: gasto (descripción obligatoria), pago a proveedor (proveedor; la compra opcional la vincula C-33), retiro y aporte; anular un movimiento (`owner`/`manager`, sesión abierta)
@@ -1059,6 +1060,9 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Tests: Vitest (arqueo y denominaciones), Playwright PC solo teclado: cierre con diferencia −300 y nota (ejemplo de 13 §6.2), cierre sin diferencia, venta rechazada tras el cierre
   - **Notas de C-17**: el orden del cierre cambió con DD-40 P1: declarar → nota sin ver la diferencia → cerrar → recién ahí el resumen. La RPC `close_cash_session(p_session_id, p_counted_cash, p_count_detail, p_declared_by_method, p_note)` devuelve la fila cerrada con `closing_snapshot`; `CJ-E05` llega sin montos y `CJ-E09` marca datos inválidos. El detalle de billetes valida con `countDetailTotalCents`
   - **Notas de C-22**: cuando otra persona cierra la caja, la pantalla abierta en otro celular cambia sola a "cerrada". Si ahí había un movimiento sin confirmar, el aviso manda a mirar una lista que ya no está: resolver ese texto acá. El monto propuesto para abrir ya sigue al último cierre mientras nadie lo toque.
+  - **Hallazgos de la prueba de C-22 (fundador, 2026-12-29; para la propuesta de C-23, todavía SIN aprobar)**:
+    - "Debería haber en el cajón" quedó en −$ 11.600 y la pantalla no lo explica. Recomendación: un aviso **solo para `owner` y `manager`** que pida revisar el monto inicial o si falta cargar un aporte. El `employee` no debe verlo: le daría una pista del esperado antes de contar (DD-40).
+    - La caja se abrió con el monto propuesto ($ 12.700) sin corregirlo. Observar si proponerlo invita a abrir sin contar.
 - **Dependencias**: C-22, C-17
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1253,6 +1257,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Resumen al confirmar: N ítems, M lotes, próximos vencimientos y pago registrado; fecha sospechosa pide confirmación
   - Medición informativa: 10 ítems en < 3 min (**Suposición**)
   - Tests: Playwright (compra con vencimiento completa con pago desde caja; ítem sin fecha → error; proveedor parecido), Vitest
+  - **Notas de C-22**: el pago a proveedor de la caja se guarda con el proveedor y sin compra; vincularlo a una compra es de este change. Al pagar se puede agregar un proveedor nuevo con solo el nombre.
 - **Dependencias**: C-32, C-30, C-12
 - **Governance**: MEDIO
 - **Leer antes**:

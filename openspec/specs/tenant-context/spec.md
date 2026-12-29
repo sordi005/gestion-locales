@@ -80,9 +80,13 @@ Toda ruta bajo `/l/[locationId]` SHALL validar el `locationId` en el servidor co
 - un solo local → la sección de inicio del rol en ese dispositivo: `employee` y `manager` → vender; `owner` → estadísticas de su organización en `phone` y vender en `desktop` (**Suposición** de la KB, a confirmar).
 Cada destino MUST elegirse entre las secciones **construidas** del registro de secciones, en este orden de preferencia: `owner` en `phone`: estadísticas, caja, vender; resto: vender, caja. Si ninguna está construida, el destino es el inicio del local `/l/[id]`.
 
-#### Scenario: Employee con un local en C-06
-- **WHEN** `employee.norte@demo.test` ingresa y llega a `/` (vender todavía no está construida)
-- **THEN** es redirigido a `/l/00000000-0000-4000-b000-000000000001`
+#### Scenario: Employee con un local y la caja construida
+- **WHEN** `employee.norte@demo.test` ingresa y llega a `/` (caja está construida y vender todavía no)
+- **THEN** es redirigido a `/l/00000000-0000-4000-b000-000000000001/caja`
+
+#### Scenario: Ninguna sección de inicio construida
+- **WHEN** `decideHome` recibe un `employee` con un local y ni vender ni caja construidas
+- **THEN** el destino es `/l/<id>`
 
 #### Scenario: Employee con vender construida
 - **WHEN** `decideHome` recibe un `employee` con un local, dispositivo `desktop` y la sección vender construida
@@ -163,3 +167,4 @@ El 404 de `requireOrgContext` SHALL responder con estado HTTP 404 real en todas 
 #### Scenario: Mismo 404 para todo lo que no es propio
 - **WHEN** `owner.norte@demo.test` abre `/org/<Almacén Demo Sur>/catalogo`, `/org/<uuid inexistente>/catalogo` y `/org/no-es-uuid/catalogo`, y `employee.norte@demo.test` abre `/org/<Kiosco Demo Norte>/catalogo`
 - **THEN** las cuatro respuestas tienen estado 404 y el mismo contenido
+
