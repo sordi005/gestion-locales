@@ -21,13 +21,14 @@ export const PRICE_CHANGE_COLUMNS =
 /** Cuántos cambios muestra la ficha; el historial completo es de C-53. */
 export const PRICE_HISTORY_LIMIT = 20;
 
-/** Los cinco orígenes que acepta el CHECK de `price_changes.source`. */
+/** Los seis orígenes que acepta el CHECK de `price_changes.source`. */
 export const PRICE_SOURCE_LABELS: Readonly<Record<string, string>> = {
   manual: "Cambio manual",
   quick_create: "Alta rápida",
   bulk_update: "Actualización masiva",
   bulk_revert: "Reversión",
   catalog_import: "Importación",
+  sale_counter: "Puesto en la venta",
 };
 
 const UNKNOWN_SOURCE_LABEL = "Otro origen";

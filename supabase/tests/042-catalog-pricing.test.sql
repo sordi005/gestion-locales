@@ -14,7 +14,7 @@
 --   A: ana owner, carla manager, beto employee     B: dora owner
 begin;
 
-select plan(121);
+select plan(136);
 
 select set_config('tests.org_a', tests.create_org('pr-org-a')::text, true);
 select set_config('tests.org_b', tests.create_org('pr-org-b')::text, true);
@@ -817,6 +817,123 @@ select ok(
 );
 select function_returns('public', 'set_initial_sale_price', array['uuid', 'numeric'], 'products',
   'RPC: devuelve la fila de products');
+
+-- ---------------------------------------------------------------------------
+-- Precio en $ 0 (C-19, D9; spec "RPC para el precio inicial"): se corrige una vez, con un precio
+-- mayor a 0, y queda 'sale_counter'. "Dos personas a la vez" acá es la segunda llamada después de
+-- la primera; la carrera real está en tests/db/initial-price-race.db.test.ts.
+-- ---------------------------------------------------------------------------
+
+select tests.as_postgres();
+insert into public.products (id, organization_id, name, sale_price) values
+  ('00000000-0000-4000-8000-000000000a01', current_setting('tests.org_a')::uuid, 'Cero empleado', 0),
+  ('00000000-0000-4000-8000-000000000a02', current_setting('tests.org_a')::uuid, 'Cero a cero', 0),
+  ('00000000-0000-4000-8000-000000000a03', current_setting('tests.org_b')::uuid, 'Cero de B', 0),
+  ('00000000-0000-4000-8000-000000000a04', current_setting('tests.org_a')::uuid, 'Cero suspendido', 0),
+  ('00000000-0000-4000-8000-000000000a05', current_setting('tests.org_a')::uuid, 'Cero dueño', 0);
+
+select lives_ok(
+  $$insert into public.price_changes (organization_id, product_id, old_price, new_price, source)
+    values (current_setting('tests.org_a')::uuid, '00000000-0000-4000-8000-0000000000c1', 0, 100, 'sale_counter')$$,
+  'price_changes: el origen sale_counter se acepta'
+);
+
+select tests.as_user('beto');
+select is(
+  (select r.sale_price from public.set_initial_sale_price('00000000-0000-4000-8000-000000000a01', 850) r),
+  850.00,
+  'RPC $ 0: el employee corrige un precio en 0 y queda en 850'
+);
+select is(
+  nullif(current_setting('app.price_change_source', true), ''),
+  null::text,
+  'RPC $ 0: al terminar vacía app.price_change_source'
+);
+select tests.as_postgres();
+select is(
+  (select (old_price, new_price, source, changed_by = tests.get_user_id('beto'))::text
+     from public.price_changes
+    where product_id = '00000000-0000-4000-8000-000000000a01' and old_price is not null),
+  '(0.00,850.00,sale_counter,t)',
+  'RPC $ 0: el historial tiene una fila sale_counter de 0 a 850 con el employee como actor'
+);
+
+-- La segunda persona llega tarde.
+select tests.as_user('carla');
+select throws_ok(
+  $$select public.set_initial_sale_price('00000000-0000-4000-8000-000000000a01', 990)$$,
+  '55000', 'El producto ya tiene precio: cambiarlo es del dueño o del encargado',
+  'RPC $ 0: quien llega segundo recibe 55000'
+);
+select tests.as_postgres();
+select is(
+  (select sale_price from public.products where id = '00000000-0000-4000-8000-000000000a01'),
+  850.00,
+  'RPC $ 0: el precio sigue en 850'
+);
+
+select tests.as_user('beto');
+select throws_ok(
+  $$select public.set_initial_sale_price('00000000-0000-4000-8000-000000000a02', 0)$$,
+  '23514', 'El precio tiene que ser mayor a $ 0',
+  'RPC $ 0: de 0 a 0 se rechaza (23514)'
+);
+select throws_ok(
+  $$select public.set_initial_sale_price('00000000-0000-4000-8000-000000000a02', null)$$,
+  '23514', 'El precio no puede estar vacío',
+  'RPC $ 0: de 0 a NULL se rechaza (23514)'
+);
+select tests.as_postgres();
+select is(
+  (select (p.sale_price, count(c.*))::text
+     from public.products p join public.price_changes c on c.product_id = p.id
+    where p.id = '00000000-0000-4000-8000-000000000a02'
+    group by p.sale_price),
+  '(0.00,1)',
+  'RPC $ 0: los intentos rechazados no cambian el precio ni suman historial (solo el alta)'
+);
+
+select tests.as_user('beto');
+select throws_ok(
+  $$select public.set_initial_sale_price('00000000-0000-4000-8000-000000000a03', 500)$$,
+  'P0002', 'El producto no existe',
+  'RPC $ 0: el employee de A no corrige un producto de B (P0002)'
+);
+select tests.as_postgres();
+select is(
+  (select sale_price from public.products where id = '00000000-0000-4000-8000-000000000a03'),
+  0.00,
+  'RPC $ 0: el producto de B sigue en 0'
+);
+
+select tests.as_user('ana');
+select is(
+  (select r.sale_price from public.set_initial_sale_price('00000000-0000-4000-8000-000000000a05', 1200) r),
+  1200.00,
+  'RPC $ 0: el owner que atiende el mostrador también lo corrige'
+);
+select tests.as_postgres();
+select is(
+  (select source from public.price_changes
+    where product_id = '00000000-0000-4000-8000-000000000a05' and old_price is not null),
+  'sale_counter',
+  'RPC $ 0: la corrección del owner también queda sale_counter'
+);
+
+update public.organizations set status = 'suspended' where id = current_setting('tests.org_a')::uuid;
+select tests.as_user('beto');
+select throws_ok(
+  $$select public.set_initial_sale_price('00000000-0000-4000-8000-000000000a04', 100)$$,
+  '42501', 'No tenés permiso para asignar el precio de este producto',
+  'RPC $ 0: con la organización suspendida el employee recibe 42501, no "ya tiene precio"'
+);
+select tests.as_postgres();
+update public.organizations set status = 'active' where id = current_setting('tests.org_a')::uuid;
+select is(
+  (select sale_price from public.products where id = '00000000-0000-4000-8000-000000000a04'),
+  0.00,
+  'RPC $ 0: en la organización suspendida el precio no cambió'
+);
 
 select * from finish();
 
