@@ -5,3 +5,6 @@
 *.jpg binary
 *.ico binary
 *.woff2 binary
+
+# El lanzador de Windows de Impeccable necesita CRLF para funcionar.
+.claude/skills/impeccable/scripts/impeccable.cmd text eol=crlf
