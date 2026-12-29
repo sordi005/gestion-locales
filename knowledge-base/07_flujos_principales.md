@@ -83,8 +83,8 @@ UI  /l/[id]/vender → RSC: ¿hay sesión open en la caja del local?
             ← sesión abierta → pantalla de venta
 ```
 **Errores:**
-- Hay una sesión abierta de otro turno (olvidada) → "Cerrá primero la caja de [usuario] abierta el [fecha]" → F-08, o cierre forzado por `owner`/`manager` (RN-CJ-12).
-- Dos dispositivos abren a la vez → el índice único parcial rechaza el segundo, que toma la sesión ya abierta.
+- Hay una sesión abierta de otro turno (olvidada) → la pantalla de caja avisa desde cuándo está abierta y quién la abrió, y que hay que contarla y cerrarla antes de abrir otra; mientras tanto **se puede seguir vendiendo en esa** (DD-43) → F-08, o cierre forzado por `owner`/`manager` (RN-CJ-12).
+- Dos dispositivos abren a la vez → el índice único parcial rechaza el segundo, que toma la sesión ya abierta y ve un aviso con quién la abrió y con cuánto (su monto no se guarda).
 
 ## F-05 — Venta en el mostrador con pagos combinados
 **Disparador:** un cliente quiere comprar. **Actor:** cajero (PC o celular).
@@ -134,7 +134,8 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
 **Disparador:** gasto, pago a proveedor, retiro o aporte durante el turno.
 
 1. UI `/l/[id]/caja` → "Movimiento" → tipo → monto → descripción (gasto) / proveedor y compra opcional (pago a proveedor).
-2. SA `registerCashMovement` → INSERT en `cash_movements` (RLS: sesión abierta del local).
+   - Si el proveedor no está en la lista, cualquier rol lo agrega ahí mismo escribiendo solo el nombre; se muestran antes los parecidos (DD-43, RN-PR-01).
+2. SA `registerCashMovement` → INSERT en `cash_movements` con el `id` generado en el dispositivo (RLS: sesión abierta del local). Un reintento con el mismo `id` no duplica; si no se sabe si se guardó, CJ-E10.
 3. El esperado se recalcula en la vista.
 
 **Errores:** sin sesión abierta → pide abrir caja. Anular un movimiento con la sesión cerrada → rechazado (RN-CJ-11).

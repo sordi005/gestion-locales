@@ -163,9 +163,9 @@ test.describe("organización suspendida (tenant descartable)", () => {
 
     await signInThroughUi(page, owner);
 
-    await expect(page).toHaveURL(`/l/${centro.id}`);
+    await expect(page).toHaveURL(`/l/${centro.id}/caja`);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Local Centro" }),
+      page.getByRole("heading", { level: 1, name: "Caja" }),
     ).toBeVisible();
     const banner = page.getByRole("status").filter({
       hasText: `La cuenta de ${tenant.organization.name} está suspendida`,
@@ -181,7 +181,7 @@ test.describe("recorrido con teclado", () => {
 
   // Solo corre en `desktop-keyboard` (el proyecto `mobile` excluye @keyboard).
   test(
-    "Tab pasa por 'Saltar al contenido', el menú (con 'Productos' y 'Catálogo'), 'Cambiar de local' y 'Cerrar sesión' en ese orden, y Enter sigue el enlace",
+    "Tab pasa por 'Saltar al contenido', el menú (con 'Productos', 'Caja' y 'Catálogo'), 'Cambiar de local' y 'Cerrar sesión' en ese orden, y Enter sigue el enlace",
     { tag: "@keyboard" },
     async ({ page }) => {
       await page.goto(`/l/${LOCAL_CENTRO_SUR}`);
@@ -196,6 +196,8 @@ test.describe("recorrido con teclado", () => {
       await page.keyboard.press("Tab");
       // La dueña ve también "Productos" (C-12, del local) y "Catálogo" (C-09, de la organización).
       await expect(menu.getByRole("link", { name: "Productos" })).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(menu.getByRole("link", { name: "Caja" })).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(menu.getByRole("link", { name: "Catálogo" })).toBeFocused();
       await page.keyboard.press("Tab");

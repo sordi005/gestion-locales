@@ -44,7 +44,7 @@ test.describe("cerrar sesión", () => {
       email: isolatedUser.email,
       password: isolatedUser.password,
     });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
     expect(
       (await context.cookies()).some(({ name }) => SESSION_COOKIE.test(name)),
     ).toBe(true);
@@ -83,7 +83,7 @@ test.describe("cerrar sesión", () => {
       email: isolatedUser.email,
       password: isolatedUser.password,
     });
-    await expect(page).toHaveURL(`/l/${location.id}`);
+    await expect(page).toHaveURL(`/l/${location.id}/caja`);
     await context.clearCookies();
 
     await logOutThroughShell(page, { isMobile });
@@ -115,8 +115,8 @@ test.describe("cerrar sesión", () => {
       const phonePage = await phone.newPage();
       await signInThroughUi(counterPage, credentials);
       await signInThroughUi(phonePage, credentials);
-      await expect(counterPage).toHaveURL(`/l/${location.id}`);
-      await expect(phonePage).toHaveURL(`/l/${location.id}`);
+      await expect(counterPage).toHaveURL(`/l/${location.id}/caja`);
+      await expect(phonePage).toHaveURL(`/l/${location.id}/caja`);
 
       // Los contextos nuevos heredan el dispositivo del proyecto (PC o Pixel 7).
       await logOutThroughShell(counterPage, { isMobile });
@@ -124,7 +124,7 @@ test.describe("cerrar sesión", () => {
 
       // El otro dispositivo sigue con sesión, también después de recargar...
       await phonePage.reload();
-      await expect(phonePage).toHaveURL(`/l/${location.id}`);
+      await expect(phonePage).toHaveURL(`/l/${location.id}/caja`);
       await expect(shellText(phonePage, isolatedUser.email)).toBeVisible();
       // ...y su sesión sigue viva en Auth (un cierre global la habría borrado).
       expect(await refreshWithSessionOf(phone)).toBeNull();
@@ -149,7 +149,7 @@ test.describe("cerrar sesión", () => {
       fullName: "Persona Anterior",
     });
     await signInThroughUi(page, person);
-    await expect(page).toHaveURL(`/l/${centro.id}`);
+    await expect(page).toHaveURL(`/l/${centro.id}/caja`);
     await expect(shellText(page, "Persona Anterior")).toBeVisible();
 
     await logOutThroughShell(page, { isMobile });
@@ -159,11 +159,11 @@ test.describe("cerrar sesión", () => {
 
     // Esta URL solo existe después del retroceso (antes la página ya estaba en `/login`):
     // el proxy pide el ingreso para la pantalla protegida a la que volvió.
-    await expect(page).toHaveURL(`/login?next=%2Fl%2F${centro.id}`);
+    await expect(page).toHaveURL(`/login?next=%2Fl%2F${centro.id}%2Fcaja`);
     await expect(loginFields(page).submit).toBeVisible();
     await expect(page.getByText("Persona Anterior")).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Local Centro" }),
+      page.getByRole("heading", { level: 1, name: "Caja" }),
     ).toHaveCount(0);
   });
 });

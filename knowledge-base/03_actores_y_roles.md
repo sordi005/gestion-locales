@@ -52,7 +52,7 @@ Leyenda: **C** crear · **R** leer · **U** editar · **A** anular/desactivar ·
 | **Sesiones de caja**: abrir / cerrar con arqueo | R | X | X | X |
 | Sesiones de caja: cierre sin arqueo (forzado) | R | X | X | — |
 | Diferencia del arqueo | R | R | R | R después de cerrar (arqueo ciego, RN-CJ-08, DD-38) |
-| **Movimientos de caja** (gasto, pago a proveedor, retiro, aporte) | R | C R A | C R A | C R. **Suposición:** sin A |
+| **Movimientos de caja** (gasto, pago a proveedor, retiro, aporte) | R | C R A | C R A | C R. Sin A: lo anula el dueño o el encargado (DD-43) |
 | Compras (ingresos) | R | C R A | C R A | C R. **Suposición:** anula solo su propio borrador |
 | Lotes y acciones sobre alertas | R | R X | R X | R X |
 | Mermas | R | C R A | C R A | C R |

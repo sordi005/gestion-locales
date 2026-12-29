@@ -51,10 +51,11 @@ describe("SECTIONS (registro real de C-06)", () => {
     ]);
   });
 
-  it("están construidos el inicio del local, Productos (C-12) y el catálogo (C-09)", () => {
+  it("están construidos el inicio del local, Productos (C-12), Caja (C-22) y el catálogo (C-09)", () => {
     expect(keysOf(SECTIONS.filter((s) => s.built))).toEqual([
       "inicio",
       "productos",
+      "caja",
       "catalogo",
     ]);
   });
@@ -113,11 +114,11 @@ describe("SECTIONS (registro real de C-06)", () => {
 });
 
 describe("visibleSections", () => {
-  describe("con el registro real (después de C-12)", () => {
+  describe("con el registro real (después de C-22)", () => {
     it.each([
-      ["owner", ["inicio", "productos", "catalogo"]],
-      ["manager", ["inicio", "productos", "catalogo"]],
-      ["employee", ["inicio", "productos"]],
+      ["owner", ["inicio", "productos", "caja", "catalogo"]],
+      ["manager", ["inicio", "productos", "caja", "catalogo"]],
+      ["employee", ["inicio", "productos", "caja"]],
     ] as const)("para %s aparecen %j", (role, expected) => {
       expect(keysOf(visibleSections(role))).toEqual(expected);
     });
@@ -174,6 +175,7 @@ describe("visibleSections", () => {
       expect(keysOf(visibleSections("owner"))).toEqual([
         "inicio",
         "productos",
+        "caja",
         "catalogo",
       ]);
       expect(SECTIONS.find((s) => s.key === "estadisticas")?.built).toBe(false);

@@ -5,7 +5,7 @@ import { v7 } from "uuid";
  * - `now`: instante en milisegundos Unix (lo que va en los primeros 48 bits).
  * - `random`: 16 bytes de azar fijo.
  */
-export type NewSaleIdOptions = {
+export type NewIdOptions = {
   now?: number;
   random?: Uint8Array;
 };
@@ -29,7 +29,20 @@ export type NewSaleIdOptions = {
  * opciones, aunque sea `{}`, se ignora su estado interno. Por eso el caso normal
  * llama a `v7()` pelado y solo se pasan opciones cuando el test las inyecta.
  */
-export function newSaleId(options?: NewSaleIdOptions): string {
+export function newSaleId(options?: NewIdOptions): string {
+  return newUuidV7(options);
+}
+
+/**
+ * Id de un movimiento de caja (C-22): mismo formato y mismas garantías que
+ * `newSaleId`. Es la llave para reintentar la carga sin duplicarla: se genera UNA vez
+ * por movimiento, al abrir el formulario, y se reutiliza en cada reintento.
+ */
+export function newCashMovementId(options?: NewIdOptions): string {
+  return newUuidV7(options);
+}
+
+function newUuidV7(options?: NewIdOptions): string {
   if (options?.now === undefined && options?.random === undefined) {
     return v7();
   }

@@ -214,6 +214,82 @@ describe("AppShell — celular", () => {
   });
 });
 
+describe('AppShell — "Más" en la barra inferior (C-22)', () => {
+  const FIVE: ShellModel["sections"] = [
+    { key: "inicio", label: "Inicio", href: "/l/loc-1" },
+    { key: "vender", label: "Vender", href: "/l/loc-1/vender" },
+    { key: "productos", label: "Productos", href: "/l/loc-1/productos" },
+    { key: "caja", label: "Caja", href: "/l/loc-1/caja" },
+    { key: "catalogo", label: "Catálogo", href: "/org/org-1/catalogo" },
+  ];
+  const items = (nav: HTMLElement) =>
+    within(nav)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+
+  it("con cuatro secciones van todas y no hay Más", () => {
+    const { bottomNav } = renderShell(makeModel({ sections: FIVE.slice(1) }));
+    expect(items(bottomNav)).toEqual([
+      "Vender",
+      "Productos",
+      "Caja",
+      "Catálogo",
+      "Cuenta",
+    ]);
+  });
+
+  it("con cinco: Vender, Caja, Productos, Más y Cuenta; el menú de PC no cambia", async () => {
+    const { bottomNav, sideNav } = renderShell(makeModel({ sections: FIVE }));
+    expect(items(bottomNav)).toEqual([
+      "Vender",
+      "Caja",
+      "Productos",
+      "Más",
+      "Cuenta",
+    ]);
+    expect(within(sideNav).getAllByRole("link")).toHaveLength(5);
+
+    const user = userEvent.setup();
+    await user.click(within(bottomNav).getByRole("button", { name: "Más" }));
+    const panel = await screen.findByRole("dialog", { name: "Más" });
+    expect(
+      within(panel)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Inicio", "Catálogo"]);
+
+    // Elegir una sección cierra el panel (el marco sigue montado al navegar).
+    const link = within(panel).getByRole("link", { name: "Catálogo" });
+    link.addEventListener("click", (event) => event.preventDefault());
+    await user.click(link);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("marca Más como actual si la sección abierta está adentro", async () => {
+    route.pathname = "/org/org-1/catalogo";
+    const { bottomNav } = renderShell(makeModel({ sections: FIVE }));
+    const more = within(bottomNav).getByRole("button", { name: "Más" });
+    expect(more).toHaveAttribute("aria-current", "true");
+
+    await userEvent.setup().click(more);
+    const panel = await screen.findByRole("dialog", { name: "Más" });
+    expect(
+      within(panel).getByRole("link", { name: "Catálogo" }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("no la marca si la sección abierta está en la barra", () => {
+    route.pathname = "/l/loc-1/caja";
+    const { bottomNav } = renderShell(makeModel({ sections: FIVE }));
+    expect(
+      within(bottomNav).getByRole("button", { name: "Más" }),
+    ).not.toHaveAttribute("aria-current");
+    expect(
+      within(bottomNav).getByRole("link", { name: "Caja" }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+});
+
 describe("AppShell — revisión de interfaz (7.6)", () => {
   it("el diálogo de Cuenta tiene un botón Cerrar de al menos 44 px que lo cierra", async () => {
     const { bottomNav } = renderShell();
