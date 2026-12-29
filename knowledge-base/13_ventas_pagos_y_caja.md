@@ -38,7 +38,7 @@
 | Ítem manual (`F8`) | Línea `manual`: descripción + importe, sin stock | RN-VT-04 (**Propuesta (LT)**) |
 | Código desconocido | Alta rápida (nombre + precio) **o** ítem manual | RN-VT-05 |
 | Producto sin precio o en $ 0 | No entra hasta asignar precio (`employee` solo si no tenía o estaba en $ 0) o se vende como ítem manual | RN-PC-01, DD-42 |
-| Producto desactivado | No entra como producto; se ofrece como ítem manual con nombre y precio puestos | DD-42 |
+| Producto desactivado | No entra como producto; se ofrece como ítem manual con nombre y precio puestos (por peso, con el importe vacío) | DD-42 |
 | Precio de una línea modificado | Solo `owner`/`manager`; la línea queda marcada | RN-VT-13 (COND PQ-11) |
 
 ### 2.3 Registro (`register_sale`)

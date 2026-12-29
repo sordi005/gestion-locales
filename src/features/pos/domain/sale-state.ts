@@ -381,7 +381,9 @@ function manualInstead(prompt: SalePrompt): PromptBody | null {
     return {
       kind: "manual_item",
       description: product.name.slice(0, MAX_MANUAL_DESCRIPTION_LENGTH),
-      unitPriceCents: product.salePriceCents || null,
+      // Por peso, el del catálogo es del kilo entero: cuánto sale lo escribe el cajero.
+      unitPriceCents:
+        product.unit === "kg" ? null : product.salePriceCents || null,
       // Por peso el `N*` se ignora, igual que en el escaneo.
       quantityMilli:
         product.unit === "kg" ? UNIT_MILLI : wholeUnits(multiplier),

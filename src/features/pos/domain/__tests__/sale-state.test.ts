@@ -457,6 +457,22 @@ describe("offerProduct: orden de los controles (1.2)", () => {
     }
   });
 
+  it("desactivado por peso: el ítem manual sale con el nombre y sin precio (el del catálogo es por kilo)", () => {
+    let state = run(
+      start(),
+      offer(
+        product({ status: "inactive", unit: "kg", salePriceCents: 1_100_000 }),
+      ),
+    );
+    state = run(state, { type: "choose_manual", promptId: open(state) });
+    expect(state.prompt).toMatchObject({
+      kind: "manual_item",
+      description: "Alfajor triple",
+      unitPriceCents: null,
+      quantityMilli: 1000,
+    });
+  });
+
   it("desactivado: el ítem manual sale con el nombre, el precio y la cantidad ya puestos", () => {
     let state = run(
       start(),

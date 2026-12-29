@@ -110,7 +110,7 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
 ```
 **Errores:**
 - Producto sin precio o en $ 0 → no entra al carrito hasta asignarle precio (RN-PC-01) o venderlo como ítem manual. Si el precio no se pudo guardar, se vende igual con el precio escrito y un aviso.
-- Producto desactivado → no entra como producto; se avisa y se ofrece como ítem manual con su nombre y su precio ya puestos (DD-42).
+- Producto desactivado → no entra como producto; se avisa y se ofrece como ítem manual con su nombre y su precio ya puestos; si va por peso, con el importe vacío (DD-42).
 - Sesión vencida con una venta cargada → la venta queda guardada y aparece al volver a ingresar. "Cerrar sesión" con una venta cargada → avisa que se pierde y pide confirmar (DD-42).
 - Pendiente ≠ 0 → no se puede confirmar. Medio no efectivo por más del pendiente → error de validación.
 - Sesión cerrada mientras el carrito estaba abierto (otro dispositivo cerró la caja) → la RPC rechaza; la UI pide abrir caja y reintenta la misma venta (mismo `id`) cambiando solo la caja: entra en la **caja nueva** (DD-41).

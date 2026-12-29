@@ -70,6 +70,7 @@ const AGUA = ean(2);
 const QUESO = ean(3);
 const TURRON = ean(4);
 const VIEJO = ean(5);
+const FIAMBRE_VIEJO = ean(7);
 const UNKNOWN = ean(90);
 const UNKNOWN_2 = ean(91);
 
@@ -97,6 +98,12 @@ beforeEach(() => {
       name: "Jugo viejo",
       status: "inactive",
       salePriceCents: 100_000,
+    }),
+    [FIAMBRE_VIEJO]: makeCached(7, {
+      name: "Salame viejo",
+      unit: "kg",
+      status: "inactive",
+      salePriceCents: 900_000,
     }),
     [ean(6)]: makeCached(6, {
       name: "Alfajor simple",
@@ -336,6 +343,24 @@ describe("producto desactivado", () => {
     expect(screen.getByLabelText("Importe")).toHaveValue("1.000,00");
     await user.click(button("Agregar"));
     expect(lines()).toEqual([line("Jugo viejo", "1", 100_000)]);
+  });
+});
+
+describe("producto desactivado por peso", () => {
+  it("deja el importe vacío: el del catálogo es del kilo entero", async () => {
+    const user = userEvent.setup();
+    await openScreen();
+    await enterCode(FIAMBRE_VIEJO);
+    await user.click(button("Vender como ítem manual"));
+    expect(screen.getByLabelText("Descripción")).toHaveValue("Salame viejo");
+    expect(screen.getByLabelText("Importe")).toHaveValue("");
+    await user.click(button("Agregar"));
+    expect(
+      screen.getByText("Escribí un importe mayor a $ 0."),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Importe"), "2500");
+    await user.click(button("Agregar"));
+    expect(lines()).toEqual([line("Salame viejo", "1", 250_000)]);
   });
 });
 

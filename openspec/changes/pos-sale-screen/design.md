@@ -174,7 +174,7 @@ La hoja del precio termina de una de estas formas, y la venta sabe cuál:
 | No se pudo guardar | "Vender igual": `set_at_sale`, con aviso de que no quedó guardado |
 | Eligió ítem manual | `manual`, con el nombre del producto |
 
-Un producto desactivado no entra como producto (VT-E05, también en la base). La pantalla ofrece el ítem manual con el nombre y el precio ya puestos (P4).
+Un producto desactivado no entra como producto (VT-E05, también en la base). La pantalla ofrece el ítem manual con el nombre y el precio ya puestos (P4). Si va por peso, el importe queda **vacío**: el precio del catálogo es del kilo entero y el ítem manual no pide peso, así que el cajero escribe cuánto sale. Propuesto al fundador, que respondió el 2026-12-29: "ok , eso lo vamos a ver bien en las pruebas completas". **A confirmar en las pruebas completas.**
 
 ### D9. Precio $ 0 (P1 = A)
 
