@@ -334,6 +334,7 @@ export type CashScreen = {
     }
 );
 
+/** La zona del local o, si no tiene una propia, la de su organización. */
 export async function readTimeZone(
   client: ServerClient,
   locationId: string,

@@ -1,7 +1,7 @@
 import "server-only";
 
-// Entrada del lado servidor de la feature `cash`. `readOpenCashSession` es la lectura
-// compartida con la pantalla de venta (C-19).
+// Entrada del lado servidor de la feature `cash`. `readOpenCashSession` y
+// `readTimeZone` son las lecturas compartidas con la pantalla de venta (C-19).
 
-export { getCashScreen, readOpenCashSession } from "./queries";
+export { getCashScreen, readOpenCashSession, readTimeZone } from "./queries";
 export type { CashScreen } from "./queries";

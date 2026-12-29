@@ -67,8 +67,7 @@ describe("página /l/[locationId]/caja", () => {
       locationId: LOC_NORTE_CENTRO,
       screen: SCREEN,
       returnTo,
-      // "Vender" todavía no está construida (C-19).
-      sellHref: null,
+      sellHref: `/l/${LOC_NORTE_CENTRO}/vender`,
     });
   });
 
