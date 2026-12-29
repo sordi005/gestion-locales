@@ -51,10 +51,10 @@
 
 ## 4. Tanda B — página, caja y navegación
 
-- [ ] 4.1 RED → GREEN: `readOpenCashSession` en `features/cash/server.ts` (si C-22 no la creó).
-- [ ] 4.2 RED → GREEN: `vender/page.tsx` con sus tres estados (D1), el panel sin caja con y sin la sección `caja` construida (D2) y la relectura al volver a la pestaña. Sin `loading.tsx`.
-- [ ] 4.3 RED → GREEN: `vender` construida en `navigation.ts`; `decideHome` de los tres roles.
-- [ ] 4.4 Ajustar los E2E que esperan `/l/<id>` después de ingresar: buscar todos los `toHaveURL` y `waitForURL`, sin aflojar lo que comprueban.
+- [x] 4.1 RED → GREEN: `readOpenCashSession` en `features/cash/server.ts` (la creó C-22; C-19 solo la usa).
+- [x] 4.2 RED → GREEN: `vender/page.tsx` con sus tres estados (D1), el panel sin caja con y sin la sección `caja` construida (D2) y la relectura al volver a la pestaña. Sin `loading.tsx`.
+- [x] 4.3 RED → GREEN: `vender` construida en `navigation.ts`; `decideHome` de los tres roles.
+- [ ] 4.4 Ajustar los E2E que esperan `/l/<id>` después de ingresar: buscar todos los `toHaveURL` y `waitForURL`, sin aflojar lo que comprueban. (Escrito; se tilda al correrlos.)
 
 ## 5. Tanda B — la venta en pantalla (Testing Library)
 

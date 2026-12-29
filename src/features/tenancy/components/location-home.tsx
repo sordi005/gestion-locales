@@ -15,8 +15,7 @@ type LocationHomeProps = {
 };
 
 /**
- * Inicio del local, provisorio: es el destino de la redirección de `/` hasta que
- * existan vender, caja o estadísticas. Muestra el local y, si ya hay secciones
+ * Inicio del local. `/` ya no trae acá: va a vender o a la caja (`decideHome`). Muestra el local y, si ya hay secciones
  * construidas, la lista; si no, el aviso de "muy pronto". El `<main id="contenido">`
  * lo dibuja el marco (`AppShell`): acá no se crea otro.
  */

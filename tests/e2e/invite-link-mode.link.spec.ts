@@ -213,7 +213,7 @@ test.describe("super-admin (la app en modo link)", () => {
       await submitNewPassword(personPage, { password });
       await expect(personPage).toHaveURL("/login?aviso=contrasena-actualizada");
       await submitLogin(personPage, { email, password });
-      await expect(personPage).toHaveURL(/\/l\/[0-9a-f-]{36}\/caja$/);
+      await expect(personPage).toHaveURL(/\/l\/[0-9a-f-]{36}\/vender$/);
       await expect(shellText(personPage, PERSON_NAME)).toBeVisible();
       // Recién acá se afirma que nunca salió un email: la entrega es asíncrona y un
       // chequeo antes no probaría nada.

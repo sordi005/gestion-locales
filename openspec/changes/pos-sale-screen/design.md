@@ -99,6 +99,9 @@ Un producto por peso y sin precio pide primero el precio y después el peso.
 - Al cliente cruza además la zona horaria del local: la hora de apertura y la de una venta vieja se muestran en esa zona, no en la del aparato.
 - Todos los diálogos descartan la ráfaga del lector, también las confirmaciones (su `Enter` contestaría solo). En la búsqueda, la ráfaga agrega el producto de ese código; si no está en la caché, queda escrita sin resultados.
 - Tocar afuera no cierra el diálogo del peso ni el del ítem manual. Con la tecla apretada se repiten solo `+`, `-` y las flechas: `Supr` borra una línea por toque.
+- La página pregunta a `getSaleAvailability` (`@/features/pos/server`) y dibuja `<SaleEntry/>`: la venta, "sin caja" o "suspendida". Al cliente no cruzan ni el rol ni el `id` de la caja, porque esta pantalla no los usa; C-20 suma el `id` cuando lo necesite para cobrar.
+- Al volver después de 60 segundos se comprueba la red antes de releer la caja (`serverIsReachable`, compartida con C-22): un `router.refresh()` sin red recarga la página entera. Sin red, se relee cuando vuelve.
+- Con `vender` construida, `/` lleva a Vender, salvo al dueño en el celular, que sigue yendo a la caja (orden de C-06, sin cambios).
 
 ### D4. Cada lectura cuenta
 

@@ -5,6 +5,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { signInThroughUi } from "./auth-ui";
+import { ownerHomePath } from "./shell-ui";
 import type { Tenant, TenantLocation, TenantMember } from "./tenant-fixture";
 
 /**
@@ -75,7 +76,7 @@ export type OwnerSession = {
 
 /**
  * Le da al tenant un local y una dueña con contraseña conocida, ingresa por la UI y
- * deja la sesión puesta en `page`. Termina en la caja de su local.
+ * deja la sesión puesta en `page`. Termina en su inicio (`ownerHomePath`).
  */
 export async function signInAsNewOwner(
   page: Page,
@@ -89,7 +90,7 @@ export async function signInAsNewOwner(
     fullName: options.fullName ?? "Dueña E2E Catálogo",
   });
   await signInThroughUi(page, owner);
-  await expect(page).toHaveURL(`/l/${location.id}/caja`);
+  await expect(page).toHaveURL(ownerHomePath(location.id));
   const orgId = tenant.organization.id;
   return { owner, location, orgId, catalogUrl: catalogPath(orgId) };
 }

@@ -1,3 +1,4 @@
+import { test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 // Pasos de pantalla del marco de la app (`AppShell`), compartidos por los E2E.
@@ -5,6 +6,12 @@ import type { Locator, Page } from "@playwright/test";
 // barra inferior, y "Cerrar sesión" vive en el panel de "Cuenta". Los dos se
 // dibujan siempre y el CSS oculta uno: los roles de Playwright ignoran lo oculto,
 // así que cada locator ve solo el que corresponde al proyecto.
+
+/** Adónde llega el dueño de un solo local al ingresar: en PC vende, en celular mira la caja. */
+export function ownerHomePath(locationId: string): string {
+  const isPhone = test.info().project.use.isMobile === true;
+  return `/l/${locationId}/${isPhone ? "caja" : "vender"}`;
+}
 
 /** El menú lateral de PC (`aside` con nombre "Menú lateral"). */
 export function sidebar(page: Page): Locator {

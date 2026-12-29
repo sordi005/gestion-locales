@@ -132,18 +132,14 @@ function OpenSale({
   readonly saved: boolean;
   readonly cashOpenedAt: string;
 }) {
-  const { state, scan, accepting, codeField, timeZone } = useSale();
-  const [openedLabel] = useState(() =>
-    localTimeLabel(new Date(cashOpenedAt), new Date(), timeZone),
-  );
+  const { state, scan, accepting, codeField } = useSale();
 
   return (
     <Frame>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <ConnectionStatus />
-        <p className="text-sm text-muted-foreground">
-          Caja abierta desde {openedLabel}
-        </p>
+        {/* La `key`: la caja pudo cerrarse y abrirse otra con la venta armada. */}
+        <CashOpenedAt key={cashOpenedAt} instant={cashOpenedAt} />
       </div>
       {saved ? null : (
         <Alert variant="destructive">
@@ -178,6 +174,16 @@ function OpenSale({
       <SalePrompts />
       <SaleHotkeys />
     </Frame>
+  );
+}
+
+function CashOpenedAt({ instant }: { readonly instant: string }) {
+  const { timeZone } = useSale();
+  const [label] = useState(() =>
+    localTimeLabel(new Date(instant), new Date(), timeZone),
+  );
+  return (
+    <p className="text-sm text-muted-foreground">Caja abierta desde {label}</p>
   );
 }
 

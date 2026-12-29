@@ -138,7 +138,7 @@ describe("decideHome", () => {
 
       expect(decideHome(ctx, "desktop", SECTIONS)).toEqual({
         type: "redirect",
-        to: "/l/loc-b/caja",
+        to: "/l/loc-b/vender",
       });
     });
 
@@ -162,19 +162,30 @@ describe("decideHome", () => {
     });
   });
 
-  describe("un local, con el registro real (C-22: Caja construida, Vender todavía no)", () => {
+  describe("un local, con el registro real (C-19: Vender y Caja construidas)", () => {
     it.each([
-      ["employee.norte", `/l/${LOC_NORTE_CENTRO}/caja`],
-      ["manager.sur", `/l/${LOC_SUR_CENTRO}/caja`],
-      ["employee.sur", `/l/${LOC_SUR_CENTRO}/caja`],
-      ["owner.norte", `/l/${LOC_NORTE_CENTRO}/caja`],
-    ] as const)("%s termina en la caja de su local", (user, to) => {
+      ["employee.norte", `/l/${LOC_NORTE_CENTRO}/vender`],
+      ["manager.sur", `/l/${LOC_SUR_CENTRO}/vender`],
+      ["employee.sur", `/l/${LOC_SUR_CENTRO}/vender`],
+    ] as const)("%s termina en Vender, en PC y en celular", (user, to) => {
       for (const device of DEVICES) {
         expect(decideHome(contextOf(user), device, SECTIONS)).toEqual({
           type: "redirect",
           to,
         });
       }
+    });
+
+    it("owner.norte: a Vender en la PC y a la caja en el celular", () => {
+      const ctx = contextOf("owner.norte");
+      expect(decideHome(ctx, "desktop", SECTIONS)).toEqual({
+        type: "redirect",
+        to: `/l/${LOC_NORTE_CENTRO}/vender`,
+      });
+      expect(decideHome(ctx, "phone", SECTIONS)).toEqual({
+        type: "redirect",
+        to: `/l/${LOC_NORTE_CENTRO}/caja`,
+      });
     });
   });
 
@@ -366,7 +377,7 @@ describe("decideHome", () => {
 
     expect(decideHome(buildTenantContext(rows), "desktop", SECTIONS)).toEqual({
       type: "redirect",
-      to: `/l/${LOC_SUR_CENTRO}/caja`,
+      to: `/l/${LOC_SUR_CENTRO}/vender`,
     });
   });
 });

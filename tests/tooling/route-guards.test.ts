@@ -80,6 +80,7 @@ describe("convención de guardas en src/app y en los archivos use server de src/
         "src/app/(app)/l/[locationId]/page.tsx",
         "src/app/(app)/l/[locationId]/layout.tsx",
         "src/app/(app)/l/[locationId]/productos/page.tsx",
+        "src/app/(app)/l/[locationId]/vender/page.tsx",
         "src/app/(app)/locales/page.tsx",
         "src/app/(app)/org/[orgId]/layout.tsx",
         "src/app/(app)/org/[orgId]/catalogo/page.tsx",
@@ -135,6 +136,7 @@ describe("convención de guardas en src/app y en los archivos use server de src/
         "src/app/(app)/l/[locationId]/layout.tsx",
         "src/app/(app)/l/[locationId]/page.tsx",
         "src/app/(app)/l/[locationId]/productos/page.tsx",
+        "src/app/(app)/l/[locationId]/vender/page.tsx",
       ]),
     );
     for (const { file, source } of locationFiles) {

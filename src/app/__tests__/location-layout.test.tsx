@@ -113,6 +113,11 @@ describe("layout /l/[locationId]", () => {
       sections: [
         { key: "inicio", label: "Inicio", href: `/l/${LOC_NORTE_CENTRO}` },
         {
+          key: "vender",
+          label: "Vender",
+          href: `/l/${LOC_NORTE_CENTRO}/vender`,
+        },
+        {
           key: "productos",
           label: "Productos",
           href: `/l/${LOC_NORTE_CENTRO}/productos`,
