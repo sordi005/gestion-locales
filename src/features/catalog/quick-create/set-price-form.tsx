@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 
+import { formatArs } from "@/shared/lib/money";
 import type { Cents } from "@/shared/lib/money";
 import type { Scan } from "@/shared/lib/scanner/scan-result";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
@@ -20,7 +21,11 @@ import { useCatalogCache } from "../cache";
 import type { ProductBasicView } from "../domain/product-view";
 import { QUICK_CREATE_MESSAGES } from "./domain/messages";
 import { validatePrice } from "./domain/quick-create-form";
-import type { SetPriceOutcome } from "./domain/submit-quick-create";
+import type { QuickCreateOrigin } from "./domain/quick-create-form";
+import type {
+  ProductToPrice,
+  SetPriceOutcome,
+} from "./domain/submit-quick-create";
 import { useMountedRef, useReportBusy } from "./use-sheet-guards";
 
 // Modo "Poné el precio" (C-12, design D6): un producto ya cargado sin precio; solo se
@@ -32,7 +37,9 @@ type SetPriceFormProps = {
   readonly orgId: string;
   /** `null` si el producto se eligió por nombre. */
   readonly scan: Scan | null;
-  readonly product: ProductBasicView;
+  readonly product: ProductToPrice;
+  readonly origin: QuickCreateOrigin;
+  readonly onSellAsManualItem?: (scan: Scan | null) => void;
   readonly onDone: (outcome: SetPriceOutcome) => void;
   readonly onCancel: () => void;
   /** Avisa si hay un guardado en vuelo: la hoja no se descarta mientras tanto. */
@@ -43,6 +50,8 @@ export function SetPriceForm({
   orgId,
   scan,
   product,
+  origin,
+  onSellAsManualItem,
   onDone,
   onCancel,
   onBusyChange,
@@ -54,8 +63,13 @@ export function SetPriceForm({
   const [formError, setFormError] = useState<string | null>(null);
   // Otra persona ya le puso precio y no se pudo releer: no hay nada más que guardar.
   const [priced, setPriced] = useState(false);
+  // No se pudo guardar: en la venta se puede seguir con el precio escrito (D8).
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const perKg = product.unit === "kg";
+  const forSale = origin === "sale";
+  const typedPriceIsValid =
+    validatePrice(price, product.unit, true) === undefined;
   const mounted = useMountedRef();
   useReportBusy(pending, onBusyChange);
 
@@ -68,6 +82,7 @@ export function SetPriceForm({
     const salePriceCents = price;
     setPriceError(undefined);
     setFormError(null);
+    setFailed(false);
     startTransition(async () => {
       // Lo que vuelve con la hoja ya cerrada (o cambiada) se descarta: no cierra otra.
       try {
@@ -78,7 +93,13 @@ export function SetPriceForm({
         if (!mounted.current) return;
         if (result.ok) {
           void refresh();
-          onDone({ kind: "existing", product: result.value.product, scan });
+          onDone({
+            kind: "existing",
+            product: result.value.product,
+            scan,
+            priceResult: "saved",
+            typedPriceCents: salePriceCents,
+          });
           return;
         }
         if (result.error.code === "CA-E08") {
@@ -96,7 +117,15 @@ export function SetPriceForm({
           }
           if (!mounted.current) return;
           void refresh();
+          // Con $ 0 la base dice "ya tiene precio", pero en la venta no sirve: se
+          // volvería a pedir sin fin. Se trata como un precio que no se pudo guardar.
+          if (forSale && current !== null && !current.salePriceCents) {
+            setFailed(true);
+            setFormError(QUICK_CREATE_MESSAGES.priceNotSaved);
+            return;
+          }
           if (current === null) {
+            setFailed(true);
             setPriced(true);
             setFormError(result.error.message);
             return;
@@ -106,14 +135,20 @@ export function SetPriceForm({
             product: current,
             scan,
             notice: result.error.message,
+            priceResult: "taken",
+            typedPriceCents: salePriceCents,
           });
           return;
         }
         const fieldMessage = result.error.fieldErrors?.salePriceCents;
-        if (fieldMessage === undefined) setFormError(result.error.message);
-        else setPriceError(fieldMessage);
+        if (fieldMessage === undefined) {
+          setFailed(true);
+          setFormError(result.error.message);
+        } else setPriceError(fieldMessage);
       } catch {
-        if (mounted.current) setFormError(QUICK_CREATE_MESSAGES.tryAgain);
+        if (!mounted.current) return;
+        setFailed(true);
+        setFormError(QUICK_CREATE_MESSAGES.tryAgain);
       }
     });
   }
@@ -170,6 +205,25 @@ export function SetPriceForm({
       </div>
 
       <SheetFooter>
+        {forSale &&
+        failed &&
+        !pending &&
+        price !== null &&
+        typedPriceIsValid ? (
+          <Button
+            type="button"
+            onClick={() =>
+              onDone({
+                kind: "not_saved",
+                scan,
+                priceResult: "not_saved",
+                typedPriceCents: price,
+              })
+            }
+          >
+            {QUICK_CREATE_MESSAGES.sellAnyway(formatArs(price))}
+          </Button>
+        ) : null}
         <Button type="submit" disabled={pending || priced}>
           {QUICK_CREATE_MESSAGES.save}
         </Button>
@@ -181,6 +235,16 @@ export function SetPriceForm({
         >
           {QUICK_CREATE_MESSAGES.cancel}
         </Button>
+        {forSale && onSellAsManualItem !== undefined ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => onSellAsManualItem(scan)}
+          >
+            {QUICK_CREATE_MESSAGES.sellAsManualItem}
+          </Button>
+        ) : null}
       </SheetFooter>
     </form>
   );

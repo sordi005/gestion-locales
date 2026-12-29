@@ -640,6 +640,8 @@ describe("QuickCreateProduct: modo precio", () => {
       kind: "existing",
       product: priced,
       scan,
+      priceResult: "saved",
+      typedPriceCents: 150000,
     });
   });
 
@@ -711,6 +713,8 @@ describe("QuickCreateProduct: modo precio", () => {
         product: current,
         scan,
         notice: "Otra persona ya le puso precio.",
+        priceResult: "taken",
+        typedPriceCents: 90000,
       });
       expect(refresh).toHaveBeenCalled();
     },
@@ -774,6 +778,8 @@ describe("QuickCreateProduct: modo precio", () => {
       kind: "existing",
       product: priced,
       scan: null,
+      priceResult: "saved",
+      typedPriceCents: 50000,
     });
   });
 
@@ -940,5 +946,148 @@ describe("QuickCreateProduct: cierre", () => {
     renderSheet({ open: false });
 
     expect(screen.queryByLabelText("Nombre")).not.toBeInTheDocument();
+  });
+});
+
+describe("QuickCreateProduct: modo precio en la venta (C-19)", () => {
+  const product = makeProduct({ name: "Turrón" });
+  const taken = () =>
+    err(catalogError("CA-E08", { message: "Otra persona ya le puso precio." }));
+  const sell = { mode: "price", origin: "sale", product, scan: null } as const;
+
+  async function typeAndSave(price: string) {
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Precio"), price);
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    return user;
+  }
+
+  it("dice que se guardó y el precio escrito", async () => {
+    const priced = { ...product, salePriceCents: 120000 };
+    vi.mocked(setInitialSalePrice).mockResolvedValue(ok({ product: priced }));
+    const { onDone } = renderSheet(sell);
+    await typeAndSave("1200");
+    await waitFor(() =>
+      expect(onDone).toHaveBeenCalledExactlyOnceWith({
+        kind: "existing",
+        product: priced,
+        scan: null,
+        priceResult: "saved",
+        typedPriceCents: 120000,
+      }),
+    );
+  });
+
+  it("si otra persona llegó antes, dice que lo puso otra", async () => {
+    vi.mocked(setInitialSalePrice).mockResolvedValue(taken());
+    vi.mocked(findProductById).mockResolvedValue(
+      ok({ ...product, salePriceCents: 130000 }),
+    );
+    const { onDone } = renderSheet(sell);
+    await typeAndSave("1200");
+    await waitFor(() =>
+      expect(onDone).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          priceResult: "taken",
+          typedPriceCents: 120000,
+          product: expect.objectContaining({ salePriceCents: 130000 }),
+        }),
+      ),
+    );
+  });
+
+  it("si falla la red ofrece vender igual, sin volver a guardar", async () => {
+    vi.mocked(setInitialSalePrice).mockRejectedValue(new Error("offline"));
+    const { onDone } = renderSheet(sell);
+    expect(
+      screen.queryByRole("button", { name: /Vender igual/ }),
+    ).not.toBeInTheDocument();
+    const user = await typeAndSave("1200");
+    await user.click(
+      await screen.findByRole("button", {
+        name: /Vender igual a \$\s1\.200,00/,
+      }),
+    );
+    expect(onDone).toHaveBeenCalledExactlyOnceWith({
+      kind: "not_saved",
+      scan: null,
+      priceResult: "not_saved",
+      typedPriceCents: 120000,
+    });
+    expect(setInitialSalePrice).toHaveBeenCalledTimes(1);
+  });
+
+  it("vende al precio que está escrito en ese momento; sin un precio válido no se ofrece", async () => {
+    vi.mocked(setInitialSalePrice).mockResolvedValue(
+      err(catalogError("CA-E10")),
+    );
+    const { onDone } = renderSheet(sell);
+    const user = await typeAndSave("1200");
+    await screen.findByRole("button", { name: /Vender igual/ });
+    await user.clear(screen.getByLabelText("Precio"));
+    expect(
+      screen.queryByRole("button", { name: /Vender igual/ }),
+    ).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Precio"), "1500");
+    await user.click(
+      screen.getByRole("button", { name: /Vender igual a \$\s1\.500,00/ }),
+    );
+    expect(onDone).toHaveBeenCalledWith(
+      expect.objectContaining({ typedPriceCents: 150000 }),
+    );
+  });
+
+  it("un precio que el servidor no acepta no se puede vender igual", async () => {
+    vi.mocked(setInitialSalePrice).mockResolvedValue(
+      err(
+        catalogError("CA-E01", {
+          fieldErrors: { salePriceCents: "El precio no es válido." },
+        }),
+      ),
+    );
+    renderSheet(sell);
+    await typeAndSave("1200");
+    await screen.findByText("El precio no es válido.");
+    expect(
+      screen.queryByRole("button", { name: /Vender igual/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("CA-E08 sin poder releer: avisa y deja vender igual", async () => {
+    vi.mocked(setInitialSalePrice).mockResolvedValue(taken());
+    vi.mocked(findProductById).mockRejectedValue(new Error("offline"));
+    renderSheet(sell);
+    await typeAndSave("1200");
+    await screen.findByText("Otra persona ya le puso precio.");
+    expect(screen.getByRole("button", { name: /Vender igual/ })).toBeEnabled();
+  });
+
+  it("un producto en $ 0 no se guarda todavía (tanda C): no vuelve a preguntar en bucle, deja vender igual", async () => {
+    vi.mocked(setInitialSalePrice).mockResolvedValue(taken());
+    vi.mocked(findProductById).mockResolvedValue(
+      ok({ ...product, salePriceCents: 0 }),
+    );
+    const { onDone } = renderSheet(sell);
+    await typeAndSave("1200");
+    await screen.findByText("No pudimos guardar el precio.");
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /Vender igual/ })).toBeEnabled();
+  });
+
+  it("ofrece el ítem manual, también si el producto se eligió por nombre", async () => {
+    const onSellAsManualItem = vi.fn();
+    renderSheet({ ...sell, onSellAsManualItem });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Vender como ítem manual" }));
+    expect(onSellAsManualItem).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it("con origen catálogo no aparece ninguna de las dos opciones", async () => {
+    vi.mocked(setInitialSalePrice).mockRejectedValue(new Error("offline"));
+    renderSheet({ ...sell, origin: "catalog", onSellAsManualItem: vi.fn() });
+    await typeAndSave("1200");
+    await screen.findByText(/Probá de nuevo/);
+    expect(screen.queryByRole("button", { name: /Vender/ })).toBeNull();
   });
 });

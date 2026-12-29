@@ -36,6 +36,8 @@ export const QUICK_CREATE_MESSAGES = {
   save: "Guardar",
   cancel: "Cancelar",
   sellAsManualItem: "Vender como ítem manual",
+  priceNotSaved: "No pudimos guardar el precio.",
+  sellAnyway: (price: string) => `Vender igual a ${price}`,
   checkDigitTitle: "Revisá el código",
   checkDigitWarning: "Este código parece mal leído. Volvé a escanear.",
   rescan: "Volver a escanear",
