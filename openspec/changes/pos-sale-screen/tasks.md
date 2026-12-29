@@ -51,27 +51,27 @@
 
 ## 4. Tanda B — página, caja y navegación
 
-- [ ] 4.1 RED → GREEN: `readOpenCashSession` en `features/cash/server.ts` (si C-22 no la creó).
-- [ ] 4.2 RED → GREEN: `vender/page.tsx` con sus tres estados (D1), el panel sin caja con y sin la sección `caja` construida (D2) y la relectura al volver a la pestaña. Sin `loading.tsx`.
-- [ ] 4.3 RED → GREEN: `vender` construida en `navigation.ts`; `decideHome` de los tres roles.
-- [ ] 4.4 Ajustar los E2E que esperan `/l/<id>` después de ingresar: buscar todos los `toHaveURL` y `waitForURL`, sin aflojar lo que comprueban.
+- [x] 4.1 RED → GREEN: `readOpenCashSession` en `features/cash/server.ts` (la creó C-22; C-19 solo la usa).
+- [x] 4.2 RED → GREEN: `vender/page.tsx` con sus tres estados (D1), el panel sin caja con y sin la sección `caja` construida (D2) y la relectura al volver a la pestaña. Sin `loading.tsx`.
+- [x] 4.3 RED → GREEN: `vender` construida en `navigation.ts`; `decideHome` de los tres roles.
+- [ ] 4.4 Ajustar los E2E que esperan `/l/<id>` después de ingresar: buscar todos los `toHaveURL` y `waitForURL`, sin aflojar lo que comprueban. (Escrito; se tilda al correrlos.)
 
 ## 5. Tanda B — la venta en pantalla (Testing Library)
 
-- [ ] 5.1 RED → GREEN: `SaleProvider` con el esqueleto mientras lee, lista, total, acciones y avisos, en un solo árbol (D14).
-- [ ] 5.2 Exportar `useScanResolver` de `@/features/catalog/components`. RED → GREEN: lecturas en paralelo, ninguna perdida, tope de 4 segundos y escáner apagado con algo abierto.
-- [ ] 5.3 RED → GREEN: `QuickCreateProduct` en modo precio con "Vender como ítem manual", "Vender igual" y `priceResult`. Con origen `catalog` no cambia nada.
-- [ ] 5.4 RED → GREEN: código desconocido, producto sin precio y producto desactivado, de punta a punta en la pantalla.
-- [ ] 5.5 RED → GREEN: búsqueda; `Enter` usa el texto del momento, también con una ráfaga del lector.
-- [ ] 5.6 RED → GREEN: cantidad y peso (gramos, total, confirmación desde 20 kg) e ítem manual; los dos descartan la ráfaga del lector.
-- [ ] 5.7 RED → GREEN: "Cobrar" con `checkCartForCheckout` y el aviso de que el cobro no está; cancelar con confirmación.
-- [ ] 5.8 RED → GREEN: conexión, sesión vencida y sin acceso (D13).
+- [x] 5.1 RED → GREEN: `SaleProvider` con el esqueleto mientras lee, lista, total, acciones y avisos, en un solo árbol (D14).
+- [x] 5.2 Exportar `useScanResolver` de `@/features/catalog/components`. RED → GREEN: lecturas en paralelo, ninguna perdida, tope de 4 segundos y escáner apagado con algo abierto.
+- [x] 5.3 RED → GREEN: `QuickCreateProduct` en modo precio con "Vender como ítem manual", "Vender igual" y `priceResult`. Con origen `catalog` no cambia nada.
+- [x] 5.4 RED → GREEN: código desconocido, producto sin precio y producto desactivado, de punta a punta en la pantalla.
+- [x] 5.5 RED → GREEN: búsqueda; `Enter` usa el texto del momento, también con una ráfaga del lector.
+- [x] 5.6 RED → GREEN: cantidad y peso (gramos, total, confirmación desde 20 kg) e ítem manual; los dos descartan la ráfaga del lector.
+- [x] 5.7 RED → GREEN: "Cobrar" con `checkCartForCheckout` y el aviso de que el cobro no está; cancelar con confirmación.
+- [x] 5.8 RED → GREEN: conexión, sesión vencida y sin acceso (D13).
 
 ## 6. Tanda B — teclado
 
-- [ ] 6.1 RED → GREEN: `hotkeyHelp` con las acciones disponibles.
-- [ ] 6.2 RED → GREEN: `<Hotkeys/>` con la tabla de D10 completa, incluido `Supr` con el campo vacío y con texto, y una tecla que no es atajo.
-- [ ] 6.3 RED → GREEN: el foco vuelve al campo del código con `pointer: fine` y nunca con puntero táctil.
+- [x] 6.1 RED → GREEN: `hotkeyHelp` con las acciones disponibles.
+- [x] 6.2 RED → GREEN: `<Hotkeys/>` con la tabla de D10 completa, incluido `Supr` con el campo vacío y con texto, y una tecla que no es atajo.
+- [x] 6.3 RED → GREEN: el foco vuelve al campo del código con `pointer: fine` y nunca con puntero táctil.
 
 ## 7. Tanda B — E2E y cierre
 
