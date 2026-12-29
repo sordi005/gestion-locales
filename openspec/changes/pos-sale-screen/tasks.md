@@ -94,8 +94,8 @@
 - [x] 8.3 GREEN: migración con la función, la guardia y el `CHECK` de `price_changes.source`. Sin tocar migraciones ya aplicadas.
   - `20261229160000_initial_price_from_zero.sql`.
 - [x] 8.4 RED → GREEN (Vitest): `sale_counter` se lee "Puesto en la venta" en el historial.
-- [ ] 8.5 `db reset` desde cero (avisando), pgTAP completo, tipos sin diferencias, `test:db:race` y `supabase db advisors` sin avisos nuevos. PR propio, con el "dale" del CEO antes de mergear.
-  - 2026-12-29: sin tildar. El `db reset` local lo frenó el modo automático, así que la base desde cero la comprueba el job `db` del CI. La migración se aplicó con `supabase migration up`. pgTAP: 3002 corridas, falla solo `090-dev-seed` (prueba 38) por datos que los E2E dejaron en la base local, y corta ese archivo (faltan 62). Tipos sin diferencias; `test:db:race` 17/17; advisors solo sobre ayudas del schema `tests`; Vitest 278 archivos y 7439 tests; lint, formato, typecheck, build y `check:client-bundle` limpios; E2E del $ 0 en PC y celular.
+- [x] 8.5 `db reset` desde cero (avisando), pgTAP completo, tipos sin diferencias, `test:db:race` y `supabase db advisors` sin avisos nuevos. PR propio, con el "dale" del CEO antes de mergear.
+  - 2026-12-29: `db reset` desde cero (autorizado; el modo automático lo había frenado). pgTAP 29 archivos y 3064 pruebas en verde; tipos sin diferencias; `test:db:race` 17/17; advisors solo sobre ayudas del schema `tests`; Vitest 278 archivos y 7439 tests; lint, formato, typecheck, build y `check:client-bundle` limpios; E2E del $ 0 en PC y celular.
 
 ## 9. Cierre del change
 
