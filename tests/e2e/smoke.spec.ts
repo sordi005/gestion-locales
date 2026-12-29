@@ -9,7 +9,7 @@ test.describe("pantalla de ingreso", () => {
 
       await expect(page).toHaveURL("/login?next=%2F");
       await expect(
-        page.getByRole("heading", { level: 1, name: "Vendí" }),
+        page.getByRole("heading", { level: 1, name: "Rindo" }),
       ).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", "es");
     },

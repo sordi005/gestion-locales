@@ -23,7 +23,7 @@ describe("ConfirmLinkForm: texto según el tipo", () => {
 
     expect(
       screen.getByText(
-        "Te invitaron a Vendí. Tocá Continuar para crear tu contraseña.",
+        "Te invitaron a Rindo. Tocá Continuar para crear tu contraseña.",
       ),
     ).toBeInTheDocument();
     expect(
