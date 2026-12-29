@@ -986,7 +986,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-20] `pos-checkout-payments-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38) · **Propuesta escrita (2026-12-29)**: espera el "dale" del CEO al diseño, con P1 y P2
+- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38) · **Propuesta escrita (2026-12-29)**: diseño aprobado por el CEO (2026-12-29), con A en P1 y P2
 - **Scope**: Cobro con pagos combinados, efectivo con vuelto y referencia (US-030, US-031, US-033)
   - Pantalla de cobro (PC): por defecto efectivo por el total; `1`-`9` elige el medio (por `sort_order`), dígitos para los montos, `Enter` acepta el pendiente y confirma con pendiente $0; agregar un medio propone el pendiente
   - Efectivo: monto recibido, atajos de billetes ($1.000, $2.000, $10.000, $20.000), **vuelto en grande**; el recibido es opcional si es exacto

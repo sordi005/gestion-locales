@@ -161,6 +161,9 @@ El cajero puede marcar mal el medio (por ejemplo, un QR como efectivo). El arque
 ### DD-44 — En qué se tiene que destacar el producto — **Decidida** (2026-12-29)
 **Decisión:** el fundador fijó el orden: (1) **facilidad de uso**, (2) **estética**, (3) **seguridad**. Sus palabras: "Lo que tienen que destacar nuestros productos es: primero, facilidad de usar; segundo, estética; y tercero, seguridad". Cuando el backend funcione, se le da una repasada a las pantallas. **Fuente:** `cepa-hq/decisiones/2026-12-29-prioridades-de-producto.md`. **Impacto:** si dos soluciones cumplen las reglas, gana la más fácil de usar. El orden habla de en qué destacarse: no afloja ninguna regla dura de seguridad. **Sin decidir:** cuándo se hace la repasada.
 
+### DD-45 — Cobro: venta sin confirmar y billetes — **Decidida** (2026-12-29; completa DD-12 y DD-31)
+**Decisión:** el fundador aprobó el diseño de C-20 con A en las dos preguntas. (1) **P1:** si no se sabe si una venta se registró y el reintento tampoco responde, el cajero **puede dejarla y seguir con otra**, con el aviso de que puede haber quedado registrada. (2) **P2:** los botones de billetes **suman**; "Borrar" vacía lo entregado. **Alternativas descartadas:** bloquear el aparato hasta que el sistema conteste; que cada billete reemplace al anterior. **Fuente:** `openspec/changes/pos-checkout-payments-ui/design.md`.
+
 ## Supuestos inferidos
 
 | ID | Supuesto | Origen | Riesgo si es falso | Cómo validar |

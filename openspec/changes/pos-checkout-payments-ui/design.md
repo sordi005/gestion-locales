@@ -19,7 +19,7 @@
 | La venta ya estaba registrada con otros datos | Muestra su número y ofrece empezar otra |
 | Un producto cambió o se desactivó | Vuelve a la lista y marca cuál es |
 
-Hay **dos preguntas** al final: P1 ya está respondida (A) y falta P2.
+Las dos preguntas (P1 y P2) están al final, ya respondidas: A en las dos.
 
 ## Context
 
@@ -184,7 +184,7 @@ Sin cambios en la base. Volver atrás es revertir el PR: la versión anterior de
 - **C-25**: el listado le da a P1 dónde mirar si la venta entró.
 - **C-34**: reintento automático sobre el mismo `pending`.
 
-## Preguntas para el CEO
+## Preguntas para el CEO (respondidas)
 
 ### P1. Se cortó internet justo al cobrar y no sabemos si la venta quedó. ¿El cajero puede dejarla y seguir con otra?
 
@@ -194,6 +194,8 @@ Sin cambios en la base. Volver atrás es revertir el PR: la versión anterior de
 - **B**: no puede seguir hasta que el sistema conteste. En el kiosco: nunca queda una venta en duda, pero si algo falla el cajero no puede vender en ese aparato.
 
 ### P2. Los botones de billetes, ¿suman o reemplazan?
+
+**Decidido el 2026-12-29: A, y el diseño aprobado.** Respuesta del CEO: "Dale", a programar el cobro con los botones que suman.
 
 - **A (recomendada)**: suman. Dos toques en $ 2.000 son $ 4.000. En el kiosco: sirve cuando pagan con varios billetes; si se equivoca, toca "Borrar".
 - **B**: reemplazan. En el kiosco: un toque de más no molesta, pero con dos billetes hay que escribir el monto.

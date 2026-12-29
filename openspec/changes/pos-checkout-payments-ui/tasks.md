@@ -1,4 +1,4 @@
-**Antes de empezar:** el "dale" del CEO al diseño, con P1 y P2 respondidas. Si alguna no es A, ajustar primero la spec.
+**Aprobado por el CEO el 2026-12-29**, con A en P1 y P2. El "dale" cubre programar; el merge de la tanda B espera su prueba.
 
 ## 1. Tanda A: preparación
 
