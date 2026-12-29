@@ -14,6 +14,7 @@ La app ya abre la caja y anota movimientos (C-22), y la base ya sabe cerrarla (C
 - **Caja olvidada**: el aviso suma el botón "Contar y cerrar la caja".
 - **Aviso de efectivo negativo**, solo para el dueño y el encargado. *Espera respuesta (P1).*
 - **Abrir la caja respondiendo si hay lo mismo que en el último cierre**, en lugar de encontrar el monto ya escrito. *Espera respuesta (P2).*
+- **Confirmación al guardar un movimiento**: hoy la hoja se cierra sin decir nada, y en un celular chico la lista queda fuera de la vista. El cajero duda y lo carga dos veces.
 - **Texto corregido** para el movimiento sin confirmar cuando la caja ya se cerró (pendiente de C-22).
 - **Fuera de alcance (non-goals)**: historial de cajas, cierre forzado y corrección de lo declarado después del cierre (C-54), comprobante de venta (C-24), devoluciones (C-25), configurar la tolerancia, cierre sin conexión y cualquier cambio en la pantalla de venta o de cobro (C-19, C-20).
 
@@ -23,7 +24,7 @@ La app ya abre la caja y anota movimientos (C-22), y la base ya sabe cerrarla (C
 - `cash-close-screen`: el cierre de caja en la app (conteo, revisión, nota, acción `closeCashSession`) y el resumen del turno, imprimible y con acceso por rol.
 
 ### Modified Capabilities
-- `cash-screen`: botón para cerrar la caja (también en la olvidada), acceso al último resumen, aviso de efectivo negativo (P1), apertura con pregunta (P2) y aviso correcto cuando la caja se cerró con un movimiento sin confirmar.
+- `cash-screen`: botón para cerrar la caja (también en la olvidada), acceso al último resumen, aviso de efectivo negativo (P1), apertura con pregunta (P2), confirmación al guardar un movimiento y aviso correcto cuando la caja se cerró con un movimiento sin confirmar.
 - `domain-result`: `CJ-E10` cubre también el cierre.
 
 ## Impact

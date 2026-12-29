@@ -50,6 +50,7 @@
 - [ ] 6.2 RED → GREEN (según P1): aviso de efectivo negativo para `owner` y `manager`; en $0 no aparece; el DTO del `employee` no trae ninguna marca.
 - [ ] 6.3 RED → GREEN (según P2): apertura con la pregunta. Ajustar los tests de Vitest y Playwright que abren la caja.
 - [ ] 6.4 RED → GREEN: aviso de movimiento o anulación sin confirmar cuando la caja ya se cerró (D13).
+- [ ] 6.5 RED → GREEN: confirmación al guardar (D14): cada tipo con su monto, dos iguales seguidas, reintento exitoso con la caja abierta y ya cerrada; ausente con `CJ-E10`, `CJ-E04` y al cerrar sin confirmar; se borra al abrir otra hoja.
 
 ## 7. De punta a punta (Playwright, con tenants descartables)
 
@@ -59,10 +60,11 @@
 - [ ] 7.4 Corte de red después de guardar: reintento y recarga terminan en el mismo resumen.
 - [ ] 7.5 Resumen por rol, incluido el 404 de otro empleado y de otro comercio; caja olvidada que se cierra y deja abrir otra.
 - [ ] 7.6 Celular a 375 × 812 px, con cada control de 44 px o más, y vista de impresión emulada.
+- [ ] 7.7 Celular a 360 × 640 px con varios movimientos cargados: al guardar, la confirmación queda entera dentro de la pantalla, sin desplazarse ni quedar tapada por la barra inferior.
 
 ## 8. Cierre del change
 
 - [ ] 8.1 `openspec validate cash-close-arqueo-ui --strict`, Vitest, Playwright, lint, typecheck, build y `check:client-bundle`.
 - [ ] 8.2 Revisión con dos jueces (`judgment-day`), con foco en lo que llega al navegador antes de cerrar y en los reintentos.
-- [ ] 8.3 PR con la explicación en simple. **[CHECKPOINT — CEO]** Prueba en su celular, como empleado y como dueño: cerrar con diferencia, cerrar justo, ver el resumen y volver a abrir. Esperar su "dale".
+- [ ] 8.3 PR con la explicación en simple. **[CHECKPOINT — CEO]** Prueba en su celular, como empleado y como dueño: cargar un gasto y ver que dice que se guardó, cerrar con diferencia, cerrar justo, ver el resumen y volver a abrir. Esperar su "dale".
 - [ ] 8.4 Después del merge: comprobar staging, actualizar `CHANGES.md` (estado y notas para C-20, C-24 y C-54), archivar el change y actualizar la ficha en `cepa-hq`.

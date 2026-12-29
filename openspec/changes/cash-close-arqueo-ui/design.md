@@ -41,6 +41,7 @@ Este change arma el **cierre de la caja**: el cajero cuenta la plata, cierra, y 
 | Se corta internet al cerrar | Dice que no pudo confirmar y ofrece reintentar. No cierra dos veces |
 | Otra persona cerró antes | Dice quién fue y que este conteo no se guardó |
 | Alguien vende mientras se cuenta | Esa venta entra en la cuenta y el conteo no coincide. La pantalla pide no cobrar mientras tanto |
+| Guarda un gasto o un retiro | Lee "Gasto de $ 1.500 guardado", sin tener que buscarlo en la lista |
 | El dueño se quiere llevar plata | La pantalla le recuerda cargar el retiro **antes** de contar |
 
 **Qué pasa si sale mal**: una caja cerrada no se reabre ni se corrige. Si se cerró con un conteo equivocado, la diferencia queda registrada con su nota. Por eso hay un paso para revisar.
@@ -61,6 +62,7 @@ Verificado contra el código en `8f854bf`:
 - **Lectura**: cualquiera con acceso al local lee por la API las sesiones cerradas y sus totales. La base no distingue quién la cerró.
 - **Dominio**: `@/features/cash` ya tiene `countDetailTotalCents` y `CountDetail`, en centavos. La base espera `{denominations: [{value, quantity}], loose}` en pesos.
 - **Pantalla (C-22)**: `CashView` cambia sola de abierta a cerrada con cada lectura. El dueño ve "Debería haber" en la caja en vivo.
+- **Guardar un movimiento**: `onSaved` cierra la hoja y borra el aviso anterior. No hay ninguna confirmación, ni visible ni para un lector de pantalla (hallazgo 3 del diagnóstico de Impeccable).
 - **Marco**: no hay estilos de impresión en ningún lado.
 - KB: `13` §5.4 y §6, `07` F-08, RN-CJ-07 a RN-CJ-14, RN-ES-11, RN-AU-03; DD-15, DD-38, DD-40, DD-41, DD-43. Ninguna `PQ` abierta frena este change.
 
@@ -182,6 +184,19 @@ No impide mentir. Cambia un "aceptar" por una respuesta.
 ### D13. Movimiento sin confirmar y caja cerrada (pendiente de C-22)
 
 Hoy el aviso manda a mirar una lista que ya no está. Si después de refrescar la caja está cerrada, dice: "No pudimos confirmar si se guardó, y la caja ya se cerró. Si no llegó a entrar, no quedó en ese cierre", con el enlace al resumen para quien puede verlo. Para los demás: "Pedile al dueño o al encargado que lo mire en el resumen".
+
+### D14. Decir que el movimiento se guardó
+
+Al guardar, la pantalla dice "Gasto de $ 1.500,00 guardado", con el tipo y el monto que se enviaron. Sin esa confirmación, el cajero puede cargarlo otra vez y la caja no cierra.
+
+- **Dónde**: justo arriba de los cuatro botones de movimientos, que es donde vuelve el foco, y se desplaza hasta quedar a la vista. No arriba de todo, donde están los demás avisos: a 360 × 640 px puede quedar fuera de la pantalla.
+- **Cuánto dura**: hasta abrir otra hoja, anular un movimiento o descartarla. Sin reloj: quien está atendiendo puede mirar tarde.
+- **Lector de pantalla**: una región `role="status"` que ya está en la página. El texto se escribe con la hoja cerrada, porque mientras está abierta el resto queda oculto para el lector. Al borrarse entre una carga y otra, dos gastos iguales se anuncian las dos veces.
+- **Vive en `CashView`**, no en la caja abierta: un reintento puede confirmar un movimiento cuando la caja ya se cerró. En ese caso se muestra igual, y aclara que quedó en la caja que se cerró.
+
+**Convive con D13 sin mezclarse**: la confirmación sale solo con un éxito del servidor. Con `CJ-E10`, con `CJ-E04` o al cerrar la hoja sin confirmar no aparece, y la anterior ya se borró al abrir esa hoja. Nunca se ven juntos "guardado" y "no pudimos confirmar". Si el reintento sale bien, la confirmación es la normal.
+
+*Alternativa*: un cartel flotante que se va solo. Se descarta: suma una dependencia, puede tapar botones y desaparece antes de que lo lean.
 
 ### Entregas a otros changes
 

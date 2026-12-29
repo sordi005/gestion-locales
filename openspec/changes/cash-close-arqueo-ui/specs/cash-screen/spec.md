@@ -108,3 +108,34 @@ Si la persona cierra la hoja de un movimiento o de una anulación sin confirmar 
 #### Scenario: La caja sigue abierta
 - **WHEN** cierra la hoja sin confirmar y la caja sigue abierta
 - **THEN** el aviso manda a mirar la lista de movimientos, como hasta ahora
+
+### Requirement: Confirmar que un movimiento se guardó
+Cuando `registerCashMovement` responde con éxito, también en un reintento, la pantalla SHALL cerrar la hoja y decir que el movimiento se guardó, con su tipo y su monto. La confirmación MUST quedar entera a la vista a 360 × 640 px sin que la persona se desplace, sin que la tape la barra inferior, y MUST anunciarse a los lectores de pantalla sin mover el foco. MUST permanecer hasta que la persona abra otra hoja, anule un movimiento o la descarte; MUST NOT borrarse por un refresco ni por tiempo. Si la caja ya se cerró, MUST mostrarse igual y aclarar que quedó en la caja que se cerró. MUST NOT aparecer con un rechazo, con `CJ-E10` ni al cerrar la hoja sin confirmar, y MUST NOT verse junto con el aviso de que no se pudo confirmar.
+
+#### Scenario: Gasto guardado en un celular chico
+- **WHEN** a 360 × 640 px, con varios movimientos cargados, se guarda un gasto de $1.500
+- **THEN** la hoja se cierra y "Gasto de $ 1.500,00 guardado" se ve entero sin desplazarse
+
+#### Scenario: Lector de pantalla
+- **WHEN** se guarda un retiro de $5.000
+- **THEN** la confirmación se anuncia una vez y el foco vuelve al botón "Retiro"
+
+#### Scenario: Dos movimientos iguales seguidos
+- **WHEN** se guarda un gasto de $500 y después otro de $500
+- **THEN** la primera confirmación se borra al abrir la segunda hoja, y la segunda se muestra y se anuncia de nuevo
+
+#### Scenario: No se sabe si se guardó
+- **WHEN** hay una confirmación a la vista, se carga otro gasto y la acción responde `CJ-E10`
+- **THEN** no se ve ninguna confirmación, ni en la hoja bloqueada ni al cerrarla sin confirmar
+
+#### Scenario: El reintento sale bien
+- **WHEN** tras un `CJ-E10` la persona toca "Reintentar" y la respuesta es un éxito
+- **THEN** ve la confirmación normal, y ningún aviso de que no se pudo confirmar
+
+#### Scenario: El reintento sale bien con la caja ya cerrada
+- **WHEN** el gasto había entrado, otra persona cerró la caja y el reintento responde con éxito
+- **THEN** lee que el gasto se guardó y que quedó en la caja que se cerró
+
+#### Scenario: Movimiento rechazado
+- **WHEN** la acción responde `CJ-E04`
+- **THEN** lee que el movimiento no se registró, sin ninguna confirmación
