@@ -67,6 +67,8 @@ test.describe("búsqueda por nombre tolerante", () => {
 
     const serverRequests: string[] = [];
     const onRequest = (request: Request) => {
+      // Next precarga los enlaces del menú cuando puede: no es la búsqueda.
+      if (request.headers()["next-router-prefetch"] !== undefined) return;
       if (SERVER_REQUEST_TYPES.has(request.resourceType())) {
         serverRequests.push(`${request.method()} ${request.url()}`);
       }

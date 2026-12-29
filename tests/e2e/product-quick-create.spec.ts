@@ -78,7 +78,7 @@ async function signInAsNewEmployee(page: Page, tenant: Tenant) {
     fullName: "Empleada E2E Productos",
   });
   await signInThroughUi(page, employee);
-  await expect(page).toHaveURL(`/l/${location.id}/caja`);
+  await expect(page).toHaveURL(`/l/${location.id}/vender`);
   return location;
 }
 

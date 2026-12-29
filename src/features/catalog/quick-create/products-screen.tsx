@@ -116,6 +116,8 @@ export function ProductsScreen({ orgId, role, writable }: ProductsScreenProps) {
     outcome: QuickCreateOutcome | SetPriceOutcome,
   ) {
     if (activeSheet.current !== sheetId) return;
+    // "Vender igual" existe solo en la venta.
+    if (outcome.kind === "not_saved") return;
     closeSheet();
     setMessage(null);
     setSelected({

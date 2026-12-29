@@ -95,11 +95,15 @@ Un producto `kg` SHALL pedir el peso en kilos, con hasta 3 decimales y coma o pu
 - **THEN** no se agrega nada y el campo dice qué corregir
 
 ### Requirement: Producto desactivado en la venta
-Un producto inactivo MUST NOT entrar como línea de producto. La pantalla SHALL avisar que está desactivado y ofrecer venderlo como ítem manual, con el nombre y el precio ya puestos y editables.
+Un producto inactivo MUST NOT entrar como línea de producto. La pantalla SHALL avisar que está desactivado y ofrecer venderlo como ítem manual, con el nombre ya puesto y editable. Si se vende por unidad, el precio MUST venir puesto y ser editable; si es `kg`, el importe MUST quedar vacío para que el cajero escriba cuánto sale (el del catálogo es por kilo).
 
 #### Scenario: Escanean un desactivado
 - **WHEN** se escanea un producto inactivo con precio $ 1.000,00 y se acepta el ítem manual
 - **THEN** la venta suma una línea manual con su nombre a $ 1.000,00
+
+#### Scenario: Desactivado que se vende por peso
+- **WHEN** se elige vender como ítem manual un producto `kg` inactivo a $ 9.000,00 por kilo
+- **THEN** la descripción trae su nombre, el importe está vacío y no se puede agregar sin escribirlo
 
 ### Requirement: Buscar por nombre
 `F2` o el botón "Buscar" SHALL abrir una búsqueda sobre la caché, sin pedidos al servidor, que muestra nombre, marca y precio. `↑`/`↓` MUST mover la selección y `Enter` agregar el producto elegido por el mismo camino que un escaneo. `Enter` MUST usar el texto que hay en el campo en ese momento, aunque la lista todavía no se haya redibujado. Sin resultados, MUST decirlo y ofrecer el ítem manual.

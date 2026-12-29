@@ -67,7 +67,7 @@ const org = (
 
 export const SECTIONS: readonly Section[] = [
   location("inicio", "Inicio", true, ""),
-  location("vender", "Vender"),
+  location("vender", "Vender", true),
   location("productos", "Productos", true),
   location("caja", "Caja", true),
   location("ventas", "Ventas"),

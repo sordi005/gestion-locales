@@ -16,9 +16,9 @@ test.describe("sesión guardada de employee.norte", () => {
   }) => {
     await page.goto("/");
 
-    await expect(page).toHaveURL(`/l/${LOCAL_CENTRO_NORTE}/caja`);
+    await expect(page).toHaveURL(`/l/${LOCAL_CENTRO_NORTE}/vender`);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Caja" }),
+      page.getByRole("heading", { level: 1, name: "Vender" }),
     ).toBeVisible();
   });
 });

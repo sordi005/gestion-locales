@@ -91,7 +91,7 @@ test.describe("contrato de Auth de la invitación por link", () => {
       await expect(page).toHaveURL("/login?aviso=contrasena-actualizada");
 
       await submitLogin(page, { email, password });
-      await expect(page).toHaveURL(`/l/${location.id}/caja`);
+      await expect(page).toHaveURL(`/l/${location.id}/vender`);
       await expect(shellText(page, FULL_NAME)).toBeVisible();
 
       // La entrega por link no manda nada por correo.
@@ -135,7 +135,7 @@ test.describe("contrato de Auth de la invitación por link", () => {
       await expect(page).toHaveURL("/login?aviso=contrasena-actualizada");
 
       await submitLogin(page, { email, password });
-      await expect(page).toHaveURL(`/l/${location.id}/caja`);
+      await expect(page).toHaveURL(`/l/${location.id}/vender`);
       await expect(shellText(page, FULL_NAME)).toBeVisible();
 
       expect(await findEmails(email)).toEqual([]);

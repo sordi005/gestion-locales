@@ -229,7 +229,7 @@ test.describe("local inactivo", () => {
       fullName: "Encargada E2E Inactivo",
     });
     await signInThroughUi(page, manager);
-    await expect(page).toHaveURL(`/l/${active.id}/caja`);
+    await expect(page).toHaveURL(`/l/${active.id}/vender`);
 
     const [inactiveResponse, missingResponse] = await Promise.all(
       [inactive.id, SEED.uuidInexistente].map((location) =>
@@ -334,7 +334,7 @@ test.describe("cambios entre dos pedidos", () => {
     });
 
     await signInThroughUi(page, manager);
-    await expect(page).toHaveURL(`/l/${location.id}/caja`);
+    await expect(page).toHaveURL(`/l/${location.id}/vender`);
 
     // 1) Catálogo completo antes de los cambios.
     const first = await readDelta(

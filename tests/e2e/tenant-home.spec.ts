@@ -7,7 +7,7 @@ import type { StorageStateUser } from "./support/storage-state";
 // Spec tenant-context "Redirección de inicio por rol y dispositivo" y spec
 // platform-admin-area "Inicio del super-admin" (C-07: ya no hay pantalla provisoria): cada persona del seed entra por `/` y llega a su
 // inicio. Corre en `desktop-keyboard` y en `mobile` (Pixel 7, `Sec-CH-UA-Mobile: ?1`):
-// con Caja (C-22) construida y Vender y estadísticas todavía no, todos van a la caja.
+// todos van a Vender (C-19), salvo el dueño en el celular, que va a la caja (C-22).
 // Las sesiones guardadas son de solo lectura: acá solo se abre `/`.
 
 const LOCAL_CENTRO_NORTE = "00000000-0000-4000-b000-000000000001";
@@ -44,14 +44,16 @@ for (const { user, role, locationId, hasCatalog } of WITH_ONE_LOCATION) {
   test.describe(`${user} (${role} con un solo local)`, () => {
     test.use({ storageState: storageStateFor(user) });
 
-    test("/ termina en la caja de su local, y el inicio lista sus secciones", async ({
+    test("/ termina en su pantalla de inicio, y el inicio lista sus secciones", async ({
       page,
+      isMobile,
     }) => {
+      const title = role === "dueño" && isMobile ? "Caja" : "Vender";
       await page.goto("/");
 
-      await expect(page).toHaveURL(`/l/${locationId}/caja`);
+      await expect(page).toHaveURL(`/l/${locationId}/${title.toLowerCase()}`);
       await expect(
-        page.getByRole("heading", { level: 1, name: "Caja" }),
+        page.getByRole("heading", { level: 1, name: title }),
       ).toBeVisible();
 
       await page.goto(`/l/${locationId}`);

@@ -342,6 +342,15 @@ export function parseArQuantity(
 // Formato para mostrar (D7).
 // ---------------------------------------------------------------------------
 
+/** Milésimas como texto, para un campo o para mostrar: `6000` → `6`, `1500` → `1,5`. */
+export function formatQuantityText(milli: QuantityMilli): string {
+  const whole = Math.floor(milli / 10 ** MILLI_SCALE);
+  const fraction = String(milli % 10 ** MILLI_SCALE)
+    .padStart(MILLI_SCALE, "0")
+    .replace(/0+$/, "");
+  return fraction === "" ? String(whole) : `${whole},${fraction}`;
+}
+
 /**
  * Formatea centavos como pesos argentinos: `$ 1.234,56` con punto de miles, coma
  * decimal, siempre 2 decimales y un espacio no separable (U+00A0) después del `$`

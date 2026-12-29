@@ -48,7 +48,7 @@ function contextOf(
 }
 
 describe("buildShellModel", () => {
-  it("empleado de Norte: sus nombres, ids, rol y el inicio, Productos y Caja (lo construido para él)", () => {
+  it("empleado de Norte: sus nombres, ids, rol y el inicio, Vender, Productos y Caja (lo construido para él)", () => {
     const model = buildShellModel(
       contextOf("employee.norte", LOC_NORTE_CENTRO),
       SECTIONS,
@@ -69,6 +69,11 @@ describe("buildShellModel", () => {
           key: "inicio",
           label: "Inicio",
           href: `/l/${LOC_NORTE_CENTRO}`,
+        },
+        {
+          key: "vender",
+          label: "Vender",
+          href: `/l/${LOC_NORTE_CENTRO}/vender`,
         },
         {
           key: "productos",
@@ -260,7 +265,7 @@ function orgContextOf(
 // secciones de organización siempre y las de local solo si la persona tiene
 // exactamente UN local en la organización.
 describe("buildOrgShellModel", () => {
-  it('"Owner con un local en el catálogo": sin local, la organización, Inicio, Productos y Caja enlazados a su local y Catálogo', () => {
+  it('"Owner con un local en el catálogo": sin local, la organización, Inicio, Vender, Productos y Caja enlazados a su local y Catálogo', () => {
     const model = buildOrgShellModel(
       orgContextOf("owner.norte", ORG_NORTE),
       SECTIONS,
@@ -278,6 +283,11 @@ describe("buildOrgShellModel", () => {
       canSwitchLocation: false,
       sections: [
         { key: "inicio", label: "Inicio", href: `/l/${LOC_NORTE_CENTRO}` },
+        {
+          key: "vender",
+          label: "Vender",
+          href: `/l/${LOC_NORTE_CENTRO}/vender`,
+        },
         {
           key: "productos",
           label: "Productos",
@@ -350,7 +360,7 @@ describe("buildOrgShellModel", () => {
     expect(model.canSwitchLocation).toBe(false);
   });
 
-  it("un employee no recibe el catálogo (sí el inicio, Productos y Caja de su local)", () => {
+  it("un employee no recibe el catálogo (sí el inicio, Vender, Productos y Caja de su local)", () => {
     const model = buildOrgShellModel(
       orgContextOf("employee.norte", ORG_NORTE),
       SECTIONS,
@@ -358,6 +368,7 @@ describe("buildOrgShellModel", () => {
 
     expect(model.sections.map((s) => s.key)).toEqual([
       "inicio",
+      "vender",
       "productos",
       "caja",
     ]);

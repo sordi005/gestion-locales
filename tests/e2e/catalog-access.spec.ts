@@ -1,7 +1,7 @@
 import { test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { SEED, catalogPath, expect } from "./support/catalog-ui";
+import { SEED, catalogPath, expect, press } from "./support/catalog-ui";
 import { bottomNav, shellText, sidebar } from "./support/shell-ui";
 import { storageStateFor } from "./support/storage-state";
 
@@ -132,7 +132,13 @@ test.describe("owner.norte abre lo que no es suyo", () => {
     // Sin local activo: la organización es el título del marco y está la persona.
     await expect(shellText(page, "Kiosco Demo Norte")).toBeVisible();
     await expect(shellText(page, "Dueño Demo Norte")).toBeVisible();
-    const menu = isMobile ? bottomNav(page) : sidebar(page);
+    // En el celular el dueño tiene más secciones que lugares: el resto está en "Más".
+    if (isMobile) {
+      await press(bottomNav(page).getByRole("button", { name: "Más" }));
+    }
+    const menu = isMobile
+      ? page.getByRole("navigation", { name: "Más secciones" })
+      : sidebar(page);
     await expect(menu.getByRole("link", { name: "Catálogo" })).toHaveAttribute(
       "aria-current",
       "page",

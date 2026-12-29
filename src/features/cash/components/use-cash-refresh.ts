@@ -1,24 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
-const PROBE_TIMEOUT_MS = 8_000;
-
-/**
- * ¿Se llega al servidor? Cualquier respuesta alcanza. `navigator.onLine` no sirve: dice
- * que sí con un wifi sin internet.
- */
-async function serverIsReachable(): Promise<boolean> {
-  try {
-    await fetch("/api/ping", {
-      method: "HEAD",
-      cache: "no-store",
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { serverIsReachable } from "@/shared/lib/server-reachable";
 
 /**
  * Volver a pedir los datos de la caja (D10): con un botón y al volver a la app. Antes

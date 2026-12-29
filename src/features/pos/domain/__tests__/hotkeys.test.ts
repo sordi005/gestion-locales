@@ -276,3 +276,26 @@ describe("paymentMethodSlots", () => {
     expect(input.map((m) => m.id)).toEqual(["b", "a"]);
   });
 });
+
+describe("hotkeyHelp con las acciones disponibles (C-19)", () => {
+  it("sin filtro devuelve todas las del carrito", () => {
+    expect(hotkeyHelp("cart")).toHaveLength(
+      HOTKEYS.filter((h) => h.context === "cart").length,
+    );
+  });
+
+  it("solo muestra lo que tiene acción, en el orden de siempre", () => {
+    const available: HotkeyAction[] = [
+      "show_help",
+      "add_by_code",
+      "checkout",
+      "search_product",
+    ];
+    expect(hotkeyHelp("cart", available).map((h) => h.keys)).toEqual([
+      "F2",
+      "F9",
+      "?",
+      "dígitos + Enter",
+    ]);
+  });
+});

@@ -91,6 +91,18 @@ Un producto por peso y sin precio pide primero el precio y después el peso.
 - La acción recibe `multiplier` (el `N*`), no una cantidad: en un producto por peso los kilos los escribe el cajero.
 - Si el mismo código desconocido o el mismo producto sin precio se leyó varias veces, se contesta una sola vez y vale para todas las lecturas en espera.
 
+**Ajustes del apply (tanda B), sin cambiar reglas:**
+
+- Cada lectura lleva el `id` de la venta para la que se leyó (`forSale`): si la base contesta cuando ya empezó otra venta, no entra en la nueva.
+- La hoja del precio informa `priceResult` (`saved`, `taken`, `not_saved`) y el precio escrito. Si al releer el producto sigue en $ 0 (D9), se trata como "no se pudo guardar" y se vende igual.
+- No hay fase `checkout` en el estado todavía: "Cobrar" controla el carrito y avisa. La fase la agrega C-20, que también decide qué hacer si se cobra con un código todavía buscándose (`lookingUp`).
+- Al cliente cruza además la zona horaria del local: la hora de apertura y la de una venta vieja se muestran en esa zona, no en la del aparato.
+- Todos los diálogos descartan la ráfaga del lector, también las confirmaciones (su `Enter` contestaría solo). En la búsqueda, la ráfaga agrega el producto de ese código; si no está en la caché, queda escrita sin resultados.
+- Tocar afuera no cierra el diálogo del peso ni el del ítem manual. Con la tecla apretada se repiten solo `+`, `-` y las flechas: `Supr` borra una línea por toque.
+- La página pregunta a `getSaleAvailability` (`@/features/pos/server`) y dibuja `<SaleEntry/>`: la venta, "sin caja" o "suspendida". Al cliente no cruzan ni el rol ni el `id` de la caja, porque esta pantalla no los usa; C-20 suma el `id` cuando lo necesite para cobrar.
+- Al volver después de 60 segundos se comprueba la red antes de releer la caja (`serverIsReachable`, compartida con C-22): un `router.refresh()` sin red recarga la página entera. Sin red, se relee cuando vuelve.
+- Con `vender` construida, `/` lleva a Vender, salvo al dueño en el celular, que sigue yendo a la caja (orden de C-06, sin cambios).
+
 ### D4. Cada lectura cuenta
 
 La pantalla "Productos" se queda con la última lectura; en la venta eso perdería productos. Acá:
@@ -162,7 +174,7 @@ La hoja del precio termina de una de estas formas, y la venta sabe cuál:
 | No se pudo guardar | "Vender igual": `set_at_sale`, con aviso de que no quedó guardado |
 | Eligió ítem manual | `manual`, con el nombre del producto |
 
-Un producto desactivado no entra como producto (VT-E05, también en la base). La pantalla ofrece el ítem manual con el nombre y el precio ya puestos (P4).
+Un producto desactivado no entra como producto (VT-E05, también en la base). La pantalla ofrece el ítem manual con el nombre y el precio ya puestos (P4). Si va por peso, el importe queda **vacío**: el precio del catálogo es del kilo entero y el ítem manual no pide peso, así que el cajero escribe cuánto sale. Propuesto al fundador, que respondió el 2026-12-29: "ok , eso lo vamos a ver bien en las pruebas completas". **A confirmar en las pruebas completas.**
 
 ### D9. Precio $ 0 (P1 = A)
 

@@ -1,3 +1,4 @@
+import type { Cents } from "@/shared/lib/money";
 import { err, ok } from "@/shared/lib/result";
 import type { Scan } from "@/shared/lib/scanner/scan-result";
 
@@ -23,17 +24,29 @@ export type QuickCreateOutcome = {
   readonly notice?: string;
 };
 
+/** Lo único que la hoja del precio necesita saber del producto. */
+export type ProductToPrice = Pick<ProductBasicView, "id" | "name" | "unit">;
+
 /**
  * Lo que recibe el origen al cerrarse la hoja en modo "Poné el precio": la lectura
  * es `null` si el producto se eligió por nombre (no hay código leído).
  */
 export type SetPriceOutcome = {
-  readonly kind: "existing";
-  readonly product: ProductBasicView;
   readonly scan: Scan | null;
-  /** "Otra persona ya le puso precio." cuando se le ganó de mano. */
-  readonly notice?: string;
-};
+  /** El precio que escribió la persona, se haya guardado o no. */
+  readonly typedPriceCents: Cents;
+} & (
+  | {
+      readonly kind: "existing";
+      /** Lo guardó esta persona, o se le adelantó otra. */
+      readonly priceResult: "saved" | "taken";
+      readonly product: ProductBasicView;
+      /** "Otra persona ya le puso precio." cuando se le ganó de mano. */
+      readonly notice?: string;
+    }
+  /** Solo en la venta: se vende con el precio escrito, que no quedó guardado. */
+  | { readonly kind: "not_saved"; readonly priceResult: "not_saved" }
+);
 
 export type SubmitQuickCreateDeps = {
   createProduct(
