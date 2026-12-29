@@ -169,10 +169,16 @@ const NULL_KEY_DISPLAY: Readonly<Partial<Record<HotkeyAction, string>>> = {
   select_method: "1–9",
 };
 
+/** La ayuda; con `available`, solo lo que hoy tiene una acción conectada. */
 export function hotkeyHelp(
   context: HotkeyContext,
+  available?: readonly HotkeyAction[],
 ): readonly { readonly keys: string; readonly label: string }[] {
-  return HOTKEYS.filter((h) => h.context === context).map((h) => ({
+  return HOTKEYS.filter(
+    (h) =>
+      h.context === context &&
+      (available === undefined || available.includes(h.action)),
+  ).map((h) => ({
     keys:
       h.key === null
         ? (NULL_KEY_DISPLAY[h.action] ?? h.action)

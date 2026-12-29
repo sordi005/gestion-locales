@@ -14,11 +14,11 @@ import {
   SheetTitle,
 } from "@/shared/ui/sheet";
 
-import type { ProductBasicView } from "../domain/product-view";
 import { CreateProductForm } from "./create-product-form";
 import { QUICK_CREATE_MESSAGES } from "./domain/messages";
 import type { QuickCreateOrigin } from "./domain/quick-create-form";
 import type {
+  ProductToPrice,
   QuickCreateOutcome,
   SetPriceOutcome,
 } from "./domain/submit-quick-create";
@@ -33,8 +33,6 @@ type CommonProps = {
   readonly origin: QuickCreateOrigin;
   readonly open: boolean;
   readonly onCancel: () => void;
-  /** Solo se ofrece con `origin="sale"`. */
-  readonly onSellAsManualItem?: (scan: Scan) => void;
 };
 
 /** Alta: siempre parte de una lectura (el compilador la exige). */
@@ -44,14 +42,18 @@ type CreateModeProps = {
   /** La lectura, intacta: el origen aplica `scan.multiplier`. */
   readonly scan: Scan;
   readonly onDone: (outcome: QuickCreateOutcome) => void;
+  /** Solo se ofrece con `origin="sale"`. */
+  readonly onSellAsManualItem?: (scan: Scan) => void;
 };
 
 /** Primer precio: con la lectura, o `null` si el producto se eligió por nombre. */
 type PriceModeProps = {
   readonly mode: "price";
-  readonly product: ProductBasicView;
+  readonly product: ProductToPrice;
   readonly scan: Scan | null;
   readonly onDone: (outcome: SetPriceOutcome) => void;
+  /** Solo se ofrece con `origin="sale"`; sin lectura, recibe `null`. */
+  readonly onSellAsManualItem?: (scan: Scan | null) => void;
 };
 
 export type QuickCreateProductProps = CommonProps &
@@ -102,6 +104,8 @@ function QuickCreateBody(
         orgId={props.orgId}
         scan={props.scan}
         product={props.product}
+        origin={props.origin}
+        onSellAsManualItem={props.onSellAsManualItem}
         onDone={props.onDone}
         onCancel={onCancel}
         onBusyChange={onBusyChange}
@@ -159,7 +163,8 @@ export function QuickCreateProduct(props: QuickCreateProductProps) {
       <SheetContent
         ref={contentRef}
         side="bottom"
-        className="mx-auto max-h-[92dvh] w-full max-w-lg rounded-t-xl"
+        // Controles de 44 px: la hoja se usa con el dedo, en el mostrador.
+        className="mx-auto max-h-[92dvh] w-full max-w-lg rounded-t-xl [&_[data-slot=button]]:min-h-11 [&_[data-slot=input]]:h-11 [&_[data-slot=sheet-close]]:size-11"
       >
         <QuickCreateBody {...props} onBusyChange={setBusy} />
       </SheetContent>

@@ -17,4 +17,5 @@ export { ProductStatusControl } from "./components/product-status-control";
 export { UnitPrice, formatUnitPrice } from "./components/unit-price";
 export { QuickCreateProduct } from "./quick-create/quick-create-product";
 export type { QuickCreateProductProps } from "./quick-create/quick-create-product";
+export { useScanResolver } from "./quick-create/use-scan-resolver";
 export { ProductsScreen } from "./quick-create/products-screen";

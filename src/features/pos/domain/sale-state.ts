@@ -21,6 +21,7 @@ import {
   addManualItem,
   addProduct,
   addProductWithPrice,
+  checkCartForCheckout,
   decrementLine,
   incrementLine,
   openCart,
@@ -78,6 +79,14 @@ export type SaleNotice =
   | { readonly kind: "price_taken"; readonly description: string }
   /** Se vendió con el precio escrito, que no quedó guardado. */
   | { readonly kind: "price_not_saved"; readonly description: string }
+  /** Lo que contó el alta rápida (p. ej. que otra persona ya cargó el código). */
+  | { readonly kind: "note"; readonly text: string }
+  | {
+      readonly kind: "checkout_blocked";
+      readonly reason: "empty" | "zero_total";
+    }
+  /** El cobro es de C-20: hasta entonces, el carrito queda igual. */
+  | { readonly kind: "checkout_unavailable" }
   | { readonly kind: "rejected"; readonly error: DomainError };
 
 export type SaleState = {
@@ -105,8 +114,15 @@ export type SaleAction =
       readonly scan: Scan | null;
       /** La pregunta que contesta (alta de un código desconocido, búsqueda). */
       readonly promptId?: number;
+      /** La venta para la que se leyó: si ya empezó otra, la lectura no cuenta. */
+      readonly forSale?: string;
+      readonly note?: string;
     }
-  | { readonly type: "unknown_code"; readonly scan: Scan }
+  | {
+      readonly type: "unknown_code";
+      readonly scan: Scan;
+      readonly forSale?: string;
+    }
   | {
       readonly type: "answer_price";
       readonly promptId: number;
@@ -147,6 +163,7 @@ export type SaleAction =
     }
   | { readonly type: "dismiss_prompt"; readonly promptId: number }
   | { readonly type: "dismiss_notice" }
+  | { readonly type: "checkout" }
   | { readonly type: "start_new_sale"; readonly saleId: string };
 
 // ---------------------------------------------------------------------------
@@ -349,12 +366,14 @@ function manualInstead(prompt: SalePrompt): PromptBody | null {
   const wholeUnits = (multiplier: number | null) =>
     (multiplier ?? 1) * UNIT_MILLI;
 
-  if (prompt.kind === "unknown_code") {
+  if (prompt.kind === "unknown_code" || prompt.kind === "search") {
     return {
       kind: "manual_item",
       description: "",
       unitPriceCents: null,
-      quantityMilli: wholeUnits(prompt.scan.multiplier),
+      quantityMilli: wholeUnits(
+        prompt.kind === "unknown_code" ? prompt.scan.multiplier : null,
+      ),
     };
   }
   if (prompt.kind === "price" || prompt.kind === "inactive") {
@@ -393,6 +412,14 @@ function offerSameCode(
   );
 }
 
+/**
+ * Una consulta a la base puede volver cuando ya se empezó otra venta: lo que se leyó
+ * para la anterior no entra en la nueva.
+ */
+function isForAnotherSale(state: SaleState, saleId: string | undefined) {
+  return saleId !== undefined && saleId !== state.cart.saleId;
+}
+
 // ---------------------------------------------------------------------------
 // Estado inicial y reducer
 // ---------------------------------------------------------------------------
@@ -424,7 +451,8 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
 
   switch (action.type) {
     case "offer_product": {
-      const { product, multiplier, scan, promptId } = action;
+      const { product, multiplier, scan, promptId, note } = action;
+      if (isForAnotherSale(state, action.forSale)) return state;
       if (promptId === undefined) {
         return offerProduct(state, product, multiplier, scan);
       }
@@ -434,11 +462,16 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
       if (prompt.kind === "unknown_code") {
         next = offerSameCode(next, prompt.scan.key, product);
       }
+      if (note !== undefined && next.notice?.kind !== "rejected") {
+        next = { ...next, notice: { kind: "note", text: note } };
+      }
       return advance(next);
     }
 
     case "unknown_code":
-      return enqueue(state, { kind: "unknown_code", scan: action.scan });
+      return isForAnotherSale(state, action.forSale)
+        ? state
+        : enqueue(state, { kind: "unknown_code", scan: action.scan });
 
     case "answer_price":
       if (prompt?.kind !== "price" || prompt.id !== action.promptId) {
@@ -586,6 +619,15 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
 
     case "dismiss_notice":
       return state.notice === null ? state : { ...state, notice: null };
+
+    case "checkout": {
+      const checked = checkCartForCheckout(cart);
+      if (checked.ok) {
+        return { ...state, notice: { kind: "checkout_unavailable" } };
+      }
+      const reason = cart.lines.length === 0 ? "empty" : "zero_total";
+      return { ...state, notice: { kind: "checkout_blocked", reason } };
+    }
 
     case "start_new_sale":
       return {

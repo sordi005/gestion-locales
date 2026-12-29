@@ -825,3 +825,72 @@ it("los carritos del test se arman con el mismo dominio que C-13", () => {
     run(start(), offer(alfajor)).cart,
   );
 });
+
+describe("lo que usa la pantalla (tanda B)", () => {
+  it("una lectura que salió para otra venta no entra en la nueva", () => {
+    const next = run(start(), offer(alfajor), {
+      type: "start_new_sale",
+      saleId: OTHER_SALE_ID,
+    });
+    expect(run(next, offer(agua, { forSale: SALE_ID }))).toBe(next);
+    expect(
+      run(next, { type: "unknown_code", scan: SCAN_A, forSale: SALE_ID }),
+    ).toBe(next);
+    expect(
+      summary(run(next, offer(agua, { forSale: OTHER_SALE_ID }))),
+    ).toHaveLength(1);
+  });
+
+  it("el alta cuenta lo que pasó con el código; un rechazo del carrito es más importante", () => {
+    const asked = run(start(), { type: "unknown_code", scan: SCAN_A });
+    const note = "Ese código ya lo cargó otra persona: Agua";
+    const done = run(asked, offer(agua, { promptId: open(asked), note }));
+    expect(done.notice).toEqual({ kind: "note", text: note });
+    expect(summary(done)).toHaveLength(1);
+
+    const full = run(
+      asked,
+      offer(product({ id: "P9", salePriceCents: MAX_CENTS })),
+    );
+    const over = run(full, offer(agua, { promptId: open(full), note }));
+    expect(over.notice?.kind).toBe("rejected");
+  });
+
+  it("cobrar sin productos o con total $ 0 dice por qué no se puede", () => {
+    expect(run(start(), { type: "checkout" }).notice).toEqual({
+      kind: "checkout_blocked",
+      reason: "empty",
+    });
+    const asked = run(start(), offer({ ...queso, salePriceCents: 1 }));
+    const zero = run(
+      asked,
+      { type: "answer_weight", promptId: open(asked), quantityMilli: 1 },
+      { type: "checkout" },
+    );
+    expect(zero.notice).toEqual({
+      kind: "checkout_blocked",
+      reason: "zero_total",
+    });
+  });
+
+  it("cobrar con productos avisa que todavía no está y no toca el carrito", () => {
+    const before = three();
+    const after = run(before, { type: "checkout" });
+    expect(after.notice).toEqual({ kind: "checkout_unavailable" });
+    expect(after.cart).toBe(before.cart);
+  });
+
+  it("de la búsqueda se puede pasar al ítem manual", () => {
+    const search = run(start(), { type: "ask", what: "search" });
+    const manual = run(search, {
+      type: "choose_manual",
+      promptId: open(search),
+    });
+    expect(manual.prompt).toMatchObject({
+      kind: "manual_item",
+      description: "",
+      unitPriceCents: null,
+      quantityMilli: 1_000,
+    });
+  });
+});
