@@ -87,11 +87,15 @@
 
 ## 8. Tanda C — precio $ 0 (ALTO)
 
-- [ ] 8.1 **[CHECKPOINT — CEO]** "Dale" explícito al diseño de D9 antes de escribir código.
-- [ ] 8.2 RED (pgTAP, `041` y `042`): `set_initial_sale_price` con `0` → 850, `0` → `0`, precio mayor a 0 y dos personas a la vez; `UPDATE` directo del `employee` de `0` a 900, de `0` a `NULL` y sobre un precio mayor a 0; otro comercio; historial con `sale_counter`.
-- [ ] 8.3 GREEN: migración con la función, la guardia y el `CHECK` de `price_changes.source`. Sin tocar migraciones ya aplicadas.
-- [ ] 8.4 RED → GREEN (Vitest): `sale_counter` se lee "Puesto en la venta" en el historial.
+- [x] 8.1 **[CHECKPOINT — CEO]** "Dale" explícito al diseño de D9 antes de escribir código.
+  - 2026-12-29: el CEO respondió "Dale" a "¿Me das el \"dale\" para programar el arreglo del precio en $ 0?", con D9 explicado. Autoriza a programar, no a mergear.
+- [x] 8.2 RED (pgTAP, `041` y `042`): `set_initial_sale_price` con `0` → 850, `0` → `0`, precio mayor a 0 y dos personas a la vez; `UPDATE` directo del `employee` de `0` a 900, de `0` a `NULL` y sobre un precio mayor a 0; otro comercio; historial con `sale_counter`.
+  - 2026-12-29: 14 pruebas nuevas en `041` y 15 en `042`, vistas fallar (la guardia rechazaba `0` → 900 y el `CHECK` rechazaba `sale_counter`). Se sumaron 2 de concurrencia real en `tests/db/initial-price-race.db.test.ts`.
+- [x] 8.3 GREEN: migración con la función, la guardia y el `CHECK` de `price_changes.source`. Sin tocar migraciones ya aplicadas.
+  - `20261229160000_initial_price_from_zero.sql`.
+- [x] 8.4 RED → GREEN (Vitest): `sale_counter` se lee "Puesto en la venta" en el historial.
 - [ ] 8.5 `db reset` desde cero (avisando), pgTAP completo, tipos sin diferencias, `test:db:race` y `supabase db advisors` sin avisos nuevos. PR propio, con el "dale" del CEO antes de mergear.
+  - 2026-12-29: sin tildar. El `db reset` local lo frenó el modo automático, así que la base desde cero la comprueba el job `db` del CI. La migración se aplicó con `supabase migration up`. pgTAP: 3002 corridas, falla solo `090-dev-seed` (prueba 38) por datos que los E2E dejaron en la base local, y corta ese archivo (faltan 62). Tipos sin diferencias; `test:db:race` 17/17; advisors solo sobre ayudas del schema `tests`; Vitest 278 archivos y 7439 tests; lint, formato, typecheck, build y `check:client-bundle` limpios; E2E del $ 0 en PC y celular.
 
 ## 9. Cierre del change
 

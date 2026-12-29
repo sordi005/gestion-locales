@@ -18,17 +18,19 @@ describe("priceSourceLabel: origen del cambio en castellano", () => {
     ["bulk_update", "Actualización masiva"],
     ["bulk_revert", "Reversión"],
     ["catalog_import", "Importación"],
+    ["sale_counter", "Puesto en la venta"],
   ])("%s → %s", (source, label) => {
     expect(priceSourceLabel(source)).toBe(label);
   });
 
-  it("cubre los cinco orígenes que acepta el CHECK de price_changes", () => {
+  it("cubre los seis orígenes que acepta el CHECK de price_changes", () => {
     expect(Object.keys(PRICE_SOURCE_LABELS).sort()).toEqual([
       "bulk_revert",
       "bulk_update",
       "catalog_import",
       "manual",
       "quick_create",
+      "sale_counter",
     ]);
   });
 

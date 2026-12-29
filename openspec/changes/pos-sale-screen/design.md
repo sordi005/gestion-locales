@@ -186,6 +186,12 @@ Una migración, sin tablas nuevas:
 
 Cambiar un precio mayor a 0 sigue siendo del dueño o del encargado. Es un permiso sobre plata: va en su propio PR, con pgTAP y el "dale" del CEO. Mientras tanto, un producto en $ 0 se vende igual por el camino "no se pudo guardar": la pantalla no depende de esta tanda.
 
+**Ajustes del apply (tanda C), sin cambiar reglas:**
+
+- La función actualiza solo si el precio sigue siendo el que leyó: la segunda de dos personas recibe `55000`, y con el comercio suspendido sigue siendo `42501`.
+- El origen `sale_counter` lo pone la función, que es el único camino de la pantalla. Un `UPDATE` directo del `employee` de $ 0 a un precio queda `quick_create` (con precio anterior, nuevo y quién), como marca la regla de origen de C-08.
+- La pantalla de venta no cambió. Lo cubre un E2E en `sale.spec.ts`.
+
 ### D10. Teclado
 
 `<Hotkeys/>` en `shared/ui` escucha en `window`, en la fase normal. La captura del lector va antes y frena lo suyo.

@@ -754,8 +754,9 @@ export async function changeSalePriceMutation(
 
 /**
  * Primer precio de un producto que no tiene (C-12), con la RPC
- * `set_initial_sale_price`: sirve a cualquier rol, deja el historial en
- * `quick_create` y falla si el producto ya tenía precio (`55000` → `CA-E08`).
+ * `set_initial_sale_price`: sirve a cualquier rol y falla si el producto ya tenía
+ * precio (`55000` → `CA-E08`). El historial queda `quick_create` si no tenía precio
+ * y `sale_counter` si estaba en $ 0 (C-19).
  * El monto va como texto decimal de `fromCents` (nunca `/ 100`). Un monto que la
  * base rechaza (`23514`, `22003`) se marca en el campo `salePriceCents`. La RPC
  * devuelve la fila completa de `products`: acá se parsea con el esquema BÁSICO,
