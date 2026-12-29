@@ -53,7 +53,7 @@ El cobro a medio cargar **no se guarda**: al recargar se vuelve al carrito. Reha
 
 ### D2. Entrar y volver
 
-"Cobrar" controla el carrito como hoy. Con un código todavía buscándose (`lookingUp`) no entra y avisa: cobraría una venta incompleta. La búsqueda tiene un tope de 4 segundos. "Volver" y `Esc` descartan los pagos y dejan el carrito igual, con el mismo `id`.
+"Cobrar" controla el carrito como hoy. Con un código todavía buscándose (`lookingUp`) no entra y avisa: cobraría una venta incompleta. La búsqueda tiene un tope de 4 segundos. Sin productos, el botón "Cobrar" se ve apagado (hallazgo 5 de `docs/impeccable-diagnostico.md`); `F9` sigue avisando que la venta está vacía. "Volver" y `Esc` descartan los pagos y dejan el carrito igual, con el mismo `id`.
 
 ### D3. Los medios y la caja viajan con la página
 

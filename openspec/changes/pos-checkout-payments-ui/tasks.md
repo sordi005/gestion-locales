@@ -39,7 +39,8 @@
 - [ ] 6.3 Estados del envío: mandando, no se sabe, rechazos, `VT-E12` y dejar la venta
 - [ ] 6.4 Resumen de la venta registrada
 - [ ] 6.5 Teclado: foco del panel, campos, `Enter` mantenido, espera de 60 ms y ayuda `?`
-- [ ] 6.6 360 px sin desplazamiento horizontal, botones de 44 px o más, etiquetas y anuncios accesibles
+- [ ] 6.6 "Cobrar" deshabilitado sin productos
+- [ ] 6.7 360 px sin desplazamiento horizontal, botones de 44 px o más, etiquetas y anuncios accesibles
 
 ## 7. Tanda B: E2E
 
@@ -55,4 +56,4 @@
 - [ ] 8.1 KB: 07 F-05, 08 §Pantalla de venta y la decisión con P1 y P2 en 09; notas para C-21, C-24, C-25 y C-34 en `CHANGES.md`
 - [ ] 8.2 `pnpm check`, `pnpm build`, `pnpm check:client-bundle` y E2E; PR de la tanda B
 - [ ] 8.3 Prueba del CEO en el celular: justo, con vuelto, combinado y modo avión justo al confirmar
-- [ ] 8.4 Con C-19 ya archivado, archivar este change y actualizar la ficha de `cepa-hq`
+- [ ] 8.4 Archivar este change y actualizar la ficha de `cepa-hq`

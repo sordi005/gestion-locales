@@ -1019,6 +1019,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Revisión responsive del resto de las pantallas ya construidas (caja, catálogo, ventas) a 375 px
   - Tests: Playwright mobile (375×812, cámara falsa): venta de 2 ítems con pago combinado, cronometraje informativo < 20 s (**Suposición**); Testing Library de ambos layouts
   - **Notas de C-19**: un solo árbol de componentes para los dos anchos; falta fijar la cámara arriba y ajustar su alto, colapsar la lista y el teclado numérico propio (D14 de `openspec/changes/archive/2026-12-29-pos-sale-screen/design.md`). Probar en el celular la cámara y un producto desactivado por peso.
+  - **Hallazgos de Impeccable** (`docs/impeccable-diagnostico.md`, los dos más importantes para la facilidad de uso, DD-44): (1) a 360×640 entran unos 3 productos y, con la cámara abierta, la lista queda tapada por el total: el cajero tiene que ver siempre lo último que escaneó, y el aviso tiene que decir el **nombre** del producto y no el código. (2) El tacho quita el producto sin vuelta atrás: ofrecer **"Deshacer"** en el aviso.
 - **Dependencias**: C-19, C-20
 - **Governance**: MEDIO
 - **Leer antes**:

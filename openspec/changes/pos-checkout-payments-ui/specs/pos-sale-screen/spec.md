@@ -10,3 +10,16 @@ Con la caja abierta, la página SHALL entregar a la pantalla el `id` de la sesi�
 #### Scenario: Medio desactivado
 - **WHEN** el dueño desactivó "Crédito"
 - **THEN** no aparece en el cobro
+
+## MODIFIED Requirements
+
+### Requirement: Pasar al cobro
+"Cobrar" (`F9`) SHALL controlar el carrito con `checkCartForCheckout` y pasar a la fase de cobro de la misma pantalla, sin navegar (`pos-checkout-screen`). Con el carrito vacío o con total $ 0 MUST decir por qué no se puede. Abrir el cobro MUST NOT cambiar el carrito, su `id` ni registrar nada.
+
+#### Scenario: Carrito vacío
+- **WHEN** se toca `F9` sin líneas
+- **THEN** se avisa que la venta no tiene productos
+
+#### Scenario: Abrir el cobro no registra
+- **WHEN** se toca "Cobrar" con 2 líneas
+- **THEN** se ve el cobro, el carrito queda igual y no se llama a `registerSale`

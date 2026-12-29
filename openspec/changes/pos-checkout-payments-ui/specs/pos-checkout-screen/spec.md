@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Entrar al cobro y volver
-"Cobrar" o `F9` SHALL abrir el cobro dentro de la pantalla de venta si el carrito tiene líneas y un total mayor que 0. Con un código todavía buscándose MUST NOT abrirlo y MUST avisarlo. En el cobro, las líneas MUST verse sin controles para cambiarlas. "Volver" o `Esc` SHALL volver al carrito, sin cambiar sus líneas ni su `id`, y MUST descartar los pagos cargados. El cobro a medio cargar MUST NOT guardarse en el dispositivo.
+"Cobrar" o `F9` SHALL abrir el cobro dentro de la pantalla de venta si el carrito tiene líneas y un total mayor que 0. Sin líneas, el botón "Cobrar" MUST verse y estar deshabilitado, y `F9` MUST avisar que la venta no tiene productos. Con un código todavía buscándose MUST NOT abrirlo y MUST avisarlo. En el cobro, las líneas MUST verse sin controles para cambiarlas. "Volver" o `Esc` SHALL volver al carrito, sin cambiar sus líneas ni su `id`, y MUST descartar los pagos cargados. El cobro a medio cargar MUST NOT guardarse en el dispositivo.
 
 #### Scenario: Volver al carrito
 - **WHEN** se abre el cobro de una venta de $ 8.000, se agrega Mercado Pago y se vuelve
 - **THEN** el carrito tiene las mismas líneas y el mismo `id`, y al cobrar otra vez arranca todo en efectivo
+
+#### Scenario: Venta vacía
+- **WHEN** se abre Vender sin productos cargados
+- **THEN** "Cobrar" está deshabilitado y se habilita al agregar el primero
 
 #### Scenario: Código buscándose
 - **WHEN** se toca "Cobrar" mientras se busca un código en la base

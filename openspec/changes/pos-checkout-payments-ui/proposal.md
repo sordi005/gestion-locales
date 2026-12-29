@@ -22,7 +22,7 @@ La pantalla de venta (C-19) arma el carrito, pero "Cobrar" solo avisa que el cob
 
 ### Modified Capabilities
 - `pos-cart-storage`: la fila guardada suma el envío sin respuesta, y ese envío bloquea cancelar o empezar otra venta sin querer.
-- `pos-sale-screen`: la página entrega la caja abierta y los medios de pago a la pantalla.
+- `pos-sale-screen`: la página entrega la caja abierta y los medios de pago a la pantalla, y "Cobrar" abre el cobro en lugar de avisar que no está.
 
 ## Impact
 
@@ -31,5 +31,4 @@ La pantalla de venta (C-19) arma el carrito, pero "Cobrar" solo avisa que el cob
 - **Dependencias**: ninguna nueva.
 - **Tests**: Vitest, Testing Library y Playwright (PC solo con teclado y celular).
 - **Governance**: MEDIO en `CHANGES.md`. Como toca cobros, **el código espera el "dale" del CEO al diseño**, y el PR espera su prueba en el celular.
-- **Orden**: C-19 tiene que estar archivado antes de archivar este change, porque modifica dos specs que nacen ahí.
 - **Roadmap**: desbloquea C-21 y C-24.
