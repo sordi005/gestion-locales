@@ -4,7 +4,8 @@
 
 ## 0. Aprobación y punto de partida
 
-- [ ] 0.1 **[CHECKPOINT — CEO]** "Dale" al "Resumen para el CEO" de `design.md` y respuestas a P1 (efectivo negativo) y P2 (monto al abrir). Anotar el texto literal.
+- [x] 0.1 **[CHECKPOINT — CEO]** "Dale" al "Resumen para el CEO" de `design.md` y respuestas a P1 (efectivo negativo) y P2 (monto al abrir). Anotar el texto literal.
+  - 2026-12-29, textual, en el chat de la sesión de la propuesta: "Dale con las A". P1 = A: aviso de efectivo negativo solo para el dueño y el encargado. P2 = A: al abrir se pregunta si hay lo mismo. No cubre el merge del código.
 - [ ] 0.2 Mirar qué está en marcha (`git worktree list`, `git branch -a`, `gh pr list --state all`, `openspec list`) y rehacer los deltas si `cash-screen` o `domain-result` cambiaron en `main`.
 - [ ] 0.3 Aplicar las "Correcciones propuestas a la KB", registrar las respuestas como decisión nueva y actualizar C-23 en `CHANGES.md`. Si P1 o P2 no salieron con la opción A, ajustar spec, design y tareas antes de escribir código.
 - [ ] 0.4 Medir la red de seguridad (Vitest, lint, typecheck) y anotar los números. Si algo falla, PARAR y reportarlo como falla previa.

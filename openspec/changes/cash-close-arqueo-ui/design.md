@@ -46,12 +46,12 @@ Este change arma el **cierre de la caja**: el cajero cuenta la plata, cierra, y 
 
 **Qué pasa si sale mal**: una caja cerrada no se reabre ni se corrige. Si se cerró con un conteo equivocado, la diferencia queda registrada con su nota. Por eso hay un paso para revisar.
 
-**Lo que tenés que decidir**
+**Lo que decidiste (2026-12-29: "Dale con las A")**
 
-- **P1**: ¿avisamos cuando la cuenta da plata negativa? Recomiendo que sí, solo al dueño y al encargado.
-- **P2**: al abrir, ¿dejamos el monto ya escrito? Recomiendo preguntar "¿hay lo mismo?".
+- **P1 = A**: cuando la cuenta da plata negativa, se avisa solo al dueño y al encargado.
+- **P2 = A**: al abrir, se pregunta "¿Hay lo mismo?" en lugar de dejar el monto ya escrito.
 
-Las opciones están al final. **Nada de esto se programa hasta tu "dale".**
+Las opciones que se evaluaron están al final.
 
 ## Context
 
@@ -233,6 +233,10 @@ Se aplican en la tarea 0.3, con la aprobación del diseño:
 
 ## Open Questions
 
+Ninguna abierta. El CEO aprobó el diseño el 2026-12-29, en el chat de esta sesión: "Dale con las A". P1 = A y P2 = A.
+
+Cómo se plantearon:
+
 **P1. La cuenta de la caja dio −$ 11.600 y la pantalla no lo explica. ¿Qué hacemos?**
 
 - **A (recomendada): un aviso solo para el dueño y el encargado** (D11). Lo ve quien puede arreglarlo. El empleado no recibe ninguna pista antes de contar.
@@ -244,5 +248,3 @@ Se aplican en la tarea 0.3, con la aprobación del diseño:
 - **A (recomendada): preguntar "¿Hay lo mismo?"** (D12), con "Sí, hay $ 12.700" o "No, hay otra cantidad". Es igual de rápido y obliga a contestar. No impide que alguien diga que sí sin contar.
 - **B: campo vacío y sin mostrar el monto anterior.** Es lo más estricto: hay que contar para escribir algo. Es más lento en cada apertura, y quien abre se entera después de que no coincide.
 - **C: dejarlo como está y mirarlo en el piloto.** No cuesta nada ahora, pero si nadie cuenta al abrir, un faltante de un turno aparece en el siguiente.
-
-La especificación está escrita con A en las dos. Si elegís otra, se ajusta antes de programar.

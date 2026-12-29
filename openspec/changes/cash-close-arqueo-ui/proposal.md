@@ -12,8 +12,8 @@ La app ya abre la caja y anota movimientos (C-22), y la base ya sabe cerrarla (C
 - **Cambio de turno**: al terminar, ofrece cerrar la sesión de la persona.
 - **Cortes y dos celulares**: reintentar no cierra dos veces, y si otra persona cerró antes, la pantalla lo dice.
 - **Caja olvidada**: el aviso suma el botón "Contar y cerrar la caja".
-- **Aviso de efectivo negativo**, solo para el dueño y el encargado. *Espera respuesta (P1).*
-- **Abrir la caja respondiendo si hay lo mismo que en el último cierre**, en lugar de encontrar el monto ya escrito. *Espera respuesta (P2).*
+- **Aviso de efectivo negativo**, solo para el dueño y el encargado. Aprobado (P1 = A).
+- **Abrir la caja respondiendo si hay lo mismo que en el último cierre**, en lugar de encontrar el monto ya escrito. Aprobado (P2 = A).
 - **Confirmación al guardar un movimiento**: hoy la hoja se cierra sin decir nada, y en un celular chico la lista queda fuera de la vista. El cajero duda y lo carga dos veces.
 - **Texto corregido** para el movimiento sin confirmar cuando la caja ya se cerró (pendiente de C-22).
 - **Fuera de alcance (non-goals)**: historial de cajas, cierre forzado y corrección de lo declarado después del cierre (C-54), comprobante de venta (C-24), devoluciones (C-25), configurar la tolerancia, cierre sin conexión y cualquier cambio en la pantalla de venta o de cobro (C-19, C-20).
@@ -36,4 +36,4 @@ La app ya abre la caja y anota movimientos (C-22), y la base ya sabe cerrarla (C
 - **Dependencias**: ninguna nueva de npm.
 - **KB**: correcciones propuestas en `design.md`; se aplican con la aprobación del diseño.
 - **Roadmap**: depende de C-17 y C-22, ya en `main`. Desbloquea C-54.
-- **Governance**: **ALTO** (plata). No se escribe código sin el "dale" del CEO (tarea 0.1).
+- **Governance**: **ALTO** (plata). El CEO aprobó el diseño el 2026-12-29 (tarea 0.1); el merge del código necesita otro "dale".
