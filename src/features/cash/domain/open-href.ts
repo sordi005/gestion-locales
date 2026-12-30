@@ -19,3 +19,11 @@ export function cashOpenHref(
     ? path
     : `${path}?volver=${options.returnTo}`;
 }
+
+/** Contar y cerrar la caja abierta (C-23). */
+export const cashCloseHref = (locationId: string) =>
+  `${cashOpenHref(locationId)}/cerrar`;
+
+/** El resumen de una caja cerrada (C-23). */
+export const cashSummaryHref = (locationId: string, sessionId: string) =>
+  `${cashOpenHref(locationId)}/cierre/${sessionId}`;

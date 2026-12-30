@@ -9,24 +9,30 @@ import { fromCents } from "@/shared/lib/money";
 import { domainError, err, ok } from "@/shared/lib/result";
 import type { ActionResult, DomainErrorCode } from "@/shared/lib/result";
 
+import { canSeeCloseSummary, closeSessionArgs } from "./domain/close";
+import type { CloseCashResult } from "./domain/close";
 import { mapCashError } from "./domain/cash-errors";
 import { canSeeCash } from "./domain/live-cash";
 import { isSameMovement } from "./domain/movements";
+import { numericText } from "./domain/numeric";
 import { cashOpenHref } from "./domain/open-href";
 import type { OpenCashResult } from "./domain/open-result";
 import {
   cashFieldError,
+  closeCashSessionSchema,
   createSupplierSchema,
   openCashSessionSchema,
   registerMovementSchema,
   voidMovementSchema,
 } from "./domain/schemas";
 import type {
+  CloseCashSessionInput,
   CreateSupplierInput,
   OpenCashSessionInput,
   RegisterMovementInput,
   VoidMovementInput,
 } from "./domain/schemas";
+import { readSessionState } from "./close-queries";
 import {
   isSessionForgotten,
   readActiveRegisterId,
@@ -56,9 +62,6 @@ function rejected(action: string, step: string, error: unknown) {
   if (mapped.code === "CJ-E10") logFailure(action, step, error);
   return err(mapped);
 }
-
-/** `numeric` acepta el decimal como texto; los tipos generados solo admiten `number`. */
-const numericText = (text: string) => text as unknown as number;
 
 /**
  * Abre la caja del local (D4). Que otra persona la haya abierto antes no es un error:
@@ -218,6 +221,76 @@ export async function voidCashMovement(
     return fail(state?.sessionStatus === "closed" ? "CJ-E04" : "CJ-E07");
   } catch (error) {
     logFailure("voidCashMovement", step, error);
+    return fail("CJ-E10");
+  }
+}
+
+/**
+ * Cierra la caja con lo contado (C-23, D4). La fila que devuelve la base trae el esperado
+ * y la diferencia: acá se descarta, y los números los lee la página del resumen. `CJ-E05`
+ * vuelve sin montos ni signo (DD-40).
+ */
+export async function closeCashSession(
+  locationId: string,
+  input: CloseCashSessionInput,
+): Promise<ActionResult<CloseCashResult>> {
+  const { organization, role, user } = await requireLocationContext(locationId);
+  if (!organization.writable) return fail("CJ-E07");
+  const parsed = closeCashSessionSchema.safeParse(input);
+  if (!parsed.success) {
+    return err(domainError("CJ-E09", { field: cashFieldError(parsed.error) }));
+  }
+  const close = parsed.data;
+  const { sessionId } = close;
+
+  let step = "find";
+  try {
+    const client = await createClient();
+    // La base deja cerrar en cualquier local de la persona: acá, solo en este.
+    if ((await readSessionState(client, locationId, sessionId)) === null) {
+      return fail("CJ-E07");
+    }
+
+    step = "close_cash_session";
+    const { error } = await client.rpc(
+      "close_cash_session",
+      closeSessionArgs(close),
+    );
+    if (error === null) {
+      revalidatePath(cashOpenHref(locationId));
+      return ok({ status: "closed", sessionId });
+    }
+    if (mapCashError(error).code !== "CJ-E04") {
+      return rejected("closeCashSession", step, error);
+    }
+
+    step = "already_closed";
+    revalidatePath(cashOpenHref(locationId));
+    const session = await readSessionState(client, locationId, sessionId);
+    if (session === null || session.status === "open") return fail("CJ-E10");
+    const closedByYou = session.closedBy === user.id;
+    // Lo mismo contado por la misma persona: es el reintento de un cierre que sí entró.
+    if (closedByYou && session.countedCents === close.countedCents) {
+      return ok({ status: "closed", sessionId });
+    }
+    const names = await readProfileNames(client, [
+      closedByYou ? null : session.closedBy,
+    ]);
+    return ok({
+      status: "already_closed",
+      sessionId,
+      closedByYou,
+      closedByName: names.get(session.closedBy ?? "") ?? null,
+      canSeeSummary:
+        session.countedCents !== null &&
+        canSeeCloseSummary({
+          role,
+          userId: user.id,
+          closedBy: session.closedBy,
+        }),
+    });
+  } catch (error) {
+    logFailure("closeCashSession", step, error);
     return fail("CJ-E10");
   }
 }

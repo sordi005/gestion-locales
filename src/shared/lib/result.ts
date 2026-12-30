@@ -125,8 +125,8 @@ export const DOMAIN_ERROR_MESSAGES: Readonly<Record<DomainErrorCode, string>> =
     "CJ-E08": "La caja está cerrada y no se puede modificar.",
     "CJ-E09":
       "Lo cargado para cerrar no es válido. Revisá el total, los billetes, los montos por medio o la nota.",
-    // "No sé si se guardó" una apertura, un movimiento o una anulación (C-22, D12): no
-    // afirma que falló, y es lo único que se reintenta tal cual.
+    // "No sé si se guardó" una apertura, un movimiento, una anulación (C-22, D12) o el
+    // cierre (C-23): no afirma que falló, y es lo único que se reintenta tal cual.
     "CJ-E10":
       "No pudimos confirmar si se guardó. Volvé a intentar: no se va a duplicar.",
   };
