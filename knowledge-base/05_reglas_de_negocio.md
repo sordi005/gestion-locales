@@ -151,7 +151,7 @@ Detalle y ejemplo numérico en `13_ventas_pagos_y_caja.md` §5–§7.
 
 - **RN-CJ-01** [R] **Sesión de caja por turno**: apertura con monto inicial → las ventas en efectivo suman solas → movimientos manuales → **cierre con arqueo**.
 - **RN-CJ-02** [K] Una sola sesión abierta por caja. En la Etapa 0 hay **una caja por local** (DD-16): todos los dispositivos y usuarios del local venden en la misma sesión.
-- **RN-CJ-03** [K] La apertura propone como monto inicial **lo contado en el cierre anterior** (lo que quedó en el cajón). Si se ingresa otro monto, la diferencia se registra (`opening_difference`) y se marca como "diferencia entre turnos".
+- **RN-CJ-03** [K] La apertura propone como monto inicial **lo contado en el cierre anterior** (lo que quedó en el cajón): muestra cuánto se contó y pregunta si hay lo mismo, sin dejar ningún monto escrito en un campo (DD-46). Si se ingresa otro monto, la diferencia se registra (`opening_difference`) y se marca como "diferencia entre turnos".
 - **RN-CJ-04** [R/K] Movimientos manuales: **gasto** (`expense`, con descripción), **pago a proveedor** (`supplier_payment`, con proveedor y compra opcional), **retiro** (`withdrawal`), **aporte** (`deposit`) [R]; **devolución** (`refund`, por una venta anulada después del cierre) [K]. Monto > 0.
 - **RN-CJ-05** [K] Los movimientos son **solo de efectivo del cajón**. Los pagos a proveedores por transferencia no se registran en la caja (cuenta corriente con proveedores: PQ-14).
 - **RN-CJ-06** [K] **Efectivo esperado** = monto inicial + pagos en efectivo de ventas no anuladas (monto aplicado, no recibido) + aportes − gastos − pagos a proveedor − retiros − devoluciones (§Fórmulas).
@@ -176,7 +176,7 @@ Detalle y ejemplo numérico en `13_ventas_pagos_y_caja.md` §5–§7.
 - **RN-ES-08** [K] Todas las estadísticas **excluyen documentos anulados** y agrupan por `sold_at` / `occurred_at` en la zona horaria del local.
 - **RN-ES-09** [K] **Control** (para el dueño): anulaciones (cantidad, monto y usuario; las posteriores al cierre resaltadas), diferencias de caja por sesión y usuario, cierres forzados, diferencias entre turnos, líneas con precio modificado e ítems manuales.
 - **RN-ES-10** [K] **Calidad de datos**: % de ventas con costo, monto vendido como ítem manual, productos sin conteo inicial, productos con stock teórico negativo, % de pérdidas valorizadas a precio de venta, ventas sincronizadas tarde.
-- **RN-ES-11** [S] El `employee` no ve estadísticas agregadas: solo los totales de su sesión de caja abierta **sin el efectivo** (ni el vendido ni el esperado, DD-40), y la diferencia después de cerrar. El `manager` ve sus locales; el `owner`, todos.
+- **RN-ES-11** [S] El `employee` no ve estadísticas agregadas: solo los totales de su sesión de caja abierta **sin el efectivo** (ni el vendido ni el esperado, DD-40), y el resumen con la diferencia de la caja **que cerró él** (DD-46). El `manager` ve sus locales; el `owner`, todos.
 - **RN-ES-12** [K] Rangos rápidos: hoy, ayer, esta semana, este mes y personalizado, con comparación contra el período anterior equivalente.
 - **RN-ES-13** [S] Las estadísticas se pueden imprimir o guardar como PDF (CSS de impresión), para la reunión de cierre del piloto.
 

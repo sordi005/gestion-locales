@@ -76,7 +76,7 @@ Navegador → middleware/proxy: refresca la sesión (cookies @supabase/ssr)
 ```
 UI  /l/[id]/vender → RSC: ¿hay sesión open en la caja del local?
     ├─ sí → pantalla de venta
-    └─ no → UI "Abrir caja": propone counted_cash del último cierre
+    └─ no → UI "Abrir caja": "en el último cierre se contaron $X, ¿hay lo mismo?" (DD-46)
             → SA openCashSession(registerId, openingFloat)
               → RPC open_cash_session(): verifica que no haya otra open (índice único parcial);
                 guarda previous_session_id, opening_expected, opening_difference
@@ -144,7 +144,8 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
 **Disparador:** fin del turno. **Actor:** cajero.
 
 ```
-UI  "Cerrar caja" → paso 1: contar (arqueo ciego; ayuda por billetes)
+UI  "Cerrar la caja" (/l/[id]/caja/cerrar) → paso 1: contar (arqueo ciego; ayuda por billetes)
+                 → paso 2: revisar lo contado y, opcional, declarar los otros medios
 UI  → SA closeCashSession(sessionId, counted, countDetail?, declaredByMethod?, note?)
         → RPC close_cash_session():
             · bloquea la sesión (FOR UPDATE): espera ventas y movimientos en curso
@@ -155,9 +156,10 @@ UI  → SA closeCashSession(sessionId, counted, countDetail?, declaredByMethod?,
             · inserta cash_session_method_totals (sistema vs. declarado por medio)
             · status = closed, close_kind = counted
       ← resumen: esperado, contado, diferencia, totales por medio, anulaciones del turno
-UI  muestra el resumen (imprimible) → cerrar sesión de usuario (cambio de turno)
+UI  /l/[id]/caja/cierre/[sessionId]: el resumen, imprimible → cerrar sesión de usuario (cambio de turno)
+    lo ven owner, manager y quien cerró (RN-ES-11)
 ```
-**Errores:** ventas en vuelo de otro dispositivo → la RPC toma un lock de la sesión; una venta que llega después del cierre es rechazada (o, con la cola sin conexión, entra como `late_sync`, RN-OF-05). Diferencia sin nota → avisa que no coincide y pide recontar o una nota, sin mostrar la diferencia (DD-40). Caja ya cerrada (reintento tras un corte) → CJ-E04 con el id: se muestra el resumen.
+**Errores:** ventas en vuelo de otro dispositivo → la RPC toma un lock de la sesión; una venta que llega después del cierre es rechazada (o, con la cola sin conexión, entra como `late_sync`, RN-OF-05). Diferencia sin nota → avisa que no coincide y pide recontar o una nota, sin mostrar la diferencia (DD-40). Caja ya cerrada (CJ-E04): si la cerró la misma persona con el mismo contado, era un reintento y se muestra el resumen; si la cerró otra persona, o la misma con otro conteo, se avisa quién la cerró y que este conteo no se guardó. Sin saber si se cerró (CJ-E10) → se reintenta con los mismos datos.
 
 ## F-09 — Ingreso de mercadería con vencimientos (y pago desde caja)
 **Disparador:** llega mercadería. **Actor:** empleado.

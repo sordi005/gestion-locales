@@ -164,6 +164,9 @@ El cajero puede marcar mal el medio (por ejemplo, un QR como efectivo). El arque
 ### DD-45 — Cobro: venta sin confirmar y billetes — **Decidida** (2026-12-29; completa DD-12 y DD-31)
 **Decisión:** el fundador aprobó el diseño de C-20 con A en las dos preguntas. (1) **P1:** si no se sabe si una venta se registró y el reintento tampoco responde, el cajero **puede dejarla y seguir con otra**, con el aviso de que puede haber quedado registrada. (2) **P2:** los botones de billetes **suman**; "Borrar" vacía lo entregado. **Alternativas descartadas:** bloquear el aparato hasta que el sistema conteste; que cada billete reemplace al anterior. **Fuente:** `openspec/changes/pos-checkout-payments-ui/design.md`.
 
+### DD-46 — Caja: efectivo negativo y monto al abrir — **Decidida** (2026-12-29; completa DD-38 y DD-40)
+**Decisión:** el fundador aprobó el diseño de C-23 ("Dale con las A"). (1) **P1:** cuando el efectivo esperado da menos de $0, el aviso que lo explica lo ven **solo el dueño y el encargado**. (2) **P2:** al abrir, la pantalla dice cuánto se contó en el último cierre y **pregunta si hay lo mismo**, en lugar de dejar el monto ya escrito. En el mismo diseño: en la pantalla de cierre nadie recibe el esperado, tampoco el dueño, y el resumen lo ven el dueño, el encargado y quien cerró. **Justificación:** al empleado el aviso le daría una pista antes de contar (DD-40); y un monto ya escrito invita a abrir sin contar. **Alternativas descartadas:** el aviso para todos o ninguno; el campo vacío sin mostrar el monto anterior (más lento en cada apertura); dejarlo como estaba. **Trade-offs:** la pregunta no impide responder que sí sin contar. **Fuente:** `openspec/changes/cash-close-arqueo-ui/design.md`.
+
 ## Supuestos inferidos
 
 | ID | Supuesto | Origen | Riesgo si es falso | Cómo validar |
