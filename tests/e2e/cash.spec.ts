@@ -1,73 +1,25 @@
 import type { Browser, Locator, Page } from "@playwright/test";
 
-import { newSaleId } from "@/shared/lib/ids";
-
-import { signInThroughUi } from "./support/auth-ui";
+import {
+  apiAs,
+  button,
+  enterCash,
+  fitsPhone,
+  hasAmount,
+  movements,
+  openCash,
+  openSessionId,
+  opened,
+  sell,
+  shopWith,
+  tabTo,
+} from "./support/cash-ui";
 import { expect } from "./support/catalog-ui";
 import { bottomNav } from "./support/shell-ui";
-import { createPublishableClient } from "./support/supabase-admin";
 import { test } from "./support/tenant-fixture";
-import type {
-  Role,
-  Tenant,
-  TenantLocation,
-  TenantMember,
-} from "./support/tenant-fixture";
+import type { TenantMember } from "./support/tenant-fixture";
 
 // La pantalla de caja contra la base real (C-22). Cada test usa su tenant descartable.
-
-type Shop = { location: TenantLocation; person: TenantMember; url: string };
-
-async function shopWith(tenant: Tenant, role: Role): Promise<Shop> {
-  const location = await tenant.addLocation("Local Centro");
-  const person = await tenant.addMember({
-    role,
-    locations: [location],
-    fullName: "Ana Prueba",
-  });
-  return { location, person, url: `/l/${location.id}/caja` };
-}
-
-/** Ingresa por la pantalla, directo a la caja. */
-async function enterCash(page: Page, person: TenantMember, url: string) {
-  await signInThroughUi(page, person, `/login?next=${encodeURIComponent(url)}`);
-  await expect(page).toHaveURL(url);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Caja");
-}
-
-const button = (page: Page, name: string | RegExp) =>
-  page.getByRole("button", { name, exact: typeof name === "string" });
-const movements = (page: Page) =>
-  page.getByRole("list", { name: "Movimientos" });
-const opened = (page: Page) =>
-  page.getByRole("heading", { name: "Caja abierta" });
-
-async function openCash(page: Page, amount: string) {
-  await page.getByLabel("Monto inicial").fill(amount);
-  await button(page, "Abrir la caja").click();
-  await expect(opened(page)).toBeVisible();
-}
-
-/** La Data API con los permisos de la persona. */
-async function apiAs(person: TenantMember) {
-  const client = createPublishableClient();
-  const { error } = await client.auth.signInWithPassword({
-    email: person.email,
-    password: person.password,
-  });
-  expect(error).toBeNull();
-  return client;
-}
-
-/** Tab hasta que el elemento reciba el foco. */
-async function tabTo(page: Page, target: Locator) {
-  await expect(target).toBeVisible();
-  for (let i = 0; i < 40; i += 1) {
-    if (await target.evaluate((el) => el === document.activeElement)) return;
-    await page.keyboard.press("Tab");
-  }
-  await expect(target).toBeFocused();
-}
 
 test.describe("caja", () => {
   test(
@@ -182,42 +134,17 @@ test.describe("caja", () => {
 
     // Dos ventas con montos que no aparecen por casualidad en ningún otro lado.
     const client = await apiAs(person);
-    const session = await client.from("cash_sessions").select("id").single();
-    const methods = await client.from("payment_methods").select("id, kind");
-    expect(session.error).toBeNull();
-    const methodId = (kind: string) =>
-      (methods.data ?? []).find((method) => method.kind === kind)?.id;
+    const sessionId = await openSessionId(client, location.id);
     for (const [kind, cents] of [
       ["cash", 2_345_678],
       ["qr_wallet", 321_045],
     ] as const) {
-      const { error } = await client.rpc("register_sale", {
-        p_location_id: location.id,
-        p_payload: {
-          version: 1,
-          id: newSaleId(),
-          cash_session_id: session.data?.id,
-          sold_at: new Date().toISOString(),
-          total_cents: cents,
-          items: [
-            {
-              line_no: 1,
-              item_type: "manual",
-              description: "Varios",
-              quantity_milli: 1_000,
-              unit_price_cents: cents,
-            },
-          ],
-          payments: [
-            {
-              payment_method_id: methodId(kind),
-              method_kind: kind,
-              amount_cents: cents,
-              ...(kind === "cash" && { cash_received_cents: cents }),
-            },
-          ],
-        },
-      });
+      const { error } = await sell(
+        client,
+        { locationId: location.id, sessionId },
+        kind,
+        cents,
+      );
       expect(error).toBeNull();
     }
 
@@ -242,15 +169,6 @@ test.describe("caja", () => {
       await target.unroute(`**${url}`);
       return [html, await rsc.text(), action];
     };
-    const shapes = (cents: number) => {
-      const plain = (cents / 100).toFixed(2);
-      const [whole = "", decimals = ""] = plain.split(".");
-      const local = `${whole.replace(/\B(?=(\d{3})+$)/g, ".")},${decimals}`;
-      return [String(cents), plain, local];
-    };
-    const has = (body: string, cents: number) =>
-      shapes(cents).some((shape) => body.includes(shape));
-
     const CASH_SOLD = 2_345_678;
     const TOTAL_SOLD = 2_666_723;
     const QR_SOLD = 321_045;
@@ -260,14 +178,16 @@ test.describe("caja", () => {
     const forEmployee = await everythingSentTo(page);
     for (const [i, body] of forEmployee.entries()) {
       // Control: es la respuesta de la caja, con lo que sí puede ver.
-      expect(has(body, QR_SOLD), `respuesta ${i}`).toBe(true);
+      expect(hasAmount(body, QR_SOLD), `respuesta ${i}`).toBe(true);
       for (const secret of [
         CASH_SOLD,
         TOTAL_SOLD,
         EXPECTED,
         EXPECTED - EXPENSE,
       ]) {
-        expect(has(body, secret), `respuesta ${i}: ${secret}`).toBe(false);
+        expect(hasAmount(body, secret), `respuesta ${i}: ${secret}`).toBe(
+          false,
+        );
       }
       expect(body).not.toMatch(
         /breakdown|cashSales|expectedCash|totalSold|salesCount|sales_count/,
@@ -290,7 +210,7 @@ test.describe("caja", () => {
       ];
       for (const [i, body] of forOwner.entries()) {
         for (const value of [CASH_SOLD, TOTAL_SOLD, expectedAtEach[i]!]) {
-          expect(has(body, value), `dueño ${i}: ${value}`).toBe(true);
+          expect(hasAmount(body, value), `dueño ${i}: ${value}`).toBe(true);
         }
       }
     } finally {
@@ -325,7 +245,9 @@ test.describe("caja", () => {
       .filter({ hasText: "Esta caja está abierta desde" });
     await expect(notice).toContainText("Ana Prueba");
     await expect(notice).toContainText("Hay que contarla y cerrarla");
-    await expect(button(page, /cerrar la caja/i)).toHaveCount(0);
+    await expect(
+      notice.getByRole("link", { name: "Contar y cerrar la caja" }),
+    ).toHaveAttribute("href", `${url}/cerrar`);
 
     await button(page, "Retiro").click();
     await page.getByLabel("Monto", { exact: true }).fill("100");
@@ -390,6 +312,47 @@ test.describe("caja", () => {
     await expect(page.getByText("Sin conexión: los datos")).toHaveCount(0);
   });
 
+  test("celular de 360 × 640 px: al guardar, la confirmación queda entera a la vista", async ({
+    page,
+    isMobile,
+    tenant,
+  }) => {
+    test.skip(!isMobile, "es del celular");
+    await page.setViewportSize({ width: 360, height: 640 });
+    const { person, url } = await shopWith(tenant, "owner");
+    await enterCash(page, person, url);
+    await openCash(page, "20000");
+
+    const save = async (type: string, amount: string) => {
+      await button(page, type).click();
+      await page.getByLabel("Monto", { exact: true }).fill(amount);
+      await button(page, "Guardar").click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      const message = page
+        .getByRole("main")
+        .getByRole("status")
+        .filter({ hasText: "guardado" });
+      await expect(message).toHaveText(
+        new RegExp(`^${type} de \\$\\s[\\d.]+,00 guardado$`),
+      );
+      await expect(button(page, type)).toBeFocused();
+
+      // Entera entre el encabezado y la barra de abajo, sin tocar la pantalla.
+      const box = (await message.boundingBox())!;
+      const top = (await page.getByRole("banner").boundingBox())!;
+      const bottom = (await bottomNav(page).boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(top.y + top.height);
+      expect(box.y + box.height).toBeLessThanOrEqual(bottom.y);
+    };
+    for (const amount of ["100", "200", "300", "400"]) {
+      await save("Retiro", amount);
+    }
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await save("Aporte", "1500");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await save("Retiro", "1500");
+  });
+
   for (const width of [375, 360]) {
     test(`celular de ${width} px: el flujo entra en el ancho y los botones miden 44 px`, async ({
       page,
@@ -401,25 +364,7 @@ test.describe("caja", () => {
       const { person, url } = await shopWith(tenant, "owner");
       await enterCash(page, person, url);
 
-      const fits = async (scope: Locator) => {
-        // Las hojas y los diálogos entran con una animación: se mide al terminar.
-        await scope.evaluate((el) =>
-          Promise.all(
-            el.getAnimations().map((animation) => animation.finished),
-          ),
-        );
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth),
-        ).toBeLessThanOrEqual(width);
-        const targets = scope.locator("button, a, input, summary");
-        for (const target of await targets.all()) {
-          if (!(await target.isVisible())) continue;
-          const box = await target.boundingBox();
-          const label = await target.evaluate((el) => el.outerHTML);
-          expect(box?.height, label.slice(0, 200)).toBeGreaterThanOrEqual(44);
-          expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-        }
-      };
+      const fits = (scope: Locator) => fitsPhone(page, scope, width);
       const main = page.getByRole("main");
       await fits(main);
       await openCash(page, "1234567,89");
