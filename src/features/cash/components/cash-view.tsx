@@ -170,7 +170,11 @@ export function CashView({
       )}
 
       {screen.status === "open" && sellHref !== null ? (
-        <Button asChild className="h-11 max-w-lg">
+        <Button
+          asChild
+          variant="outline"
+          className="h-11 max-w-lg border-primary text-primary hover:text-primary"
+        >
           <Link href={sellHref}>Ir a vender</Link>
         </Button>
       ) : null}

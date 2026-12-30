@@ -255,7 +255,11 @@ describe("abrir la caja", () => {
     expect(router.replace).not.toHaveBeenCalled();
     expect(text()).toContain("Ana ya abrió la caja con $ 20.000,00");
     expect(text()).toContain("no se guardó");
-    expect(screen.getByRole("link", { name: "Ir a vender" })).toBeVisible();
+    // En Caja manda el número: el botón va con borde, no lleno.
+    const sell = screen.getByRole("link", { name: "Ir a vender" });
+    expect(sell).toBeVisible();
+    expect(sell).toHaveClass("border-primary", "text-primary");
+    expect(sell).not.toHaveClass("bg-primary");
   });
 
   it.each([

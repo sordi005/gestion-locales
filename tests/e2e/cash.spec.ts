@@ -392,6 +392,32 @@ test.describe("caja", () => {
       await page.getByLabel("Motivo").fill("Prueba");
       await button(page, "Anular").click();
       await expect(movements(page).locator("del")).toBeVisible();
+
+      // La tarjeta recorta lo que se pasa, así que se mide el monto mismo.
+      const expected = main
+        .locator('[data-slot="card"]')
+        .filter({ hasText: "Debería haber en el cajón" })
+        .locator('[data-slot="card-title"]');
+      const measure = () =>
+        expected.evaluate((node) => ({
+          size: parseFloat(getComputedStyle(node).fontSize),
+          weight: getComputedStyle(node).fontWeight,
+          spare: node.clientWidth - node.scrollWidth,
+        }));
+      const usual = await measure();
+      expect(usual.size).toBeGreaterThanOrEqual(34);
+      expect(usual.size).toBeLessThanOrEqual(36);
+      expect(usual.weight).toBe("600");
+      expect(usual.spare).toBeGreaterThanOrEqual(0);
+
+      await button(page, "Retiro").click();
+      await page.getByLabel("Monto", { exact: true }).fill("987654321,99");
+      await button(page, "Guardar").click();
+      await expect(expected).toContainText("986.419.754,10");
+      const long = await measure();
+      expect(long.spare).toBeGreaterThanOrEqual(0);
+      expect(long.size).toBeGreaterThanOrEqual(24);
+      await fits(main);
     });
   }
 });

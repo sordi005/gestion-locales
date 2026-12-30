@@ -58,12 +58,20 @@ function ExpectedCash({
   readonly openingFloatCents: Cents;
   readonly breakdown: CashBreakdown;
 }) {
+  const amount = formatArs(breakdown.expectedCashCents);
   return (
     <Card>
       <CardHeader>
         <CardDescription>Debería haber en el cajón</CardDescription>
-        <CardTitle className="text-2xl tabular-nums">
-          {formatArs(breakdown.expectedCashCents)}
+        <CardTitle
+          className="leading-tight font-semibold whitespace-nowrap tabular-nums"
+          // 36 px; un monto largo se achica al ancho de la tarjeta (cqi), que si no lo recorta.
+          // 0,58 es el ancho medio de un carácter de un monto, en `em`.
+          style={{
+            fontSize: `min(2.25rem, ${(100 / (amount.length * 0.58)).toFixed(2)}cqi)`,
+          }}
+        >
+          {amount}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
