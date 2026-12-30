@@ -2,32 +2,41 @@
 
 ## 1. Tanda A: preparación
 
-- [ ] 1.1 Rama `feat/C-20-checkout-state` desde `origin/main`; leer `design.md` y las notas de C-20 en `CHANGES.md`
-- [ ] 1.2 Comprobar D6 con una prueba descartable: una Server Action que no contesta, un segundo envío y una recarga. Si la recarga no libera la cola, frenar y traer el cambio de diseño
+- [x] 1.1 Rama `feat/C-20-checkout-state` desde `origin/main`; leer `design.md` y las notas de C-20 en `CHANGES.md`
+- [x] 1.2 Comprobar D6 con una prueba descartable: una Server Action que no contesta, un segundo envío y una recarga. Si la recarga no libera la cola, frenar y traer el cambio de diseño
 
 ## 2. Tanda A: estado del cobro (TDD)
 
-- [ ] 2.1 `domain/sale-state.ts`: fase `checkout` con las acciones de los medios, el entregado, la referencia y volver; tablas de KB 13 §3.3
-- [ ] 2.2 Entrar al cobro: carrito vacío, total 0 y código buscándose; borrar `checkout_unavailable`
-- [ ] 2.3 Lecturas y respuestas tardías durante el cobro: no cambian nada y avisan
-- [ ] 2.4 `domain/submission.ts`: un caso por fila de la tabla de D5, con y sin `uncertain`, y el número de intento
-- [ ] 2.5 `lastSale` y venta nueva en el mismo paso; `voided`
+- [x] 2.1 `domain/sale-state.ts`: fase `checkout` con las acciones de los medios, el entregado, la referencia y volver; tablas de KB 13 §3.3
+- [x] 2.2 Entrar al cobro: carrito vacío, total 0 y código buscándose (`checkout_unavailable` se borra en 5.1: sin la pantalla, "Cobrar" quedaría trabado en `main`)
+- [x] 2.3 Lecturas y respuestas tardías durante el cobro: no cambian nada y avisan
+- [x] 2.4 `domain/submission.ts`: un caso por fila de la tabla de D5, con y sin `uncertain`, y el número de intento
+- [x] 2.5 `lastSale` y venta nueva en el mismo paso; `voided`
 
 ## 3. Tanda A: guardado (TDD)
 
-- [ ] 3.1 `domain/stored-cart.ts` versión 2 con `pending` y `uncertain`; lectura de la versión 1; envío dañado
-- [ ] 3.2 `cart-store.ts` y `cart-session.ts`: guardar el envío y esperar el resultado antes de mandar; `taken`, `cleared` y falla
-- [ ] 3.3 `clear-carts.ts`: aviso de "Cerrar sesión" con un envío sin respuesta, sin sumar Zod ni dominio a la entrada angosta
-- [ ] 3.4 Cancelar, "Empezar de nuevo" y la pregunta por antigüedad respetan `uncertain`
+- [x] 3.1 `domain/stored-cart.ts` versión 2 con `pending` y `uncertain`; lectura de la versión 1; envío dañado
+- [x] 3.2 `cart-store.ts` y `cart-session.ts`: guardar el envío y esperar el resultado antes de mandar; `taken`, `cleared` y falla
+- [x] 3.3 `clear-carts.ts`: aviso de "Cerrar sesión" con un envío sin respuesta, sin sumar Zod ni dominio a la entrada angosta
+- [x] 3.4 Cancelar, "Empezar de nuevo" y la pregunta por antigüedad respetan `uncertain`
 
 ## 4. Tanda A: cierre
 
-- [ ] 4.1 Revisar que ningún log, URL ni aviso lleve el payload o la referencia
-- [ ] 4.2 `pnpm check` y `pnpm build`; PR de la tanda A con commits convencionales
+- [x] 4.1 Revisar que ningún log, URL ni aviso lleve el payload o la referencia
+- [x] 4.2 `pnpm check` y `pnpm build`; PR de la tanda A con commits convencionales
+
+### Lo que la tanda B tiene que saber
+
+- **1.2 comprobada** (Next 16.4.6, build de producción, Chromium, 3 de 3): con un envío colgado, el segundo no sale; al recargar, el reenvío llega en menos de 100 ms. `router.refresh()` también queda detrás del envío colgado: hace falta `location.reload()`. Un envío que esperaba en la cola puede salir justo al recargar; con el mismo `id` no duplica.
+- **Recargar sin red** deja la página de error del navegador (la venta sigue guardada). Conviene probar `serverIsReachable()` antes de recargar.
+- **Mandar** se dispara mirando `phase.submission` con estado `sending` y su `attempt`, una vez por número: el reducer ya ignora el segundo toque. Antes, `await session.saveSale({ cart, ...saleSubmission(state) })`: con `lost` no se manda; con `not_saved` se manda, pero no se puede recargar al reintentar.
+- **Guardar cada cambio** con `saveSale` y el estado completo, en lugar de `save(cart)`: el carrito nuevo y el borrado del envío van en la misma escritura.
+- **Textos que faltan** en `sale-screen`: `checkout_blocked` con `looking_up`, `readingIgnored`, la pregunta `confirm_leave` (`soldAt` puede ser `null`) y un medio con nombre vacío (ya no está activo).
+- **Referencia**: el dominio la recorta, así que el campo guarda su texto y lo pasa al salir; si no, no se puede escribir un espacio.
 
 ## 5. Tanda B: datos y envío
 
-- [ ] 5.1 `getSaleAvailability` y la página: `cashSessionId` y medios activos; test de lo que cruza al cliente
+- [ ] 5.1 `getSaleAvailability` y la página: `cashSessionId` y medios activos; test de lo que cruza al cliente. "Cobrar" manda `methods` y `lookingUp`: hacer `methods` obligatorio y borrar `checkout_unavailable` con su texto
 - [ ] 5.2 Hook de envío: guardar, mandar, tope de 15 segundos, respuesta tardía, reintento y recarga
 - [ ] 5.3 Comprobación del servidor cuando el indicador no está en línea
 - [ ] 5.4 Retomar el envío al abrir; caja cerrada y "Registrar en la caja nueva"; panel sin caja con una venta esperando
