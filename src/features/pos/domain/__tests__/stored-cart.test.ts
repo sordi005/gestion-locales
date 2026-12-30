@@ -9,7 +9,8 @@ import {
   readStoredCart,
   staleCartSince,
 } from "../stored-cart";
-import type { StoredCart } from "../stored-cart";
+import type { SavedSale, StoredCart } from "../stored-cart";
+import type { SalePayload } from "../sale-payload";
 
 // Spec pos-cart-storage "Carrito guardado por persona y local" y "Recuperar el
 // carrito al abrir": lo que se lee del dispositivo es entrada externa.
@@ -44,6 +45,12 @@ function cartWithLines(): Cart {
   return manual.value;
 }
 
+const unsent = (cart: Cart): SavedSale => ({
+  cart,
+  pending: null,
+  uncertain: false,
+});
+
 const row = (overrides: Record<string, unknown> = {}): unknown => ({
   ...buildStoredCart(SCOPE, cartWithLines(), NOW, "pestaña-1"),
   ...overrides,
@@ -65,7 +72,7 @@ const withLine = (index: number, change: Record<string, unknown>) =>
 describe("readStoredCart", () => {
   it("devuelve el mismo carrito, con su id, y la hora", () => {
     expect(readStoredCart(row(), SCOPE)).toEqual({
-      cart: cartWithLines(),
+      ...unsent(cartWithLines()),
       updatedAt: NOW,
     });
   });
@@ -89,6 +96,8 @@ describe("readStoredCart", () => {
       "holder",
       "locationId",
       "organizationId",
+      "pending",
+      "uncertain",
       "updatedAt",
       "userId",
       "version",
@@ -138,6 +147,91 @@ describe("readStoredCart", () => {
     ["trae un campo de más (un costo)", withLine(0, { costCents: 100 })],
   ])("descarta la fila si %s", (_name, stored) => {
     expect(readStoredCart(stored, SCOPE)).toBeNull();
+  });
+});
+
+describe("el envío guardado (C-20, D11)", () => {
+  const PAYLOAD: SalePayload = {
+    version: 1,
+    id: SALE_ID,
+    cash_session_id: "0190a000-0000-4000-8000-0000000000aa",
+    sold_at: "2026-12-29T15:00:00.000Z",
+    total_cents: 305_000,
+    items: [
+      {
+        line_no: 1,
+        item_type: "manual",
+        description: "Fotocopias",
+        quantity_milli: 1_000,
+        unit_price_cents: 305_000,
+      },
+    ],
+    payments: [
+      {
+        payment_method_id: "0190a000-0000-4000-8000-0000000000c1",
+        method_kind: "cash",
+        amount_cents: 305_000,
+        cash_received_cents: 400_000,
+      },
+    ],
+  };
+
+  it("vuelve el mismo payload, y siempre como incierto: pudo haberse mandado", () => {
+    for (const uncertain of [false, true]) {
+      expect(
+        readStoredCart(row({ pending: PAYLOAD, uncertain }), SCOPE),
+      ).toEqual({
+        cart: cartWithLines(),
+        pending: PAYLOAD,
+        uncertain: true,
+        updatedAt: NOW,
+      });
+    }
+  });
+
+  it("sin envío, conserva si la venta es incierta", () => {
+    const saved = readStoredCart(row({ uncertain: true }), SCOPE);
+    expect(saved).toMatchObject({ pending: null, uncertain: true });
+  });
+
+  it("una fila de la versión 1 es un carrito sin envío", () => {
+    const { pending, uncertain, ...old } = row({
+      version: 1,
+    }) as Record<string, unknown>;
+    expect([pending, uncertain]).toEqual([null, false]);
+    expect(readStoredCart(old, SCOPE)).toEqual({
+      ...unsent(cartWithLines()),
+      updatedAt: NOW,
+    });
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["no tiene la forma", { pending: { version: 1 } }],
+    [
+      "es de otra venta",
+      {
+        pending: { ...PAYLOAD, id: "01a1660e-ac00-7000-8000-000000000001" },
+      },
+    ],
+    ["tiene un campo de más", { pending: { ...PAYLOAD, discount: 1 } }],
+    ["falta", { pending: undefined }],
+    ["la marca de incierta no es válida", { uncertain: "no" }],
+  ])(
+    "si el envío %s, conserva el carrito con su id como incierto",
+    (_n, change) => {
+      expect(readStoredCart(row(change), SCOPE)).toEqual({
+        cart: cartWithLines(),
+        pending: null,
+        uncertain: true,
+        updatedAt: NOW,
+      });
+    },
+  );
+
+  it("con el carrito dañado no se conserva nada", () => {
+    expect(
+      readStoredCart(row({ cart: null, pending: PAYLOAD }), SCOPE),
+    ).toBeNull();
   });
 });
 

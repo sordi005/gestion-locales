@@ -12,6 +12,8 @@ import {
   BETO,
   cartOf,
   createFakeLocks,
+  payloadFor,
+  putRaw,
   rawRows,
   saleId,
   withProducts,
@@ -24,6 +26,8 @@ type Session = ReturnType<typeof createCartSession>;
 
 const WARNING =
   "Hay una venta sin cobrar en este dispositivo. Si cerrás sesión, se pierde.";
+const UNCONFIRMED =
+  "Hay una venta que puede no haberse registrado. Si cerrás sesión, no se puede volver a mandar desde este dispositivo.";
 let locks = createFakeLocks();
 let ids = 0;
 const sessions: Session[] = [];
@@ -220,5 +224,64 @@ describe("unpaidSaleWarning", () => {
     session.save(withProducts(cartIn(session), 1));
 
     expect(await unpaidSaleWarning()).toBe(WARNING);
+  });
+
+  describe("con un envío sin respuesta (C-20)", () => {
+    it.each([
+      ["pendiente", true, false],
+      ["que quedó incierto", false, true],
+    ])(
+      "%s: dice que puede no haberse registrado, sin productos ni nombres",
+      async (_n, hasPending, uncertain) => {
+        await sell(await open(BETO), 1);
+        const session = await open();
+        const cart = await sell(session, 1);
+        const pending = hasPending ? payloadFor(cart) : null;
+        await session.saveSale({ cart, pending, uncertain });
+
+        expect(await unpaidSaleWarning()).toBe(UNCONFIRMED);
+      },
+    );
+
+    it("también si no se pudo guardar, y deja de avisar con la venta nueva", async () => {
+      const real = createCartStore();
+      const session = await open(ANA, {
+        store: { ...real, save: () => Promise.reject(new Error("sin lugar")) },
+      });
+      const cart = withProducts(cartIn(session), 1);
+      const pending = payloadFor(cart);
+      await session.saveSale({ cart, pending, uncertain: false });
+      expect(await unpaidSaleWarning()).toBe(UNCONFIRMED);
+
+      session.save(cartOf(50, 0));
+      await settle();
+      expect(await unpaidSaleWarning()).toBeNull();
+    });
+
+    it("una venta en memoria sin cobrar no tapa el envío guardado de otra persona", async () => {
+      const real = createCartStore();
+      const session = await open(ANA, {
+        store: { ...real, save: () => Promise.reject(new Error("sin lugar")) },
+      });
+      session.save(withProducts(cartIn(session), 1));
+      await settle();
+      const other = await open(BETO);
+      const cart = withProducts(cartIn(other), 1);
+      await putRaw(BETO, { cart, pending: payloadFor(cart), uncertain: true });
+
+      expect(await unpaidSaleWarning()).toBe(UNCONFIRMED);
+    });
+
+    it("cerrar sesión borra el envío con su referencia", async () => {
+      const session = await open();
+      const cart = await sell(session, 1);
+      await session.saveSale({
+        cart,
+        pending: payloadFor(cart),
+        uncertain: true,
+      });
+      await clearSavedCarts("logout");
+      expect(await rawRows()).toEqual([]);
+    });
   });
 });
