@@ -383,7 +383,7 @@ test.describe("cerrar la caja", () => {
         .single();
     const before = (await frozen()).data;
     const late = await sell(shop.api, shop.till, "cash", 100_000);
-    expect(late.error?.message).toContain("VT-E06");
+    expect(late.error?.hint).toBe("VT-E06");
     expect((await frozen()).data).toEqual(before);
   });
 
