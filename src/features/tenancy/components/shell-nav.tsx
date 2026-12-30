@@ -74,7 +74,7 @@ export function BottomNav({ sections, children }: BottomNavProps) {
   return (
     <nav
       aria-label="Menú inferior"
-      className="sticky bottom-0 z-20 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="sticky bottom-0 z-20 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
       <ul className="flex items-stretch gap-1 px-2 py-1">
         {bar.map((section) => (

@@ -1,7 +1,9 @@
 "use client";
 
 import { TriangleAlertIcon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { formatArs } from "@/shared/lib/money";
 import type { Cents } from "@/shared/lib/money";
@@ -19,8 +21,11 @@ import type { CashBreakdown } from "../domain/cash";
 import type { LiveCash, MovementView } from "../domain/live-cash";
 import { MANUAL_MOVEMENT_TYPES, MOVEMENT_LABELS } from "../domain/movements";
 import type { ManualMovementType } from "../domain/movements";
+import { cashCloseHref } from "../domain/open-href";
 import type { SupplierOption } from "../queries";
+import { Amounts, BreakdownAmounts } from "./amounts";
 import { NOTICES, openingDifferenceText, personName } from "./messages";
+import type { SavedMovement } from "./messages";
 import { MovementList } from "./movement-list";
 import { MovementSheet } from "./movement-sheet";
 import { VoidDialog } from "./void-dialog";
@@ -35,39 +40,16 @@ type OpenCashProps = {
   readonly onRefresh: () => Promise<boolean>;
   /** Hay una hoja abierta: un refresco automático tiene que esperar. */
   readonly onEditingChange: (editing: boolean) => void;
+  /** Se abrió una hoja (`true`) o ya no queda nada de ella en pantalla (`false`). */
+  readonly onSheetChange: (up: boolean) => void;
   readonly onNotice: (notice: string) => void;
+  /** Se cerró una hoja sin saber si se guardó. */
+  readonly onUnconfirmed: (what: "movement" | "void") => void;
   /** Algo salió bien: los avisos anteriores ya no corren. */
-  readonly onSaved: () => void;
+  readonly onSaved: (movement: SavedMovement | null) => void;
+  /** La confirmación del último movimiento, arriba de los botones (D14). */
+  readonly savedStatus: ReactNode;
 };
-
-function Amounts({
-  rows,
-}: {
-  readonly rows: ReadonlyArray<{
-    readonly key: string;
-    readonly label: string;
-    readonly amount: string;
-    readonly strong?: boolean;
-  }>;
-}) {
-  return (
-    <dl className="flex flex-col gap-2">
-      {rows.map((row) => (
-        <div
-          key={row.key}
-          className={
-            row.strong === true
-              ? "flex justify-between gap-3 border-t pt-2 font-medium"
-              : "flex justify-between gap-3"
-          }
-        >
-          <dt className="min-w-0 break-words">{row.label}</dt>
-          <dd className="shrink-0 tabular-nums">{row.amount}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function ExpectedCash({
   openingFloatCents,
@@ -76,7 +58,6 @@ function ExpectedCash({
   readonly openingFloatCents: Cents;
   readonly breakdown: CashBreakdown;
 }) {
-  const out = (cents: Cents) => `−${formatArs(cents)}`;
   return (
     <Card>
       <CardHeader>
@@ -85,55 +66,25 @@ function ExpectedCash({
           {formatArs(breakdown.expectedCashCents)}
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-2">
+        {breakdown.expectedCashCents < 0 ? (
+          <Alert role="note">
+            <TriangleAlertIcon aria-hidden="true" />
+            <AlertTitle>La cuenta da menos de $ 0</AlertTitle>
+            <AlertDescription>
+              En un cajón no puede haber plata negativa. Fijate si la caja se
+              abrió con más plata de la que se anotó, si falta cargar un aporte
+              o si hay un movimiento mal cargado.
+            </AlertDescription>
+          </Alert>
+        ) : null}
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center underline underline-offset-4">
             Ver la cuenta
           </summary>
-          <Amounts
-            rows={[
-              {
-                key: "opening",
-                label: "Monto inicial",
-                amount: formatArs(openingFloatCents),
-              },
-              {
-                key: "sales",
-                label: "Ventas en efectivo",
-                amount: `+${formatArs(breakdown.cashSalesCents)}`,
-              },
-              {
-                key: "deposits",
-                label: "Aportes",
-                amount: `+${formatArs(breakdown.depositsCents)}`,
-              },
-              {
-                key: "expenses",
-                label: "Gastos",
-                amount: out(breakdown.expensesCents),
-              },
-              {
-                key: "suppliers",
-                label: "Pagos a proveedores",
-                amount: out(breakdown.supplierPaymentsCents),
-              },
-              {
-                key: "withdrawals",
-                label: "Retiros",
-                amount: out(breakdown.withdrawalsCents),
-              },
-              {
-                key: "refunds",
-                label: "Devoluciones",
-                amount: out(breakdown.refundsCents),
-              },
-              {
-                key: "expected",
-                label: "Debería haber",
-                amount: formatArs(breakdown.expectedCashCents),
-                strong: true,
-              },
-            ]}
+          <BreakdownAmounts
+            openingFloatCents={openingFloatCents}
+            breakdown={breakdown}
           />
         </details>
       </CardContent>
@@ -192,8 +143,11 @@ export function OpenCash({
   refreshing,
   onRefresh,
   onEditingChange,
+  onSheetChange,
   onNotice,
+  onUnconfirmed,
   onSaved,
+  savedStatus,
 }: OpenCashProps) {
   const [sheetType, setSheetType] = useState<ManualMovementType | null>(null);
   const [voiding, setVoiding] = useState<MovementView | null>(null);
@@ -204,6 +158,8 @@ export function OpenCash({
     onEditingChange(editing);
     return () => onEditingChange(false);
   }, [editing, onEditingChange]);
+  // Si la caja se cerró con una hoja abierta, la hoja se va con esta pantalla.
+  useEffect(() => () => onSheetChange(false), [onSheetChange]);
 
   const heading = useRef<HTMLHeadingElement>(null);
   // Qué recibe el foco al cerrar una hoja: lo que la abrió, si sigue en pantalla.
@@ -213,6 +169,7 @@ export function OpenCash({
     const target = opener.current;
     const usable = target?.isConnected && !target.matches(":disabled");
     (usable ? target : heading.current)?.focus();
+    onSheetChange(false);
   };
 
   async function closeUnconfirmed(): Promise<boolean> {
@@ -221,7 +178,7 @@ export function OpenCash({
     setChecking(true);
     setSheetType(null);
     setVoiding(null);
-    onNotice(voiding === null ? NOTICES.unconfirmed : NOTICES.unconfirmedVoid);
+    onUnconfirmed(voiding === null ? "movement" : "void");
     return true;
   }
 
@@ -236,9 +193,18 @@ export function OpenCash({
           <AlertTitle>
             Esta caja está abierta desde {live.openedAtLabel}
           </AlertTitle>
-          <AlertDescription>
-            La abrió {openedBy}. Hay que contarla y cerrarla antes de abrir
-            otra. Mientras tanto podés seguir vendiendo en esta.
+          <AlertDescription className="flex flex-col items-start gap-3">
+            <span>
+              La abrió {openedBy}. Hay que contarla y cerrarla antes de abrir
+              otra. Mientras tanto podés seguir vendiendo en esta.
+            </span>
+            {writable ? (
+              <Button asChild className="h-11">
+                <Link href={cashCloseHref(locationId)}>
+                  Contar y cerrar la caja
+                </Link>
+              </Button>
+            ) : null}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -268,29 +234,38 @@ export function OpenCash({
         />
       ) : null}
 
+      <div>
+        {savedStatus}
+        {writable ? (
+          <div
+            role="group"
+            aria-label="Cargar un movimiento"
+            className="grid grid-cols-2 gap-2"
+          >
+            {MANUAL_MOVEMENT_TYPES.map((type) => (
+              <Button
+                key={type}
+                type="button"
+                variant="outline"
+                className="h-12"
+                disabled={checking && refreshing}
+                onClick={(event) => {
+                  opener.current = event.currentTarget;
+                  setChecking(false);
+                  onSheetChange(true);
+                  setSheetType(type);
+                }}
+              >
+                {MOVEMENT_LABELS[type]}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </div>
       {writable ? (
-        <div
-          role="group"
-          aria-label="Cargar un movimiento"
-          className="grid grid-cols-2 gap-2"
-        >
-          {MANUAL_MOVEMENT_TYPES.map((type) => (
-            <Button
-              key={type}
-              type="button"
-              variant="outline"
-              className="h-12"
-              disabled={checking && refreshing}
-              onClick={(event) => {
-                opener.current = event.currentTarget;
-                setChecking(false);
-                setSheetType(type);
-              }}
-            >
-              {MOVEMENT_LABELS[type]}
-            </Button>
-          ))}
-        </div>
+        <Button asChild variant="outline" className="h-12">
+          <Link href={cashCloseHref(locationId)}>Cerrar la caja</Link>
+        </Button>
       ) : null}
 
       <Collected live={live} />
@@ -309,6 +284,7 @@ export function OpenCash({
             live.canVoid
               ? (movement, button) => {
                   opener.current = button;
+                  onSheetChange(true);
                   setVoiding(movement);
                 }
               : null
@@ -329,9 +305,9 @@ export function OpenCash({
         restoreFocus={restoreFocus}
         onClose={() => setSheetType(null)}
         onCloseUnconfirmed={closeUnconfirmed}
-        onSaved={() => {
+        onSaved={(movement) => {
           setSheetType(null);
-          onSaved();
+          onSaved(movement);
         }}
         onCashClosed={() => {
           setSheetType(null);
@@ -348,7 +324,7 @@ export function OpenCash({
           // El botón "Anular" de ese movimiento desaparece: el foco va a la lista.
           opener.current = null;
           setVoiding(null);
-          onSaved();
+          onSaved(null);
         }}
         onCashClosed={() => {
           setVoiding(null);

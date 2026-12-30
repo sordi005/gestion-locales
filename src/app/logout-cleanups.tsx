@@ -4,6 +4,7 @@ import {
   registerLogoutCleanup,
   registerLogoutWarning,
 } from "@/features/auth/logout-cleanup";
+import { clearSavedCounts } from "@/features/cash/logout-cleanup";
 import { clearCatalogCache } from "@/features/catalog/logout-cleanup";
 import {
   clearSavedCarts,
@@ -18,7 +19,7 @@ import {
 //
 // Vacío en C-05 y en C-06; C-11 registró la primera tarea. Cada change que guarda datos en el navegador suma su
 // línea al lado de las existentes (el alias `@/features/auth/logout-cleanup` es una
-// entrada pública permitida a la capa `app`, igual que las de `catalog` y `pos`):
+// entrada pública permitida a la capa `app`, igual que las de `cash`, `catalog` y `pos`):
 //
 //   import { registerLogoutCleanup } from "@/features/auth/logout-cleanup";
 //   import { clearOfflineCache } from "@/features/offline";
@@ -37,6 +38,8 @@ import {
 //   reconstruir del servidor: se borra solo con motivo `logout` y se conserva con
 //   `login-screen` (la sesión pudo vencer). Antes de cerrar sesión avisa si hay una
 //   venta sin cobrar.
+// - C-23: el conteo a medio hacer de la caja (`cash-count`, en `sessionStorage`), también
+//   solo con motivo `logout`.
 //
 // El nombre identifica la tarea: registrar el mismo nombre dos veces deja solo la
 // última (el recargado en caliente no la duplica). Cada tarea tiene un tope de 3
@@ -44,6 +47,7 @@ import {
 
 registerLogoutCleanup("catalog-cache", () => clearCatalogCache());
 registerLogoutCleanup("pos-cart", clearSavedCarts);
+registerLogoutCleanup("cash-count", clearSavedCounts);
 registerLogoutWarning("pos-cart", unpaidSaleWarning);
 
 /** No dibuja nada: existe para que este módulo se cargue en todas las páginas. */

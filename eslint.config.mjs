@@ -66,11 +66,13 @@ const featureInteriorGroup = [
 // - `@/features/auth/logout-cleanup`: el contrato de limpieza (C-05).
 // - `@/features/catalog/logout-cleanup`: la limpieza de la caché del catálogo,
 //   angosta a propósito (se carga en TODAS las páginas).
+// - `@/features/cash/logout-cleanup`: la del conteo de la caja (C-23).
 // - `@/features/pos/logout-cleanup`: la del carrito de la venta (C-19), igual de angosta.
 const appFeatureInteriorGroup = [
   ...featureInteriorGroup,
   "!@/features/auth/logout-cleanup",
   "!@/features/catalog/logout-cleanup",
+  "!@/features/cash/logout-cleanup",
   "!@/features/pos/logout-cleanup",
 ];
 
