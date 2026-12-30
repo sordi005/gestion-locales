@@ -1,5 +1,5 @@
 /**
- * Nombre del producto en un único lugar (DD-37). Si cambia, se cambia esta
+ * Nombre del producto en un único lugar (DD-47). Si cambia, se cambia esta
  * línea.
  *
  * Ojo: las plantillas de email de Supabase (`supabase/templates/invite.html` y
@@ -7,4 +7,4 @@
  * pueden importar esta constante: repiten el nombre a mano. Al cambiarlo hay que
  * actualizar esos archivos también.
  */
-export const PRODUCT_NAME = "Vendí";
+export const PRODUCT_NAME = "Rindo";
