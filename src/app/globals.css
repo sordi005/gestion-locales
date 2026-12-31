@@ -37,6 +37,9 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-soft: var(--brand-ink-soft);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -60,6 +63,10 @@
   /* Azul de la marca; el texto blanco encima da 6,6:1. */
   --primary: #2554c7;
   --primary-foreground: #ffffff;
+  /* Fondo celeste, texto y texto secundario de la marca (pantallas de ingreso). */
+  --brand-soft: #e9f0fd;
+  --brand-ink: #0a1c15;
+  --brand-ink-soft: #4b5563;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -70,7 +77,9 @@
   --success: oklch(0.62 0.17 145);
   --warning: oklch(0.77 0.16 70);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  /* Borde de los campos: 3:1 sobre blanco, para que se vea dónde se escribe.
+     `--border` (tarjetas, separadores y botones con borde) es otra cosa. */
+  --input: #8a94a6;
   --ring: #2554c7;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
