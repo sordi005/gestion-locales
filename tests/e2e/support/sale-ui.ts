@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { signInThroughUi } from "./auth-ui";
 import { expect, hydrated, seedProduct } from "./catalog-ui";
 import type { SeededProduct } from "./catalog-ui";
+import { createPublishableClient } from "./supabase-admin";
 import type {
   Role,
   Tenant,
@@ -20,26 +21,56 @@ export type SaleShop = {
 };
 
 /** Abre la caja directo en la base: estos tests no prueban la pantalla de caja. */
-async function openCashFor(
+export async function openCashFor(
   admin: SupabaseClient,
   tenant: Tenant,
   location: TenantLocation,
   person: TenantMember,
-): Promise<void> {
+): Promise<string> {
   const register = await admin
     .from("cash_registers")
     .select("id")
     .eq("location_id", location.id)
     .single();
   expect(register.error).toBeNull();
-  const session = await admin.from("cash_sessions").insert({
-    organization_id: tenant.organization.id,
-    location_id: location.id,
-    register_id: register.data?.id,
-    opening_float: 5000,
-    opened_by: person.id,
-  });
+  const session = await admin
+    .from("cash_sessions")
+    .insert({
+      organization_id: tenant.organization.id,
+      location_id: location.id,
+      register_id: register.data?.id,
+      opening_float: 5000,
+      opened_by: person.id,
+    })
+    .select("id")
+    .single();
   expect(session.error).toBeNull();
+  return String(session.data?.id);
+}
+
+/** Cierra la caja abierta del local con la sesión de la persona, como otro aparato. */
+export async function closeCash({
+  location,
+  person,
+}: Pick<SaleShop, "location" | "person">): Promise<void> {
+  const client = createPublishableClient();
+  const signIn = await client.auth.signInWithPassword({
+    email: person.email,
+    password: person.password,
+  });
+  expect(signIn.error).toBeNull();
+  const session = await client
+    .from("cash_sessions")
+    .select("id")
+    .eq("location_id", location.id)
+    .eq("status", "open")
+    .single();
+  expect(session.error).toBeNull();
+  const closed = await client.rpc("close_cash_session", {
+    p_session_id: session.data?.id,
+    p_counted_cash: 5000,
+  });
+  expect(closed.error).toBeNull();
 }
 
 /** Un local con una persona y, salvo `cash: false`, con la caja abierta. */
