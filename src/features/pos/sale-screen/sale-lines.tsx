@@ -35,7 +35,7 @@ function SaleLine({
       aria-current={selected ? "true" : undefined}
       className={cn(
         // El margen deja la línea por encima del total fijo al desplazarse.
-        "flex scroll-mt-20 scroll-mb-48 flex-wrap items-center gap-x-2 border-b border-l-4 border-l-transparent py-1 pl-2 last:border-b-0 md:scroll-mb-4 md:flex-nowrap",
+        "flex scroll-mt-20 scroll-mb-56 flex-wrap items-center gap-x-2 border-b border-l-4 border-l-transparent py-1 pl-2 last:border-b-0 md:scroll-mb-4 md:flex-nowrap",
         selected && "border-l-primary bg-muted",
       )}
     >
@@ -103,7 +103,8 @@ function SaleLine({
 
 export function SaleLines() {
   const { state } = useSale();
-  const { cart, selectedKey } = state;
+  const { cart, selectedKey, phase } = state;
+  if (phase.kind !== "cart") return <LockedLines lines={cart.lines} />;
   if (cart.lines.length === 0) {
     return (
       <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
@@ -114,7 +115,7 @@ export function SaleLines() {
   return (
     <ul
       aria-label="Productos de la venta"
-      className="overflow-hidden rounded-lg border"
+      className="overflow-clip rounded-lg border"
     >
       {cart.lines.map((line) => (
         <SaleLine
@@ -123,6 +124,47 @@ export function SaleLines() {
           selected={line.key === selectedKey}
         />
       ))}
+    </ul>
+  );
+}
+
+/** Lo que se está cobrando: se ve, no se toca. */
+function LockedLines({ lines }: { readonly lines: readonly CartLine[] }) {
+  return (
+    <ul
+      aria-label="Productos de la venta"
+      className="overflow-clip rounded-lg border"
+    >
+      {lines.map((line) => {
+        const unit = line.itemType === "product" ? line.unit : "unit";
+        return (
+          <li
+            key={line.key}
+            className="flex flex-wrap items-baseline gap-x-3 border-b px-3 py-2 last:border-b-0"
+          >
+            <span
+              data-line="description"
+              className="min-w-0 flex-1 basis-40 break-words"
+            >
+              {line.description}
+            </span>
+            <span
+              data-line="quantity"
+              className="text-muted-foreground tabular-nums"
+            >
+              {quantityLabel(line.quantityMilli, unit)}
+            </span>
+            <span
+              data-line="total"
+              className="ml-auto font-semibold tabular-nums"
+            >
+              {formatArs(
+                lineTotalCents(line.unitPriceCents, line.quantityMilli),
+              )}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

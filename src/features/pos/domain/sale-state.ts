@@ -119,8 +119,6 @@ export type SaleNotice =
       readonly kind: "checkout_blocked";
       readonly reason: "empty" | "zero_total" | "looking_up";
     }
-  /** Hasta que la pantalla de C-20 mande los medios (tanda B): se borra ahí. */
-  | { readonly kind: "checkout_unavailable" }
   | { readonly kind: "rejected"; readonly error: DomainError };
 
 /** La venta mandada: no se toca nada hasta saber qué pasó. */
@@ -233,8 +231,8 @@ export type SaleAction =
   | { readonly type: "dismiss_notice" }
   | {
       readonly type: "checkout";
-      /** Los del comercio. Sin ellos (hasta la tanda B de C-20) no hay cobro. */
-      readonly methods?: readonly PaymentMethod[];
+      /** Los del comercio. */
+      readonly methods: readonly PaymentMethod[];
       /** Hay un código que todavía se está buscando. */
       readonly lookingUp?: boolean;
     }
@@ -264,6 +262,8 @@ export type SaleAction =
       readonly saleId: string;
     }
   | { readonly type: "dismiss_last_sale" }
+  /** El lector mandó un código con la venta en el cobro o mandándose. */
+  | { readonly type: "ignore_reading" }
   | { readonly type: "start_new_sale"; readonly saleId: string };
 
 // ---------------------------------------------------------------------------
@@ -642,9 +642,6 @@ function openCheckoutPhase(
     const reason = cart.lines.length === 0 ? "empty" : "zero_total";
     return { ...state, notice: { kind: "checkout_blocked", reason } };
   }
-  if (action.methods === undefined) {
-    return { ...state, notice: { kind: "checkout_unavailable" } };
-  }
   if (state.prompt !== null) return state;
   return {
     ...toPhase(state, openCheckout(checked.value.totalCents, action.methods)),
@@ -807,6 +804,9 @@ function outsideCart(state: SaleState, action: SaleAction): SaleState {
     case "offer_product":
     case "unknown_code":
       return ignoreReading(state, action.forSale);
+
+    case "ignore_reading":
+      return ignoreReading(state, undefined);
 
     case "ask":
       return action.what === "help"

@@ -711,3 +711,13 @@ it("correr dos veces la misma acción da lo mismo (StrictMode)", () => {
   expect(saleReducer(state, action)).toEqual(saleReducer(state, action));
   expect(state).toEqual(before);
 });
+
+describe("lectura del lector durante el cobro", () => {
+  it("avisa sin cambiar los pagos; en el carrito no hace nada", () => {
+    const cart = inCart();
+    expect(run(cart, { type: "ignore_reading" })).toBe(cart);
+    const open = run(cart, CHECKOUT, PAY_LIBRETA);
+    const read = run(open, { type: "ignore_reading" });
+    expect(read.phase).toEqual({ ...open.phase, readingIgnored: true });
+  });
+});

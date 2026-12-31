@@ -873,7 +873,7 @@ describe("lo que usa la pantalla (tanda B)", () => {
   });
 
   it("cobrar sin productos o con total $ 0 dice por qué no se puede", () => {
-    expect(run(start(), { type: "checkout" }).notice).toEqual({
+    expect(run(start(), { type: "checkout", methods: [] }).notice).toEqual({
       kind: "checkout_blocked",
       reason: "empty",
     });
@@ -881,19 +881,12 @@ describe("lo que usa la pantalla (tanda B)", () => {
     const zero = run(
       asked,
       { type: "answer_weight", promptId: open(asked), quantityMilli: 1 },
-      { type: "checkout" },
+      { type: "checkout", methods: [] },
     );
     expect(zero.notice).toEqual({
       kind: "checkout_blocked",
       reason: "zero_total",
     });
-  });
-
-  it("cobrar con productos avisa que todavía no está y no toca el carrito", () => {
-    const before = three();
-    const after = run(before, { type: "checkout" });
-    expect(after.notice).toEqual({ kind: "checkout_unavailable" });
-    expect(after.cart).toBe(before.cart);
   });
 
   it("de la búsqueda se puede pasar al ítem manual", () => {
