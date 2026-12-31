@@ -285,15 +285,18 @@ test.describe("una sola venta en la base", () => {
   }) => {
     const shop = await shopWithCart(page, admin, tenant);
     const id = await savedSaleId(page, shop.person, 2);
+    let held = 0;
     await page.route(shop.url, async (route) => {
-      if (!isRegister(route.request())) return route.fallback();
-      // Registrada, y la respuesta queda en el aire hasta que se recarga.
+      if (!isRegister(route.request()) || held > 0) return route.fallback();
+      held += 1;
+      // Registrada, y la respuesta queda en el aire. No se saca la ruta antes de
+      // recargar: soltaría el pedido y la respuesta llegaría.
       await route.fetch();
     });
     await openCheckout(page);
     await button(page, "Confirmar").click();
     await expect.poll(async () => (await salesOf(admin, shop)).length).toBe(1);
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await expect(page.getByText("Registrando la venta…")).toBeVisible();
     await page.reload();
     await expect(registeredSale(page)).toBeVisible();
     await expect(saleLines(page)).toHaveCount(0);
