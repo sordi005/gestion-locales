@@ -98,6 +98,8 @@ UI  "Cobrar" (tecla o botón) → pantalla de cobro:
              →  [agregar medio] p. ej. Mercado Pago (QR) por $X → efectivo = pendiente
              →  efectivo: recibido $R → vuelto = R − monto efectivo
       pendiente = 0 → "Confirmar"
+UI  → si el indicador no está en línea, prueba el servidor: si no contesta, no manda nada y sigue en el cobro
+    → guarda el envío completo en LC ANTES de mandarlo (C-20): un reintento o una recarga mandan exactamente lo mismo
 UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
         → Zod + reglas de dominio (funciones puras: totales, pendiente, vuelto)
         → RPC register_sale(payload)  [transacción única, idempotente por id]
@@ -106,7 +108,7 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
             · congela precio de lista, costo y base por línea (product_costs)
             · inserta sales + sale_items + payments
             · COMMIT → constraint trigger: ≥1 línea, Σ pagos = total, ≤1 efectivo
-      ← { sale_number, vuelto } → UI muestra vuelto grande + comprobante (opcional) → carrito nuevo
+      ← { sale_number, vuelto } → UI borra el envío guardado, abre un carrito nuevo y muestra el resumen con el vuelto grande + comprobante (C-24)
 ```
 **Errores:**
 - Producto sin precio o en $ 0 → no entra al carrito hasta asignarle precio (RN-PC-01) o venderlo como ítem manual. Si el precio no se pudo guardar, se vende igual con el precio escrito y un aviso.
@@ -115,7 +117,10 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
 - Pendiente ≠ 0 → no se puede confirmar. Medio no efectivo por más del pendiente → error de validación.
 - Sesión cerrada mientras el carrito estaba abierto (otro dispositivo cerró la caja) → la RPC rechaza; la UI pide abrir caja y reintenta la misma venta (mismo `id`) cambiando solo la caja: entra en la **caja nueva** (DD-41).
 - La venta ya se había registrado, se perdió la respuesta y el cajero cambió el carrito → VT-E12: la UI avisa "ya se registró como la N.º X" y lo que faltó se cobra en una venta nueva (DD-41).
-- Sin conexión o timeout (VT-E13) → la UI **no** muestra la venta como registrada; reintenta con el mismo `id` (idempotente; Etapa 0 online-only). Cortes prolongados: cola F-16 en Etapa 1 (DD-31).
+- Sin respuesta en 15 segundos, error de red o VT-E13 → la UI dice **"No sabemos si la venta se registró"** y bloquea el carrito; "Reintentar" manda el mismo envío (idempotente; Etapa 0 online-only). Si el segundo intento tampoco responde, se puede **dejarla y empezar otra**, con el aviso de que puede haber quedado registrada (DD-45). Cortes prolongados: cola F-16 en Etapa 1 (DD-31).
+- Se recarga o se cierra la app con un envío sin respuesta → al volver a abrir Vender se manda solo una vez más, con su caja original. Sin caja abierta, la pantalla avisa que hay una venta esperando.
+- Rechazo después de un envío sin respuesta → no prueba que la venta no exista: la UI lo avisa y conserva el `id` hasta tener una respuesta definitiva.
+- Se escanea un producto con el cobro abierto → no entra ni cambia los pagos; se avisa que hay que volver al carrito.
 - Stock teórico negativo → no bloquea; queda como inconsistencia (RN-ST-08).
 
 ## F-06 — Anulación de una venta
