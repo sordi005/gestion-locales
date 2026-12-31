@@ -180,7 +180,9 @@ function OpenSale({
           "flex flex-1 flex-col gap-2 md:grid md:flex-none md:items-start md:gap-6",
           inCart
             ? "md:grid-cols-[minmax(0,1fr)_18rem]"
-            : "md:grid-cols-[minmax(0,1fr)_24rem]",
+            : // Al escribir un monto, el efectivo aparece o se va: sin esto el
+              // navegador corre la pantalla y el campo se escapa.
+              "[overflow-anchor:none] md:grid-cols-[minmax(0,1fr)_24rem]",
         )}
       >
         <div className="flex min-w-0 flex-1 flex-col gap-2">

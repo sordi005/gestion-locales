@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { cn } from "cn";
 import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
@@ -77,7 +77,7 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
   /** Otro número vuelve a armar el campo: borra también un texto que no es un monto. */
   const [receivedKey, setReceivedKey] = useState(0);
   const receivedBefore = useRef<Cents | null>(null);
-  const focusAdded = useRef(false);
+  const added = useRef(false);
   const [armed, setArmed] = useState(false);
 
   const focusPanel = () => panel.current?.focus({ preventScroll: true });
@@ -97,9 +97,12 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
 
   const paymentCount = checkout.nonCash.length;
   useEffect(() => {
-    if (!focusAdded.current) return;
-    focusAdded.current = false;
-    document.getElementById(`${id}-amount-${paymentCount - 1}`)?.focus();
+    if (!added.current) return;
+    added.current = false;
+    const amount = document.getElementById(`${id}-amount-${paymentCount - 1}`);
+    // Con el dedo no se enfoca, porque abriría el teclado: alcanza con que se vea.
+    if (hasMouse()) amount?.focus();
+    else amount?.scrollIntoView?.({ block: "nearest" });
   }, [id, paymentCount]);
 
   // Va después de los otros: lo que falta corregir gana el foco.
@@ -169,7 +172,7 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
     }
     // Ya está todo cubierto: no queda nada para este medio.
     if (!acceptDraft() || (cashCents === 0 && pending === 0)) return;
-    focusAdded.current = method.kind !== "cash" && hasMouse();
+    added.current = method.kind !== "cash";
     act({ type: "add_payment", method });
   }
 
@@ -292,7 +295,19 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
                   {slotOf.get(method.id)}
                 </kbd>
               ) : null}
-              <span className="min-w-0 break-words">{method.name}</span>
+              <span className="min-w-0 break-words">
+                {/* "Transferencia/Alias" se corta en la barra, no en medio de "Alias". */}
+                {method.name.split("/").map((part, index) => (
+                  <Fragment key={index}>
+                    {index === 0 ? null : (
+                      <>
+                        /<wbr />
+                      </>
+                    )}
+                    {part}
+                  </Fragment>
+                ))}
+              </span>
             </Button>
           ))}
         </div>

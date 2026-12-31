@@ -1,4 +1,4 @@
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { expect } from "./support/catalog-ui";
@@ -394,7 +394,22 @@ test("360 px: el último producto se ve, y el cobro entra sin desplazar de costa
 
   await openCheckout(page);
   await button(page, "Débito").click();
-  await page.getByLabel("Débito", { exact: true }).fill("2000");
+  // El monto del medio recién elegido queda a la vista, no detrás de la barra fija.
+  const debit = page.getByLabel("Débito", { exact: true });
+  const topOf = async (locator: Locator) =>
+    (await locator.boundingBox())?.y ?? Number.NaN;
+  await expect
+    .poll(
+      async () =>
+        (await topOf(button(page, "Confirmar"))) - (await topOf(debit)),
+    )
+    .toBeGreaterThanOrEqual(52);
+  // Al escribir aparece el efectivo debajo, y el campo no se mueve de su lugar.
+  await debit.tap();
+  const before = await topOf(debit);
+  await page.keyboard.type("2000", { delay: 50 });
+  await expect(received(page)).toBeAttached();
+  expect(Math.abs((await topOf(debit)) - before)).toBeLessThanOrEqual(1);
   await button(page, "Sumar un billete de $ 20.000").click();
   await expect(button(page, "Confirmar")).toBeInViewport({ ratio: 1 });
   expect(
