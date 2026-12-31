@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { requestPasswordReset } from "../actions";
 import { LOGIN_PATH } from "../domain/auth-paths";
 import type { RecoveryState } from "../form-state";
+import { AUTH_BUTTON_CLASS } from "./auth-button-class";
 import { AuthNotice } from "./auth-notice";
 import { FormField } from "./form-field";
 import { useFocusOnError } from "./use-focus-on-error";
@@ -35,7 +36,9 @@ export function RecoveryForm({ notice }: RecoveryFormProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="text-xl font-semibold">{TEXT.title}</h2>
+      <h2 className="text-[1.375rem] leading-tight font-semibold">
+        {TEXT.title}
+      </h2>
 
       {state.sentMessage ? (
         // El mensaje neutro reemplaza al aviso de link inválido: ya se pidió otro.
@@ -62,14 +65,14 @@ export function RecoveryForm({ notice }: RecoveryFormProps) {
           error={state.fieldErrors?.email}
         />
 
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" className={AUTH_BUTTON_CLASS} disabled={pending}>
           {TEXT.submit}
         </Button>
       </form>
 
       <Link
         href={LOGIN_PATH}
-        className="text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        className="flex min-h-11 items-center justify-center text-center text-brand-ink-soft underline underline-offset-4 hover:text-foreground"
       >
         {TEXT.backToLogin}
       </Link>

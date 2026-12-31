@@ -84,7 +84,7 @@ El proyecto SHALL tener Tailwind CSS y shadcn/ui inicializados, con `components.
 - **THEN** el resultado es `'text-sm font-bold'`
 
 ### Requirement: Nombre del producto en la pantalla de ingreso
-La aplicación SHALL estar en español (`<html lang="es">`) y sus pantallas de autenticación (`/login`, `/recuperar-contrasena`, `/actualizar-contrasena` y `/auth/confirm`) SHALL compartir un marco (`AuthShell`) cuyo encabezado principal muestra el nombre del producto, definido en una única constante (`PRODUCT_NAME = 'Rindo'`, DD-47), sin marcas de terceros. Desde C-05, `/` es una pantalla protegida (sin sesión lleva a `/login`), así que la primera pantalla que ve alguien sin sesión es la de ingreso.
+La aplicación SHALL estar en español (`<html lang="es">`) y sus pantallas de autenticación (`/login`, `/recuperar-contrasena`, `/actualizar-contrasena` y `/auth/confirm`) SHALL compartir un marco (`AuthShell`) cuyo encabezado principal es el logo con el nombre del producto como nombre accesible, definido en una única constante (`PRODUCT_NAME = 'Rindo'`, DD-47), sin marcas de terceros. Desde C-05, `/` es una pantalla protegida (sin sesión lleva a `/login`), así que la primera pantalla que ve alguien sin sesión es la de ingreso.
 
 #### Scenario: Encabezado con el nombre del producto
 - **WHEN** se renderiza el marco de las pantallas de autenticación

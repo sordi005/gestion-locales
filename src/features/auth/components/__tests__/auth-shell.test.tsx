@@ -22,6 +22,22 @@ describe("AuthShell", () => {
     expect(screen.getByText("Contenido de prueba")).toBeVisible();
   });
 
+  it("muestra la frase del producto y la firma de Cepa al pie, después del contenido", () => {
+    render(
+      <AuthShell>
+        <p>Contenido de prueba</p>
+      </AuthShell>,
+    );
+
+    expect(screen.getByText("Ventas y caja para tu kiosco")).toBeVisible();
+    const signature = screen.getByRole("img", { name: "de Cepa" });
+    expect(
+      screen
+        .getByText("Contenido de prueba")
+        .compareDocumentPosition(signature) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("toma el nombre de PRODUCT_NAME y deja un único encabezado de nivel 1 aunque el contenido tenga títulos", () => {
     render(
       <AuthShell>
