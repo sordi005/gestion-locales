@@ -50,6 +50,7 @@ export const QUICK_CREATE_MESSAGES = {
 /** Textos de la pantalla "Productos" (C-12, D1 y D11). */
 export const PRODUCTS_SCREEN_MESSAGES = {
   title: "Productos",
+  codePlaceholder: "Escaneá o escribí el código",
   searchLabel: "Buscar por nombre",
   searchPlaceholder: "Buscar por nombre",
   loadingCatalog: "Cargando el catálogo…",
