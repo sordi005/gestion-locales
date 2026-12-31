@@ -18,7 +18,7 @@ export function sidebar(page: Page): Locator {
   return page.getByRole("complementary", { name: "Menú lateral" });
 }
 
-/** El encabezado del celular (nombre de la persona, local y organización). */
+/** El encabezado del celular (el local, o la organización si no hay local, y la persona). */
 export function mobileHeader(page: Page): Locator {
   return page.getByRole("banner");
 }

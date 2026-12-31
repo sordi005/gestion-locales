@@ -64,7 +64,8 @@ test.describe("empleado en su local (employee.norte)", () => {
     await expect(
       header.getByText("Local Centro", { exact: true }),
     ).toBeVisible();
-    await expect(header.getByText("Kiosco Demo Norte")).toBeVisible();
+    // La organización no va en el encabezado: está en "Cuenta".
+    await expect(header.getByText("Kiosco Demo Norte")).toHaveCount(0);
 
     const bar = bottomNav(page);
     await expect(bar.getByRole("link", { name: "Inicio" })).toHaveAttribute(
