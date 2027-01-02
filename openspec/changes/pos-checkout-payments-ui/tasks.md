@@ -53,16 +53,25 @@
 
 ## 7. Tanda B: E2E
 
-- [ ] 7.1 PC solo con teclado: efectivo justo, efectivo con vuelto y Mercado Pago con efectivo; comprobar los pagos en la base
-- [ ] 7.2 Medio que supera lo pendiente, referencia obligatoria y medio desactivado
-- [ ] 7.3 Respuesta perdida, recarga durante el envío y doble toque: una sola venta en la base
-- [ ] 7.4 Caja cerrada durante el cobro y venta en la caja nueva
-- [ ] 7.5 Celular: venta con la cámara falsa, billetes y resumen
-- [ ] 7.6 Actualizar los tests de C-19 que esperan "El cobro todavía no está disponible"
+- [x] 7.1 PC solo con teclado: efectivo justo, efectivo con vuelto y Mercado Pago con efectivo; comprobar los pagos en la base
+- [x] 7.2 Medio que supera lo pendiente, referencia obligatoria y medio desactivado
+- [x] 7.3 Respuesta perdida, recarga durante el envío y doble toque: una sola venta en la base
+- [x] 7.4 Caja cerrada durante el cobro y venta en la caja nueva
+- [x] 7.5 Celular: venta con la cámara falsa, billetes y resumen
+- [x] 7.6 Actualizar los tests de C-19 que esperan "El cobro todavía no está disponible"
 
 ## 8. Tanda B: cierre
 
 - [x] 8.1 KB: 07 F-05, 08 §Pantalla de venta y la decisión con P1 y P2 en 09; notas para C-21, C-24, C-25 y C-34 en `CHANGES.md`
-- [ ] 8.2 `pnpm check`, `pnpm build`, `pnpm check:client-bundle` y E2E; PR de la tanda B
-- [ ] 8.3 Prueba del CEO en el celular: justo, con vuelto, combinado y modo avión justo al confirmar
-- [ ] 8.4 Archivar este change y actualizar la ficha de `cepa-hq`
+- [x] 8.2 `pnpm check`, `pnpm build`, `pnpm check:client-bundle` y E2E; PR de la tanda B
+- [x] 8.3 Prueba del CEO en el celular: justo, con vuelto, combinado y modo avión justo al confirmar
+- [ ] 8.4 (después de la sección 9) Archivar este change y actualizar la ficha de `cepa-hq`
+
+## 9. Mejoras de uso (prueba del CEO, 2027-01-02)
+
+- [x] 9.1 Spec `pos-checkout-screen`, D2 y D10
+- [x] 9.2 Pago combinado: botón "Paga una parte en efectivo", efectivo en $ 0 a la vista y medios habilitados
+- [x] 9.3 "Volver" y `Esc` retroceden un paso
+- [ ] 9.4 "Atrás" del celular y del navegador: un paso en el cobro, nada durante un envío
+- [ ] 9.5 E2E de "atrás" y del pago combinado, en celular y PC; capturas a 360 px
+- [ ] 9.6 Prueba del CEO en el celular
