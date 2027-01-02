@@ -10,7 +10,12 @@ import type { SaleContextValue } from "./sale-context";
 type Actions = Partial<Record<HotkeyAction, () => void>>;
 
 /** Lo que hoy tiene una acción conectada. C-26 suma `quick_sale` (F4). */
-function saleActions({ state, act, accepting }: SaleContextValue): Actions {
+function saleActions({
+  state,
+  act,
+  openCheckout,
+  accepting,
+}: SaleContextValue): Actions {
   const { selectedKey } = state;
   const onLine = (run: (key: number) => void) => () => {
     if (selectedKey !== null) run(selectedKey);
@@ -19,7 +24,7 @@ function saleActions({ state, act, accepting }: SaleContextValue): Actions {
     ...(accepting && {
       search_product: () => act({ type: "ask", what: "search" }),
       manual_item: () => act({ type: "ask", what: "manual_item" }),
-      checkout: () => act({ type: "checkout" }),
+      checkout: openCheckout,
     }),
     cancel_cart: () => act({ type: "ask", what: "cancel" }),
     increment_line: onLine((key) =>

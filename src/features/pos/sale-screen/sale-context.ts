@@ -3,10 +3,12 @@
 import { createContext, use } from "react";
 import type { RefObject } from "react";
 
+import type { PaymentMethod } from "@/features/payments";
 import type { Scan } from "@/shared/lib/scanner/scan-result";
 
 import type { SaleAction, SaleState } from "../domain/sale-state";
 import type { Connection } from "./connection";
+import type { SaleSender } from "./use-submission";
 
 export type SaleContextValue = {
   readonly state: SaleState;
@@ -15,10 +17,18 @@ export type SaleContextValue = {
   /** Una lectura: caché, después base; nunca frena ni pisa a otra. */
   scan(scan: Scan): void;
   /**
-   * Empieza otra venta con otro `id`. C-20: solo con la venta registrada o tras
-   * VT-E12; cambiar el `id` antes de saber si se registró la cobraría dos veces.
+   * Empieza otra venta con otro `id`: al cancelar o tras VT-E12. Con un envío sin
+   * respuesta no hace nada, porque cambiar el `id` la cobraría dos veces.
    */
   startNewSale(): void;
+  /** Pasa al cobro, o avisa por qué no se puede. */
+  openCheckout(): void;
+  /** Manda la venta y la reintenta (C-20). */
+  readonly sender: SaleSender;
+  /** Medios de pago activos, en su orden. */
+  readonly methods: readonly PaymentMethod[];
+  /** La caja abierta según la última lectura de la página. */
+  readonly cashSessionId: string;
   /** Hay códigos que todavía se están buscando en la base. */
   readonly lookingUp: boolean;
   readonly connection: Connection;

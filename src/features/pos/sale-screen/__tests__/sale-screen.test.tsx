@@ -60,6 +60,11 @@ vi.mock("@/features/catalog/actions", () => actions);
 vi.mock("@/features/shared-products/server", () => ({
   lookupSharedProduct: vi.fn(() => Promise.resolve({ ok: true, value: null })),
 }));
+const { registerSale } = vi.hoisted(() => ({ registerSale: vi.fn() }));
+vi.mock("../../actions", () => ({ registerSale }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 const cache = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/features/catalog/cache", () => ({
   useCatalogCache: () => cache.current,
@@ -599,19 +604,19 @@ describe("cambiar y quitar líneas", () => {
 });
 
 describe("cobrar y cancelar", () => {
-  it("sin productos dice por qué; con productos avisa que todavía no está y no cambia nada", async () => {
+  it("sin productos el botón está deshabilitado y F9 dice por qué; con productos abre el cobro", async () => {
     const user = userEvent.setup();
     await openScreen();
-    await user.click(button(/^Cobrar/));
+    expect(button("Cobrar")).toBeDisabled();
+    await press("F9");
     expect(
       screen.getByText("La venta no tiene productos."),
     ).toBeInTheDocument();
     await enterCode(ALFAJOR);
-    await user.click(button(/^Cobrar/));
-    expect(
-      screen.getByText("El cobro todavía no está disponible."),
-    ).toBeInTheDocument();
+    await user.click(button("Cobrar"));
+    expect(screen.getByRole("region", { name: "Cobro" })).toHaveFocus();
     expect(lines()).toHaveLength(1);
+    expect(registerSale).not.toHaveBeenCalled();
   });
 
   it("cancelar pregunta con el foco en seguir; al confirmar queda vacía con otro id", async () => {

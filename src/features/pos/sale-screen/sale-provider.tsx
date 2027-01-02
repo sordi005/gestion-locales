@@ -1,26 +1,22 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useCatalogCache } from "@/features/catalog/cache";
 import { useScanResolver } from "@/features/catalog/components";
+import type { PaymentMethod } from "@/features/payments";
 import { newSaleId } from "@/shared/lib/ids";
 import type { Scan } from "@/shared/lib/scanner/scan-result";
 
-import type { Cart } from "../domain/cart";
+import type { CartSession } from "../cart-storage/cart-session";
 import { createSaleState, saleReducer } from "../domain/sale-state";
-import type { SaleAction } from "../domain/sale-state";
+import type { SaleAction, SaleState } from "../domain/sale-state";
+import type { SavedSale } from "../domain/stored-cart";
 import { useConnection } from "./connection";
 import { SaleContext } from "./sale-context";
 import type { SaleContextValue } from "./sale-context";
+import { useSubmission } from "./use-submission";
 
 /** Pasado este tiempo sin respuesta de la base, el código vale como desconocido (D4). */
 const LOOKUP_TIMEOUT_MS = 4_000;
@@ -36,26 +32,40 @@ type SaleProviderProps = {
   readonly organizationId: string;
   readonly locationId: string;
   readonly timeZone: string;
-  /** El carrito con el que se abre; para otro, montar con otra `key`. */
-  readonly initialCart: Cart;
+  readonly cashSessionId: string;
+  readonly methods: readonly PaymentMethod[];
+  /** La venta con la que se abre; para otra, montar con otra `key`. */
+  readonly initial: SavedSale;
   readonly staleSince: number | null;
-  readonly onCartChange: (cart: Cart) => void;
+  readonly saveSale: CartSession["saveSale"];
   readonly children: ReactNode;
 };
+
+/** Un envío que quedó sin respuesta se vuelve a mandar una vez, solo (C-20, D6). */
+function openingState(
+  { cart, pending, uncertain }: SavedSale,
+  staleSince: number | null,
+): SaleState {
+  const state = createSaleState(cart, { staleSince, pending, uncertain });
+  return pending === null ? state : saleReducer(state, { type: "resend" });
+}
 
 export function SaleProvider({
   organizationId,
   locationId,
   timeZone,
-  initialCart,
+  cashSessionId,
+  methods,
+  initial,
   staleSince,
-  onCartChange,
+  saveSale,
   children,
 }: SaleProviderProps) {
   const [state, dispatch] = useReducer(saleReducer, null, () =>
-    createSaleState(initialCart, { staleSince }),
+    openingState(initial, staleSince),
   );
   const { cart, prompt, selectedKey } = state;
+  const inCart = state.phase.kind === "cart";
   const { status, findByBarcode } = useCatalogCache();
   const resolve = useScanResolver(organizationId);
   const connection = useConnection(status);
@@ -63,14 +73,23 @@ export function SaleProvider({
   const [lookups, setLookups] = useState(0);
   const codeField = useRef<HTMLInputElement>(null);
 
-  useEffect(() => onCartChange(cart), [cart, onCartChange]);
+  const sender = useSubmission({
+    state,
+    dispatch,
+    saveSale,
+    locationId,
+    cashSessionId,
+    methods,
+    connection,
+  });
 
-  // Con el dedo no: abriría el teclado en pantalla en cada toque (D10).
+  // Con el dedo no: abriría el teclado en pantalla en cada toque (D10). En el cobro el
+  // foco es del panel. Sin desplazar: taparía lo último que se cargó.
   const focusCode = useCallback(() => {
-    if (window.matchMedia("(pointer: fine)").matches) {
-      codeField.current?.focus();
+    if (inCart && window.matchMedia("(pointer: fine)").matches) {
+      codeField.current?.focus({ preventScroll: true });
     }
-  }, []);
+  }, [inCart]);
 
   // Al abrir, cuando cambia la venta y al cerrarse una pregunta (Radix no devuelve
   // el foco de un diálogo que se abrió sin botón propio).
@@ -117,33 +136,29 @@ export function SaleProvider({
     [act],
   );
 
-  const value = useMemo<SaleContextValue>(
-    () => ({
-      state,
-      act,
-      scan,
-      startNewSale,
-      lookingUp: lookups > 0,
-      connection,
-      accepting,
-      codeField,
-      organizationId,
-      locationId,
-      timeZone,
-    }),
-    [
-      state,
-      act,
-      scan,
-      startNewSale,
-      lookups,
-      connection,
-      accepting,
-      organizationId,
-      locationId,
-      timeZone,
-    ],
+  const lookingUp = lookups > 0;
+  const openCheckout = useCallback(
+    () => act({ type: "checkout", methods, lookingUp }),
+    [act, methods, lookingUp],
   );
+
+  const value: SaleContextValue = {
+    state,
+    act,
+    scan,
+    startNewSale,
+    openCheckout,
+    sender,
+    methods,
+    cashSessionId,
+    lookingUp,
+    connection,
+    accepting,
+    codeField,
+    organizationId,
+    locationId,
+    timeZone,
+  };
 
   return <SaleContext value={value}>{children}</SaleContext>;
 }

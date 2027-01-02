@@ -10,6 +10,16 @@ export function rejectionText(error: DomainError): string {
     : error.message;
 }
 
+/** Se escaneó con el cobro abierto. */
+export const READING_IGNORED_TEXT =
+  "Ese producto no se agregó. Para sumarlo, volvé al carrito.";
+
+const CHECKOUT_BLOCKED = {
+  empty: "La venta no tiene productos.",
+  zero_total: "El total es $ 0: no hay nada para cobrar.",
+  looking_up: "Todavía se está buscando un código. Probá en un momento.",
+} as const;
+
 export function noticeText(notice: SaleNotice): string {
   switch (notice.kind) {
     case "line_removed":
@@ -21,11 +31,7 @@ export function noticeText(notice: SaleNotice): string {
     case "note":
       return notice.text;
     case "checkout_blocked":
-      return notice.reason === "empty"
-        ? "La venta no tiene productos."
-        : "El total es $ 0: no hay nada para cobrar.";
-    case "checkout_unavailable":
-      return "El cobro todavía no está disponible.";
+      return CHECKOUT_BLOCKED[notice.reason];
     case "rejected":
       return rejectionText(notice.error);
   }

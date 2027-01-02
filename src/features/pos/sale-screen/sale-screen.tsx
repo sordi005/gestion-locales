@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { cn } from "cn";
 import { PencilLineIcon, SearchIcon } from "lucide-react";
 
+import type { PaymentMethod } from "@/features/payments";
 import { formatArs } from "@/shared/lib/money";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -13,12 +15,15 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { createCartSession } from "../cart-storage/cart-session";
 import { cartTotals } from "../domain/cart";
 import type { CartScope } from "../domain/stored-cart";
+import { CheckoutPanel } from "./checkout-panel";
+import { LastSaleSummary } from "./last-sale";
 import { localTimeLabel } from "./local-time";
 import { useSale } from "./sale-context";
 import { SaleHotkeys } from "./sale-hotkeys";
 import { SaleLines } from "./sale-lines";
 import { SalePrompts } from "./sale-prompts";
 import { SaleProvider } from "./sale-provider";
+import { SaleSubmission, UncertainWarning } from "./sale-submission";
 import { ConnectionStatus, LoginLink, SaleNotices } from "./sale-status";
 
 // Pantalla de venta (C-19). Un solo árbol para todos los anchos (design D14): el
@@ -29,6 +34,9 @@ export type SaleScreenProps = CartScope & {
   readonly cashOpenedAt: string;
   /** Zona horaria del local. */
   readonly timeZone: string;
+  readonly cashSessionId: string;
+  /** Medios de pago activos, en su orden. */
+  readonly methods: readonly PaymentMethod[];
 };
 
 /** Otra persona u otro local es otra venta: se empieza de cero. */
@@ -42,6 +50,8 @@ function SaleSession({
   locationId,
   cashOpenedAt,
   timeZone,
+  cashSessionId,
+  methods,
 }: SaleScreenProps) {
   const [session] = useState(() =>
     createCartSession({ userId, organizationId, locationId }),
@@ -106,9 +116,11 @@ function SaleSession({
           organizationId={organizationId}
           locationId={locationId}
           timeZone={timeZone}
-          initialCart={snapshot.cart}
+          cashSessionId={cashSessionId}
+          methods={methods}
+          initial={snapshot}
           staleSince={snapshot.staleSince}
-          onCartChange={session.save}
+          saveSale={session.saveSale}
         >
           <OpenSale saved={snapshot.saved} cashOpenedAt={cashOpenedAt} />
         </SaleProvider>
@@ -132,7 +144,17 @@ function OpenSale({
   readonly saved: boolean;
   readonly cashOpenedAt: string;
 }) {
-  const { state, scan, accepting, codeField } = useSale();
+  const { state, act, scan, accepting, codeField } = useSale();
+  const { phase, lastSale } = state;
+  const inCart = phase.kind === "cart";
+
+  /** `Enter` con el campo vacío cierra el resumen; el que quedó apretado, no. */
+  function closeSummary(event: KeyboardEvent<HTMLInputElement>) {
+    if (lastSale === null || event.key !== "Enter" || event.repeat) return;
+    if (event.currentTarget.value.trim() !== "") return;
+    event.preventDefault();
+    act({ type: "dismiss_last_sale" });
+  }
 
   return (
     <Frame>
@@ -150,29 +172,58 @@ function OpenSale({
         </Alert>
       )}
 
-      <div className="flex flex-1 flex-col gap-3 md:grid md:flex-none md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <Scanner.Root
-            enabled={accepting && state.prompt === null}
-            onScan={scan}
-          >
-            <Scanner.Input
-              ref={codeField}
-              className="h-11"
-              placeholder="Escaneá o escribí el código"
-              disabled={!accepting}
-            />
-            <Scanner.Status />
-            {accepting ? <Scanner.Camera mode="continuous" /> : null}
-          </Scanner.Root>
-          <AddButtons />
-          <SaleNotices />
+      <LastSaleSummary />
+      <UncertainWarning />
+
+      <div
+        className={cn(
+          "flex flex-1 flex-col gap-2 md:grid md:flex-none md:items-start md:gap-6",
+          inCart
+            ? "md:grid-cols-[minmax(0,1fr)_18rem]"
+            : // Al escribir un monto, el efectivo aparece o se va: sin esto el
+              // navegador corre la pantalla y el campo se escapa.
+              "[overflow-anchor:none] md:grid-cols-[minmax(0,1fr)_24rem]",
+        )}
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          {/* En el cobro se oculta sin desmontar: la cámara queda lista para el
+              próximo cliente. */}
+          <div className={inCart ? "flex flex-col gap-2" : "hidden"}>
+            <Scanner.Root
+              enabled={inCart && accepting && state.prompt === null}
+              onScan={scan}
+              // La cámara mide 52 px de alto en vez de 44.
+              className="[&_[data-slot=button]]:min-h-13"
+            >
+              <Scanner.Input
+                ref={codeField}
+                className="h-11"
+                placeholder="Escaneá o escribí el código"
+                disabled={!accepting}
+                onKeyDown={closeSummary}
+              />
+              <Scanner.Status />
+              {accepting ? <Scanner.Camera mode="continuous" /> : null}
+            </Scanner.Root>
+            <AddButtons />
+            <SaleNotices />
+          </div>
           <SaleLines />
         </div>
-        <SaleTotal />
+        {phase.kind === "cart" ? (
+          <SaleTotal />
+        ) : (
+          <div className="order-first min-w-0 md:order-none">
+            {phase.kind === "checkout" ? (
+              <CheckoutPanel phase={phase} />
+            ) : (
+              <SaleSubmission phase={phase} />
+            )}
+          </div>
+        )}
       </div>
       <SalePrompts />
-      <SaleHotkeys />
+      {inCart ? <SaleHotkeys /> : null}
     </Frame>
   );
 }
@@ -216,42 +267,43 @@ function AddButtons() {
 }
 
 function SaleTotal() {
-  const { state, act, accepting } = useSale();
-  const { cart } = state;
+  const { state, act, openCheckout, accepting } = useSale();
+  const { cart, uncertain } = state;
+  const isEmpty = cart.lines.length === 0;
   return (
     <div
       // En el celular queda fijo encima de la barra de secciones; en la PC, al costado.
       className="sticky bottom-[calc(3.5625rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-2 border-t bg-background px-4 py-2 md:top-4 md:bottom-auto md:mx-0 md:rounded-lg md:border md:p-4"
     >
-      <div
-        role="group"
-        aria-label="Total de la venta"
-        className="flex items-baseline justify-between gap-2"
-      >
-        <span className="text-sm text-muted-foreground">Total</span>
-        <span className="text-3xl font-bold tabular-nums">
-          {formatArs(cartTotals(cart).totalCents)}
-        </span>
-      </div>
-      <div className="flex gap-2 md:flex-col-reverse">
+      <div className="flex flex-wrap items-center gap-x-2">
         <Button
           type="button"
-          variant="outline"
-          className="h-12"
-          disabled={cart.lines.length === 0}
+          variant="ghost"
+          className="-ml-2 h-11 px-2 text-[15px] text-[#4b5563]"
+          disabled={isEmpty && !uncertain}
           onClick={() => act({ type: "ask", what: "cancel" })}
         >
           Cancelar venta
         </Button>
-        <Button
-          type="button"
-          className="h-12 flex-1 text-base md:flex-none"
-          disabled={!accepting}
-          onClick={() => act({ type: "checkout" })}
+        <div
+          role="group"
+          aria-label="Total de la venta"
+          className="ml-auto flex flex-col items-end"
         >
-          Cobrar
-        </Button>
+          <span className="text-sm leading-4 text-muted-foreground">Total</span>
+          <span className="text-3xl leading-8 font-bold tabular-nums">
+            {formatArs(cartTotals(cart).totalCents)}
+          </span>
+        </div>
       </div>
+      <Button
+        type="button"
+        className="h-16 w-full text-xl font-semibold"
+        disabled={!accepting || isEmpty}
+        onClick={openCheckout}
+      >
+        Cobrar
+      </Button>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 
 import { QuickCreateProduct } from "@/features/catalog/components";
+import { newSaleId } from "@/shared/lib/ids";
+import { formatArs } from "@/shared/lib/money";
 import {
   AlertDialogAction,
   AlertDialogCancel,
@@ -186,6 +188,9 @@ function Prompt({ prompt }: { readonly prompt: SalePrompt }) {
     case "confirm_cancel":
       return <ConfirmCancel onClose={close} />;
 
+    case "confirm_leave":
+      return <ConfirmLeave prompt={prompt} onClose={close} />;
+
     case "stale_cart":
       return <StaleCart updatedAt={prompt.updatedAt} onClose={close} />;
 
@@ -240,6 +245,45 @@ function ConfirmCancel({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
+function ConfirmLeave({
+  prompt,
+  onClose,
+}: {
+  readonly prompt: Extract<SalePrompt, { kind: "confirm_leave" }>;
+  readonly onClose: () => void;
+}) {
+  const { act, timeZone } = useSale();
+  const { id: promptId, soldAt, totalCents } = prompt;
+  const [time] = useState(() =>
+    soldAt === null
+      ? null
+      : localTimeLabel(new Date(soldAt), new Date(), timeZone),
+  );
+  const which =
+    time === null
+      ? `La de ${formatArs(totalCents)}`
+      : `La de las ${time}, por ${formatArs(totalCents)},`;
+  return (
+    <PromptAlert
+      title="¿Dejar esta venta sin confirmar?"
+      description={`${which} puede haber quedado registrada. Anotala y no la cobres de nuevo sin revisar antes si está.`}
+      onClose={onClose}
+    >
+      <AlertDialogFooter>
+        <AlertDialogCancel>Seguir con esta venta</AlertDialogCancel>
+        <AlertDialogAction
+          variant="destructive"
+          onClick={() =>
+            act({ type: "leave_unconfirmed", promptId, saleId: newSaleId() })
+          }
+        >
+          Dejarla y empezar otra
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </PromptAlert>
+  );
+}
+
 function StaleCart({
   updatedAt,
   onClose,
@@ -269,10 +313,14 @@ function StaleCart({
 
 function HotkeyHelp({ onClose }: { readonly onClose: () => void }) {
   const sale = useSale();
+  const help =
+    sale.state.phase.kind === "cart"
+      ? hotkeyHelp("cart", availableHotkeys(sale))
+      : hotkeyHelp("checkout");
   return (
     <PromptDialog title="Atajos del teclado" onClose={onClose}>
       <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2">
-        {hotkeyHelp("cart", availableHotkeys(sale)).map(({ keys, label }) => (
+        {help.map(({ keys, label }) => (
           <div key={keys} className="contents">
             <dt>
               <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">

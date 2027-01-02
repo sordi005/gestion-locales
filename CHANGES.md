@@ -986,7 +986,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-20] `pos-checkout-payments-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38) · **Propuesta escrita (2026-12-29)**: diseño aprobado por el CEO (2026-12-29), con A en P1 y P2
+- **Estado**: `[~]` en curso · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38) · Diseño aprobado por el CEO (2026-12-29), con A en P1 y P2 (DD-45) · Tanda A en `main` (PR 89) · Tanda B (pantalla y envío) programada: falta la prueba del CEO en el celular, el merge y archivar
 - **Scope**: Cobro con pagos combinados, efectivo con vuelto y referencia (US-030, US-031, US-033)
   - Pantalla de cobro (PC): por defecto efectivo por el total; `1`-`9` elige el medio (por `sort_order`), dígitos para los montos, `Enter` acepta el pendiente y confirma con pendiente $0; agregar un medio propone el pendiente
   - Efectivo: monto recibido, atajos de billetes ($1.000, $2.000, $10.000, $20.000), **vuelto en grande**; el recibido es opcional si es exacto
@@ -1019,6 +1019,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Revisión responsive del resto de las pantallas ya construidas (caja, catálogo, ventas) a 375 px
   - Tests: Playwright mobile (375×812, cámara falsa): venta de 2 ítems con pago combinado, cronometraje informativo < 20 s (**Suposición**); Testing Library de ambos layouts
   - **Notas de C-19**: un solo árbol de componentes para los dos anchos; falta fijar la cámara arriba y ajustar su alto, colapsar la lista y el teclado numérico propio (D14 de `openspec/changes/archive/2026-12-29-pos-sale-screen/design.md`). Probar en el celular la cámara y un producto desactivado por peso.
+  - **Notas de C-20**: el cobro ya se usa a 360 px con campos de 52 px y "Confirmar" fijo abajo (`checkout-panel.tsx`); falta el teclado numérico propio, con el que hay que evitar que se abra el del celular (`inputMode="none"`). La cámara queda montada y oculta durante el cobro: si se fija arriba, no desmontarla. "Cobrar" ya ocupa todo el ancho y la lista se desplaza hasta el último producto.
   - **Hallazgos de Impeccable** (`docs/impeccable-diagnostico.md`, los dos más importantes para la facilidad de uso, DD-44): (1) a 360×640 entran unos 3 productos y, con la cámara abierta, la lista queda tapada por el total: el cajero tiene que ver siempre lo último que escaneó, y el aviso tiene que decir el **nombre** del producto y no el código. (2) El tacho quita el producto sin vuelta atrás: ofrecer **"Deshacer"** en el aviso.
 - **Dependencias**: C-19, C-20
 - **Governance**: MEDIO
@@ -1084,6 +1085,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Se muestra desde el resultado del cobro (botón agregado a C-20) y desde el historial; una venta anulada se reimprime con la marca **ANULADA**, el motivo y la fecha
   - Impresión del navegador con `@page { size: 80mm auto; margin: 0 }` (y variante de 58 mm); no se asume impresora (SU-12); la impresión silenciosa queda fuera (PQ-24)
   - Tests: Testing Library y snapshots del contenido (con y sin efectivo, anulada), Playwright: abre el comprobante tras una venta
+  - **Notas de C-20**: el botón va en el resumen (`sale-screen/last-sale.tsx`), que sale de `state.lastSale`: tiene número, total, medios y vuelto, pero **no** los productos ni la referencia (dato personal). El `id` de la venta no está: sumarlo a `LastSale` y leer el comprobante del servidor.
 - **Dependencias**: C-16, C-20
 - **Governance**: BAJO
 - **Leer antes**:
@@ -1104,6 +1106,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Tests: Vitest, Playwright PC solo teclado: vender → anular con motivo → el esperado de caja baja; anular y rehacer; anulación posterior al cierre con devolución
   - **Notas de C-22**: `voidCashMovement` no anula devoluciones (`refund`), tampoco en el servidor: las maneja este change.
   - **Notas de C-19**: "anular y rehacer" no puede pisar una venta en curso guardada en el dispositivo.
+  - **Notas de C-20**: tampoco un envío sin respuesta (`pending` o `uncertain`). El aviso de "Dejarla y empezar otra" (`ConfirmLeave` en `sale-prompts.tsx`) manda a revisar si la venta está: enlazar ahí al historial.
 - **Dependencias**: C-18, C-24, C-22
 - **Governance**: ALTO
 - **Leer antes**:
@@ -1288,6 +1291,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Tests: Playwright con la red cortada (`context.setOffline`): carrito conservado, sin venta registrada, reintento sin duplicar; Vitest del estado de conexión y reintento (la idempotencia en base ya está cubierta por C-16)
   - **Notas de C-16**: el reintento automático vale solo con `VT-E13` o sin respuesta, siempre con el mismo payload. Los demás códigos no se reintentan solos, pero **son definitivos únicamente si no hubo antes un envío sin respuesta**. Hay una ventana angosta: si dos envíos del mismo `id` corren a la vez y justo se desactiva el medio o el producto, el segundo puede recibir `PA-E05` o `VT-E05` aunque el primero termine registrando la venta. En ese caso la venta sigue "pendiente de confirmar" y el carrito conserva el mismo `id` al corregir y reenviar: si la primera entró, responde `VT-E12` con su número. Si la venta entra más de 10 minutos después, figura con la hora del servidor y la del celular queda en `sales.device_sold_at`. `origin = 'offline_queue'` necesita un privilegio que hoy no existe (Etapa 1).
   - **Notas de C-19**: el indicador de conexión sale de `useConnection` (`features/pos/sale-screen/connection.ts`): reemplazar su fuente sin cambiar la interfaz.
+  - **Notas de C-20**: el envío, el tope de 15 segundos y el reintento manual están en `sale-screen/use-submission.ts`, sobre el `pending` guardado; al abrir se reenvía solo una vez. El reintento automático va ahí con `retry()`, nunca con otro payload. Un envío colgado frena los siguientes hasta recargar la página. Ya se prueba el servidor antes de mandar si el indicador no está en línea.
 - **Dependencias**: C-20
 - **Governance**: MEDIO
 - **Leer antes**:
