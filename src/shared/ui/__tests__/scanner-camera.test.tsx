@@ -1276,19 +1276,16 @@ describe("Scanner.Camera: pausa por inactividad (6.7)", () => {
     },
   );
 
-  // En la venta (modo continuo) el único botón lleno es "Cobrar".
-  it.each([
-    ["continuous", "outline"],
-    ["single", "default"],
-  ] as const)(
-    "en %s, los botones de abrir y de seguir son de tipo %s",
-    async (mode, variant) => {
+  // El único botón lleno de la venta es "Cobrar"; en Productos se ve igual.
+  it.each(["continuous", "single"] as const)(
+    "en %s, los botones de abrir y de seguir van con borde, sin relleno",
+    async (mode) => {
       installWorkingCamera({ kind: "zxing" });
       setup({ mode });
-      expect(startButton()).toHaveAttribute("data-variant", variant);
+      expect(startButton()).toHaveAttribute("data-variant", "outline");
       await tapStart();
       await advance(2 * MIN);
-      expect(pausedButton()).toHaveAttribute("data-variant", variant);
+      expect(pausedButton()).toHaveAttribute("data-variant", "outline");
     },
   );
 

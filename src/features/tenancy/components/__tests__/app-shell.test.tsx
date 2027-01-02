@@ -8,7 +8,7 @@ import { AppShell } from "../app-shell";
 // Spec app-shell "Marco responsive de la app" (D11): menú lateral en PC y barra
 // inferior en celular (los dos están en el DOM y el CSS elige: en jsdom no hay
 // CSS, así que cada parte se busca por su landmark), el nombre de la persona, el
-// local y la organización siempre visibles, "Cambiar de local" solo con más de un
+// local siempre visibles (la organización, en el menú y en "Cuenta"), "Cambiar de local" solo con más de un
 // local, "Cerrar sesión", `nav` con nombre, `aria-current="page"` en la sección
 // actual y la cuenta del celular en un `Sheet` con título. Se simulan los bordes:
 // la ruta actual, la Server Action de cierre y la limpieza local.
@@ -152,9 +152,12 @@ describe("AppShell — menú lateral (PC)", () => {
 });
 
 describe("AppShell — celular", () => {
-  it("el encabezado muestra el nombre de la persona y el local", () => {
+  it("el encabezado muestra en una línea el local y la persona, sin la organización", () => {
     const { header } = renderShell();
 
+    expect(header).toHaveTextContent(
+      /^Local Centro\s*·\s*Empleado Demo Norte$/,
+    );
     expect(within(header).getByText("Empleado Demo Norte")).toBeVisible();
     expect(within(header).getByText("Local Centro")).toBeVisible();
   });

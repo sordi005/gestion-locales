@@ -64,6 +64,14 @@ describe("LoginForm: estructura", () => {
     ).toHaveAttribute("href", "/recuperar-contrasena");
   });
 
+  it("se titula 'Ingresá a tu kiosco'", () => {
+    render(<LoginForm />);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Ingresá a tu kiosco" }),
+    ).toBeVisible();
+  });
+
   it("no muestra ningún aviso ni error al abrirse", () => {
     render(<LoginForm />);
 
@@ -137,6 +145,76 @@ describe("LoginForm: envío", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Ingresar" })).toBeEnabled(),
     );
+  });
+});
+
+describe("LoginForm: ver la contraseña", () => {
+  const eye = () =>
+    screen.getByRole("button", { name: "Mostrar la contraseña" });
+
+  it("arranca oculta; el ojito la muestra y la vuelve a ocultar sin perder lo escrito, el autocompletado ni enviar", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+    const password = screen.getByLabelText("Contraseña");
+    await user.type(password, "mi-clave");
+    expect(eye()).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(eye());
+
+    expect(password).toHaveAttribute("type", "text");
+    expect(password).toHaveValue("mi-clave");
+    expect(password).toHaveAttribute("name", "password");
+    expect(password).toHaveAttribute("autocomplete", "current-password");
+    expect(password).toHaveAttribute("spellcheck", "false");
+    expect(eye()).toHaveAttribute("aria-pressed", "true");
+    // En el celular el teclado no se cierra: el foco sigue en el campo.
+    expect(password).toHaveFocus();
+
+    await user.click(eye());
+
+    expect(password).toHaveAttribute("type", "password");
+    expect(password).toHaveValue("mi-clave");
+    expect(eye()).toHaveAttribute("aria-pressed", "false");
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("se usa con el teclado: Tab desde la contraseña, y Espacio o Enter no envían el formulario", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+    const password = screen.getByLabelText("Contraseña");
+    await user.type(password, "mi-clave");
+
+    await user.tab();
+    expect(eye()).toHaveFocus();
+    await user.keyboard(" ");
+    expect(password).toHaveAttribute("type", "text");
+    await user.keyboard("{Enter}");
+    expect(password).toHaveAttribute("type", "password");
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("al enviar la vuelve a ocultar y manda lo escrito", async () => {
+    respondWith({
+      formError: INVALID_CREDENTIALS,
+      values: { email: "duena@e2e.test" },
+    });
+    const user = userEvent.setup();
+    render(<LoginForm />);
+    await user.click(eye());
+
+    await fillAndSubmit("duena@e2e.test", "mi-clave");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      INVALID_CREDENTIALS,
+    );
+    expect(vi.mocked(login).mock.calls[0]?.[1].get("password")).toBe(
+      "mi-clave",
+    );
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute(
+      "type",
+      "password",
+    );
+    expect(eye()).toHaveAttribute("aria-pressed", "false");
   });
 });
 

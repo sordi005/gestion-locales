@@ -6,6 +6,7 @@ import { Button } from "@/shared/ui/button";
 
 import { logout, updatePassword } from "../actions";
 import type { UpdatePasswordState } from "../form-state";
+import { AUTH_BUTTON_CLASS } from "./auth-button-class";
 import { FormAlert } from "./form-alert";
 import { FormField } from "./form-field";
 import { useFocusOnError } from "./use-focus-on-error";
@@ -48,7 +49,9 @@ export function UpdatePasswordForm({ email }: UpdatePasswordFormProps) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold">{TEXT.title}</h2>
+        <h2 className="text-[1.375rem] leading-tight font-semibold">
+          {TEXT.title}
+        </h2>
         <p className="text-sm text-muted-foreground">
           {TEXT.account} {email}
         </p>
@@ -93,13 +96,13 @@ export function UpdatePasswordForm({ email }: UpdatePasswordFormProps) {
           error={state.fieldErrors?.confirmPassword}
         />
 
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" className={AUTH_BUTTON_CLASS} disabled={pending}>
           {TEXT.submit}
         </Button>
       </form>
 
       <form action={logout}>
-        <Button type="submit" variant="outline" size="lg" className="w-full">
+        <Button type="submit" variant="outline" className={AUTH_BUTTON_CLASS}>
           {TEXT.cancel}
         </Button>
       </form>
