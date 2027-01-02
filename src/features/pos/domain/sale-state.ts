@@ -239,6 +239,8 @@ export type SaleAction =
   | PaymentAction
   /** Vuelve al carrito: descarta los pagos cargados. */
   | { readonly type: "back_to_cart" }
+  /** "Volver", `Esc` o el "atrás" del celular: un solo paso (C-20, D2). */
+  | { readonly type: "step_back" }
   /** Primer envío de lo que armó `buildSalePayload`. Una vez mandándose, no se repite. */
   | { readonly type: "send"; readonly payload: SalePayload }
   /** Reintento de un envío sin respuesta: el mismo payload. */
@@ -839,6 +841,21 @@ function outsideCart(state: SaleState, action: SaleAction): SaleState {
         phase.submission.status === "cash_closed"
         ? toPhase(state, { kind: "cart" })
         : state;
+
+    case "step_back": {
+      if (prompt !== null) return advance(closed(state));
+      if (phase.kind !== "checkout") return state;
+      const last = phase.checkout.nonCash.length - 1;
+      return last < 0
+        ? toPhase(state, { kind: "cart" })
+        : {
+            ...state,
+            phase: changePayments(phase, {
+              type: "remove_payment",
+              index: last,
+            }),
+          };
+    }
 
     case "send":
       return phase.kind === "checkout" &&

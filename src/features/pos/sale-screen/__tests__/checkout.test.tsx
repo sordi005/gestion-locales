@@ -111,10 +111,18 @@ async function pick(user: User, digit: string, name: string | RegExp) {
 }
 
 describe("entrar y volver", () => {
-  it("volver descarta los pagos y conserva las líneas y el id", async () => {
+  it.each(["botón", "Esc"])("volver (%s) retrocede un paso", async (how) => {
     const { user } = await openCheckout(8_000);
+    const back = () =>
+      how === "Esc" ? user.keyboard("{Escape}") : user.click(button("Volver"));
     await pick(user, "3", "Mercado Pago");
-    await user.click(button("Volver"));
+    await user.keyboard("{Enter}");
+    await back();
+    expect(panel()).toHaveFocus();
+    expect(screen.queryByLabelText("Mercado Pago")).toBeNull();
+    expect(cash()).toBe(formatArs(800_000));
+
+    await back();
     expect(screen.queryByRole("region", { name: "Cobro" })).toBeNull();
     expect(lines()).toHaveLength(1);
     expect(codeInput()).toHaveFocus();
@@ -198,7 +206,8 @@ describe("medios de pago", () => {
   it("quitar un pago devuelve su parte al efectivo", async () => {
     const { user } = await openCheckout(8_000);
     await user.click(button("Débito"));
-    expect(cash()).toBeNull();
+    expect(cash()).toBe(formatArs(0));
+    expect(screen.queryByLabelText(/^Entregó/)).toBeNull();
     await user.click(button("Quitar Débito"));
     expect(cash()).toBe(formatArs(800_000));
     expect(panel()).toHaveFocus();
@@ -220,6 +229,66 @@ describe("medios de pago", () => {
     expect(button("Confirmar")).toBeDisabled();
     await user.click(button("Quitar Crédito"));
     expect(button("Confirmar")).toBeEnabled();
+  });
+});
+
+describe("pago combinado a la vista", () => {
+  const SPLIT = "Paga una parte en efectivo";
+
+  it("el botón lleva al monto, seleccionado, y el resto pasa a efectivo", async () => {
+    const { user } = await openCheckout(8_000);
+    expect(screen.queryByRole("button", { name: SPLIT })).toBeNull();
+    await user.click(button("Mercado Pago"));
+    await user.click(button(SPLIT));
+    expect(field("Mercado Pago")).toHaveFocus();
+    expect(screen.getByText(/El resto va en efectivo/)).toBeInTheDocument();
+    await user.keyboard("5000");
+    expect(cash()).toBe(formatArs(300_000));
+    expect(screen.queryByRole("button", { name: SPLIT })).toBeNull();
+    await user.keyboard("{Enter}{Enter}");
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]?.payments).toMatchObject([
+      { method_kind: "qr_wallet", amount_cents: 500_000 },
+      { method_kind: "cash", amount_cents: 300_000 },
+    ]);
+  });
+
+  it("con el dedo también enfoca: ahí sí se va a escribir", async () => {
+    const user = userEvent.setup();
+    setPointer(false);
+    await openScreen();
+    await enterCode(`4*${CARAMELOS}`);
+    await user.click(button("Cobrar"));
+    await user.click(button("Débito"));
+    await user.click(button(SPLIT));
+    expect(field("Débito")).toHaveFocus();
+  });
+
+  it("elegir efectivo con todo cubierto hace lo mismo", async () => {
+    const { user } = await openCheckout(8_000);
+    await pick(user, "3", "Mercado Pago");
+    await user.keyboard("{Enter}");
+    await pick(user, "1", "Mercado Pago");
+    expect(screen.getByText(/El resto va en efectivo/)).toBeInTheDocument();
+  });
+
+  it("otro medio con todo cubierto no se agrega: dice que hay que bajar el monto", async () => {
+    const { user } = await openCheckout(8_000);
+    await user.click(button("Mercado Pago"));
+    expect(button("Débito")).toBeEnabled();
+    await user.click(button("Débito"));
+    expect(screen.queryByLabelText("Débito")).toBeNull();
+    expect(field("Mercado Pago")).toHaveFocus();
+    expect(
+      screen.getByText(/Para sumar otro medio, bajá este monto/),
+    ).toBeInTheDocument();
+  });
+
+  it("sin efectivo activo no ofrece el botón", async () => {
+    const { user } = await openCheckout(8_000, { methods: METHODS.slice(1) });
+    await user.click(button("Débito"));
+    expect(screen.queryByRole("button", { name: SPLIT })).toBeNull();
+    expect(cash()).toBeNull();
   });
 });
 

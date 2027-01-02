@@ -127,7 +127,7 @@ const HOTKEY_DATA: readonly Hotkey[] = [
     context: "checkout",
     key: "Escape",
     action: "back_to_cart",
-    label: "Volver al carrito",
+    label: "Volver un paso: sacar el último pago o ir al carrito",
   },
   {
     context: "checkout",

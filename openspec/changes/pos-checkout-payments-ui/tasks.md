@@ -70,8 +70,8 @@
 ## 9. Mejoras de uso (prueba del CEO, 2027-01-02)
 
 - [x] 9.1 Spec `pos-checkout-screen`, D2 y D10
-- [ ] 9.2 Pago combinado: botón "Paga una parte en efectivo", efectivo en $ 0 a la vista y medios habilitados
-- [ ] 9.3 "Volver" y `Esc` retroceden un paso
+- [x] 9.2 Pago combinado: botón "Paga una parte en efectivo", efectivo en $ 0 a la vista y medios habilitados
+- [x] 9.3 "Volver" y `Esc` retroceden un paso
 - [ ] 9.4 "Atrás" del celular y del navegador: un paso en el cobro, nada durante un envío
 - [ ] 9.5 E2E de "atrás" y del pago combinado, en celular y PC; capturas a 360 px
 - [ ] 9.6 Prueba del CEO en el celular
