@@ -16,7 +16,7 @@ export function SuspendedBanner({ organizationName }: SuspendedBannerProps) {
   return (
     <div
       role="status"
-      className="flex items-start gap-3 border-b border-l-4 border-l-destructive bg-muted px-4 py-3 text-sm text-foreground"
+      className="flex items-start gap-3 border-b border-l-4 border-l-destructive bg-muted px-4 py-3 text-sm text-foreground print:hidden"
     >
       <TriangleAlertIcon
         aria-hidden="true"

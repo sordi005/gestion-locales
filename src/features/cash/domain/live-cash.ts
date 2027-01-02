@@ -98,6 +98,17 @@ export function cashMomentLabel(
   return `${sameYear ? date.slice(0, 5) : date} ${time}`;
 }
 
+export function movementViews(
+  movements: LiveCashInput["movements"],
+  now: Date,
+  timeZone: string,
+): readonly MovementView[] {
+  return movements.map(({ occurredAt, ...movement }) => ({
+    ...movement,
+    occurredAtLabel: cashMomentLabel(new Date(occurredAt), now, timeZone),
+  }));
+}
+
 export function buildLiveCash(input: LiveCashInput): LiveCash {
   const { role, session, methodTotals, breakdown, now, timeZone } = input;
   const otherMethods = methodTotals
@@ -112,10 +123,7 @@ export function buildLiveCash(input: LiveCashInput): LiveCash {
     openingDifferenceCents: session.openingDifferenceCents,
     forgotten: input.forgotten,
     otherMethods,
-    movements: input.movements.map(({ occurredAt, ...movement }) => ({
-      ...movement,
-      occurredAtLabel: cashMomentLabel(new Date(occurredAt), now, timeZone),
-    })),
+    movements: movementViews(input.movements, now, timeZone),
     canVoid: input.writable && canSeeCash(role),
   };
 

@@ -30,6 +30,7 @@ import {
 import type { RegisterMovementInput } from "../domain/schemas";
 import { normalizeText } from "../domain/text";
 import type { SupplierOption } from "../queries";
+import type { SavedMovement } from "./messages";
 import { SubmitButton } from "./submit-button";
 import { SupplierPicker } from "./supplier-picker";
 import { useUnconfirmedClose } from "./use-unconfirmed-close";
@@ -60,7 +61,7 @@ type MovementSheetProps = {
   readonly onClose: () => void;
   /** Se cerró sin saber si se guardó: hay que volver a pedir los movimientos. */
   readonly onCloseUnconfirmed: () => Promise<boolean>;
-  readonly onSaved: () => void;
+  readonly onSaved: (movement: SavedMovement) => void;
   readonly onCashClosed: () => void;
   /** Al cerrarse, el foco vuelve al botón que abrió la hoja. */
   readonly restoreFocus: () => void;
@@ -177,7 +178,7 @@ function MovementForm({
         onBusyChange(false);
         if (result.ok) {
           onUnconfirmedChange(false);
-          onSaved();
+          onSaved(movement);
         } else if (result.error.code === "CJ-E04") {
           onUnconfirmedChange(false);
           onCashClosed();

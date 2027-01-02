@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import { isUuidV7 } from "@/shared/lib/ids";
 import { MAX_CENTS } from "@/shared/lib/money";
+import { isErr } from "@/shared/lib/result";
 
+import { countDetailTotalCents } from "./cash";
 import { MANUAL_MOVEMENT_TYPES } from "./movements";
 import { normalizeText } from "./text";
 
@@ -19,6 +21,10 @@ export const CASH_FORM_MESSAGES = {
   supplier: "Elegí el proveedor.",
   reason: "Escribí el motivo.",
   supplierName: "Escribí el nombre del proveedor.",
+  counted: "Escribí cuánta plata hay. Si no hay nada, escribí 0.",
+  quantity: "Escribí cuántos hay, sin decimales.",
+  countTooBig: "El total es demasiado grande.",
+  note: "Escribí una nota para cerrar.",
 } as const;
 
 /** `z.guid()`: el seed usa ids con variante fuera de RFC 4122. La base decide si existe. */
@@ -67,6 +73,39 @@ export const createSupplierSchema = z.object({
   name: requiredText(MAX_SUPPLIER_NAME_CHARACTERS),
 });
 export type CreateSupplierInput = z.input<typeof createSupplierSchema>;
+
+const amountSchema = z.number().int().min(0).max(MAX_CENTS);
+
+/** El cierre (C-23, D4). El detalle, si viene, suma exactamente lo contado. */
+export const closeCashSessionSchema = z
+  .object({
+    sessionId: idSchema,
+    countedCents: amountSchema,
+    countDetail: z
+      .object({
+        denominations: z.array(
+          z.object({
+            valueCents: amountSchema,
+            quantity: z.number().int().min(0),
+          }),
+        ),
+        looseCents: amountSchema.optional(),
+      })
+      .nullable(),
+    declaredByMethod: z.record(idSchema, amountSchema),
+    note: normalized
+      .pipe(z.string().max(MAX_CASH_TEXT_CHARACTERS))
+      .nullable()
+      .transform((text) => (text === "" ? null : text)),
+  })
+  .superRefine((close, ctx) => {
+    if (close.countDetail === null) return;
+    const total = countDetailTotalCents(close.countDetail);
+    if (isErr(total) || total.value !== close.countedCents) {
+      ctx.addIssue({ code: "custom", path: ["countDetail"] });
+    }
+  });
+export type CloseCashSessionInput = z.input<typeof closeCashSessionSchema>;
 
 const FIELD_NAMES: ReadonlyMap<PropertyKey, string> = new Map([
   ["amountCents", "amount"],

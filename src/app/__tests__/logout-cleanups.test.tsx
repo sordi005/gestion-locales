@@ -6,6 +6,7 @@ import {
   collectLogoutWarnings,
   runLogoutCleanups,
 } from "@/features/auth/logout-cleanup";
+import { clearSavedCounts } from "@/features/cash/logout-cleanup";
 import { clearCatalogCache } from "@/features/catalog/logout-cleanup";
 import {
   clearSavedCarts,
@@ -14,10 +15,14 @@ import {
 
 // Spec auth-session "Cerrar sesión...": el punto único de registro de las tareas
 // de limpieza vive en la capa `app` y se monta en todas las páginas. C-11 registra
-// ahí la caché del catálogo (`catalog-cache`) y C-19 el carrito (`pos-cart`).
+// ahí la caché del catálogo (`catalog-cache`) C-19 el carrito (`pos-cart`) y C-23 el
+// conteo de la caja (`cash-count`).
 
 vi.mock("@/features/catalog/logout-cleanup", () => ({
   clearCatalogCache: vi.fn(async () => {}),
+}));
+vi.mock("@/features/cash/logout-cleanup", () => ({
+  clearSavedCounts: vi.fn(),
 }));
 vi.mock("@/features/pos/logout-cleanup", () => ({
   clearSavedCarts: vi.fn(async () => {}),
@@ -36,13 +41,14 @@ describe("LogoutCleanups", () => {
   });
 
   it.each(["logout", "login-screen"] as const)(
-    "con motivo %s vacía el catálogo y le pasa el motivo al carrito",
+    "con motivo %s vacía el catálogo y les pasa el motivo al carrito y al conteo de caja",
     async (reason) => {
       await runLogoutCleanups(reason);
 
       // El motivo no es una opción de la limpieza del catálogo: no la recibe.
       expect(clearCatalogCache).toHaveBeenCalledExactlyOnceWith();
       expect(clearSavedCarts).toHaveBeenCalledExactlyOnceWith(reason);
+      expect(clearSavedCounts).toHaveBeenCalledExactlyOnceWith(reason);
     },
   );
 

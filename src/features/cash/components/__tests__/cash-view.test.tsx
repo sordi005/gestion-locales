@@ -23,6 +23,7 @@ const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const LOCATION = "loc-1";
+const CLOSE = "/l/loc-1/caja/cerrar";
 const SELL = "/l/loc-1/vender";
 const fail = (code: DomainErrorCode, field?: string) =>
   err(domainError(code, field === undefined ? undefined : { field }));
@@ -36,6 +37,7 @@ const CLOSED: ClosedScreen = {
     closedAtLabel: "ayer 23:05",
     closeKind: "counted",
     countedCashCents: 1_800_000,
+    summarySessionId: null,
   },
 };
 
@@ -110,8 +112,11 @@ const view = (screenData: CashScreen, props: Props = {}) => (
 
 const text = () => (document.body.textContent ?? "").replaceAll("\u00a0", " ");
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const SAME = /^Sí, hay \$\s18\.000,00$/;
+const OTHER = "No, hay otra cantidad";
 const amount = () => screen.getByLabelText<HTMLInputElement>(/monto/i);
 
+const scrolled = vi.fn();
 const network = vi.fn<typeof fetch>();
 const online = () => network.mockResolvedValue(new Response(null));
 const offline = () => network.mockRejectedValue(new TypeError("sin red"));
@@ -120,15 +125,35 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("fetch", network);
   online();
+  // jsdom no dibuja: no tiene a dónde desplazarse.
+  Element.prototype.scrollIntoView = scrolled;
 });
 
 describe("abrir la caja", () => {
-  it("propone lo contado en el último cierre y dice de cuál sale", () => {
+  it("pregunta si hay lo mismo que en el último cierre, sin escribir ningún monto", async () => {
+    vi.mocked(actions.openCashSession).mockResolvedValue(
+      ok({ status: "opened" }),
+    );
     render(view(CLOSED));
-    expect(amount()).toHaveValue("18.000,00");
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(text()).toContain("ayer 23:05");
+    expect(text()).toContain("¿Hay lo mismo?");
+    await userEvent.click(button(SAME));
+    expect(actions.openCashSession).toHaveBeenCalledExactlyOnceWith(LOCATION, {
+      openingFloatCents: 1_800_000,
+    });
+  });
+
+  it("'No' muestra el campo vacío, con el foco, y exige un monto", async () => {
+    render(view(CLOSED));
+    await userEvent.click(button(OTHER));
+    expect(amount()).toHaveValue("");
+    expect(amount()).toHaveFocus();
     expect(text()).toContain("$ 18.000,00");
     expect(text()).not.toMatch(/más que|menos que/);
+    await userEvent.click(button("Abrir la caja"));
+    expect(amount()).toBeInvalid();
+    expect(actions.openCashSession).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -141,7 +166,7 @@ describe("abrir la caja", () => {
         ok({ status: "opened" }),
       );
       render(view(CLOSED));
-      await userEvent.clear(amount());
+      await userEvent.click(button(OTHER));
       await userEvent.type(amount(), typed);
       expect(text()).toContain(message);
 
@@ -159,7 +184,12 @@ describe("abrir la caja", () => {
     ["primera vez", null],
     [
       "cierre forzado",
-      { closedAtLabel: "x", closeKind: "forced", countedCashCents: null },
+      {
+        closedAtLabel: "x",
+        closeKind: "forced",
+        countedCashCents: null,
+        summarySessionId: null,
+      },
     ],
   ] as const)(
     "%s: vacío, sin diferencia, y exige un monto",
@@ -187,7 +217,7 @@ describe("abrir la caja", () => {
       ok({ status: "opened" }),
     );
     render(view(CLOSED, { returnTo: "vender", sellHref: SELL }));
-    await userEvent.click(button("Abrir la caja"));
+    await userEvent.click(button(SAME));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(SELL));
   });
 
@@ -199,7 +229,7 @@ describe("abrir la caja", () => {
       ok({ status: "opened" }),
     );
     const { rerender } = render(view(CLOSED, props));
-    await userEvent.click(button("Abrir la caja"));
+    await userEvent.click(button(SAME));
     rerender(view(openScreen(), props));
 
     expect(router.replace).not.toHaveBeenCalled();
@@ -219,13 +249,17 @@ describe("abrir la caja", () => {
     );
     const props = { returnTo: "vender", sellHref: SELL } as const;
     const { rerender } = render(view(CLOSED, props));
-    await userEvent.click(button("Abrir la caja"));
+    await userEvent.click(button(SAME));
     rerender(view(openScreen(), props));
 
     expect(router.replace).not.toHaveBeenCalled();
     expect(text()).toContain("Ana ya abrió la caja con $ 20.000,00");
     expect(text()).toContain("no se guardó");
-    expect(screen.getByRole("link", { name: "Ir a vender" })).toBeVisible();
+    // En Caja manda el número: el botón va con borde, no lleno.
+    const sell = screen.getByRole("link", { name: "Ir a vender" });
+    expect(sell).toBeVisible();
+    expect(sell).toHaveClass("border-primary", "text-primary");
+    expect(sell).not.toHaveClass("bg-primary");
   });
 
   it.each([
@@ -236,7 +270,7 @@ describe("abrir la caja", () => {
     async (_label, answer) => {
       vi.mocked(actions.openCashSession).mockImplementationOnce(answer);
       render(view(CLOSED));
-      await userEvent.click(button("Abrir la caja"));
+      await userEvent.click(button(SAME));
       expect(
         await screen.findByText(/No pudimos confirmar si se guardó/),
       ).toBeVisible();
@@ -252,8 +286,45 @@ describe("abrir la caja", () => {
   it("CJ-E03 se marca en el campo", async () => {
     vi.mocked(actions.openCashSession).mockResolvedValue(fail("CJ-E03"));
     render(view(CLOSED));
-    await userEvent.click(button("Abrir la caja"));
+    await userEvent.click(button(OTHER));
+    await userEvent.type(amount(), "5{Enter}");
     await waitFor(() => expect(amount()).toBeInvalid());
+  });
+
+  it("CJ-E03 en la pregunta también se dice", async () => {
+    vi.mocked(actions.openCashSession).mockResolvedValue(fail("CJ-E03"));
+    render(view(CLOSED));
+    await userEvent.click(button(SAME));
+    expect(await screen.findByRole("alert")).toBeVisible();
+  });
+
+  it("sin confirmar, 'Reintentar' vale solo para el mismo monto", async () => {
+    vi.mocked(actions.openCashSession).mockResolvedValue(fail("CJ-E10"));
+    const { rerender } = render(view(CLOSED));
+    await userEvent.click(button(SAME));
+    expect(
+      await screen.findByRole("button", { name: "Reintentar" }),
+    ).toBeEnabled();
+    // Otra persona abrió y cerró: la pregunta es otra.
+    const lastClose = { ...CLOSED.lastClose!, countedCashCents: 2_500_000 };
+    rerender(view({ ...CLOSED, lastClose }));
+    expect(button(/^Sí, hay \$\s25\.000,00$/)).toBeEnabled();
+  });
+
+  it.each([
+    [null, false],
+    ["s-9", true],
+  ])("el último resumen (%s) se ofrece a quien puede verlo", (id, shown) => {
+    const lastClose = { ...CLOSED.lastClose!, summarySessionId: id };
+    const { rerender } = render(view({ ...CLOSED, lastClose }));
+    const link = () =>
+      screen.queryByRole("link", { name: "Ver el resumen del último cierre" });
+    for (const writable of [true, false]) {
+      rerender(view({ ...CLOSED, writable, lastClose }));
+      if (shown) {
+        expect(link()).toHaveAttribute("href", "/l/loc-1/caja/cierre/s-9");
+      } else expect(link()).toBeNull();
+    }
   });
 
   it("suspendido o sin caja activa: sin formulario", () => {
@@ -262,7 +333,9 @@ describe("abrir la caja", () => {
     rerender(
       view({ status: "no_register", writable: true, updatedAtLabel: "11:32" }),
     );
-    expect(screen.queryByRole("button", { name: "Abrir la caja" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /abrir la caja|hay/i }),
+    ).toBeNull();
     expect(text()).toContain("no tiene ninguna caja activa");
   });
 });
@@ -313,7 +386,7 @@ describe("caja en vivo", () => {
     expect(text()).toContain("$ 500,00 menos que en el último cierre");
   });
 
-  it("olvidada: avisa, deja cargar movimientos y no ofrece cerrar", () => {
+  it("olvidada: avisa, deja cargar movimientos y ofrece cerrarla", () => {
     render(
       view(
         openScreen({
@@ -332,9 +405,43 @@ describe("caja en vivo", () => {
       expect(button(name)).toBeEnabled();
     }
     expect(
-      screen.queryByRole("button", { name: /cerrar la caja/i }),
-    ).toBeNull();
+      within(notice).getByRole("link", { name: "Contar y cerrar la caja" }),
+    ).toHaveAttribute("href", CLOSE);
   });
+
+  it.each([OWNER_LIVE, EMPLOYEE_LIVE])(
+    "cualquier rol puede cerrar, salvo suspendido",
+    (live) => {
+      const link = () =>
+        screen.queryByRole("link", { name: /cerrar la caja/i });
+      const { rerender } = render(view(openScreen(live)));
+      expect(link()).toHaveAttribute("href", CLOSE);
+      rerender(
+        view(openScreen({ ...live, forgotten: true }, { writable: false })),
+      );
+      expect(link()).toBeNull();
+    },
+  );
+
+  it.each([
+    [-50_000, true],
+    [0, false],
+  ])(
+    "con %i de esperado, el aviso de efectivo negativo: %s",
+    (cents, shown) => {
+      if (OWNER_LIVE.cash !== "visible") throw new Error("fixture");
+      render(
+        view(
+          openScreen({
+            ...OWNER_LIVE,
+            breakdown: { ...OWNER_LIVE.breakdown, expectedCashCents: cents },
+          }),
+        ),
+      );
+      expect(text().includes("La cuenta da menos de $ 0")).toBe(shown);
+      expect(button("Retiro")).toBeEnabled();
+    },
+  );
 
   it("un anulado queda a la vista, tachado, con motivo y quién", () => {
     render(
@@ -730,6 +837,181 @@ describe("anular", () => {
   });
 });
 
+describe("la caja se cerró con algo sin confirmar (D13)", () => {
+  const closedWith = (summarySessionId: string | null): ClosedScreen => ({
+    ...CLOSED,
+    lastClose: { ...CLOSED.lastClose!, summarySessionId },
+  });
+
+  async function leaveMovement() {
+    vi.mocked(actions.registerCashMovement).mockResolvedValue(fail("CJ-E10"));
+    await userEvent.click(button("Retiro"));
+    await userEvent.type(amount(), "10{Enter}");
+    await userEvent.click(
+      await screen.findByRole("button", { name: /ver los movimientos/ }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
+
+  it("quien puede verlo tiene el enlace al resumen", async () => {
+    const { rerender } = render(view(openScreen(OWNER_LIVE)));
+    await leaveMovement();
+    rerender(view(closedWith(COMMON.sessionId)));
+    expect(text()).toContain("la caja ya se cerró");
+    expect(text()).toContain("no quedó en ese cierre");
+    expect(text()).not.toContain("Fijate en la lista");
+    expect(
+      screen.getByRole("link", { name: "Ver el resumen" }),
+    ).toHaveAttribute("href", `/l/loc-1/caja/cierre/${COMMON.sessionId}`);
+  });
+
+  it("los demás lo consultan", async () => {
+    const { rerender } = render(view(openScreen()));
+    await leaveMovement();
+    rerender(view(closedWith(null)));
+    expect(text()).toContain("Pedile al dueño o al encargado");
+    expect(screen.queryByRole("link", { name: "Ver el resumen" })).toBeNull();
+  });
+
+  it("si ya abrieron otra caja, tampoco manda a mirar esa lista", async () => {
+    const { rerender } = render(view(openScreen()));
+    await leaveMovement();
+    rerender(view(openScreen({ ...EMPLOYEE_LIVE, sessionId: "otra" })));
+    expect(text()).toContain("la caja ya se cerró");
+  });
+
+  it("una anulación dice lo suyo", async () => {
+    vi.mocked(actions.voidCashMovement).mockResolvedValue(fail("CJ-E10"));
+    const { rerender } = render(view(openScreen(OWNER_LIVE)));
+    await userEvent.click(button(/^Anular Gasto/));
+    await userEvent.type(screen.getByLabelText("Motivo"), "x{Enter}");
+    await userEvent.click(
+      await screen.findByRole("button", { name: /ver los movimientos/ }),
+    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    rerender(view(closedWith(COMMON.sessionId)));
+    expect(text()).toContain("No pudimos confirmar si se anuló");
+    expect(text()).toContain("la caja ya se cerró");
+  });
+});
+
+describe("decir que el movimiento se guardó (D14)", () => {
+  const status = () => screen.getByRole("status");
+  const confirmation = () => status().textContent?.replaceAll("\u00a0", " ");
+  async function save(type: string, cents = "500") {
+    await userEvent.click(button(type));
+    // Con otra hoja abierta, la confirmación anterior ya no está.
+    expect(text()).not.toMatch(/guardado/);
+    await userEvent.type(amount(), cents);
+    if (type === "Gasto") {
+      await userEvent.type(screen.getByLabelText(/en qué se gastó/i), "Pan");
+    }
+    if (type === "Pago a proveedor") {
+      await userEvent.type(screen.getByLabelText("Proveedor"), "arcor");
+      await userEvent.click(button("Arcor"));
+    }
+    await userEvent.click(button("Guardar"));
+  }
+  const saves = () =>
+    vi.mocked(actions.registerCashMovement).mockResolvedValue(ok({ id: "x" }));
+
+  it.each(["Gasto", "Pago a proveedor", "Retiro", "Aporte"])(
+    "%s: tipo y monto, a la vista, y el foco vuelve al botón",
+    async (type) => {
+      saves();
+      render(view(openScreen()));
+      expect(confirmation()).toBe("");
+      await save(type, "1500");
+      await waitFor(() =>
+        expect(confirmation()).toBe(`${type} de $ 1.500,00 guardado`),
+      );
+      expect(button(type)).toHaveFocus();
+      expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+    },
+  );
+
+  it("dos iguales seguidos: la primera se borra y la segunda se escribe de nuevo", async () => {
+    saves();
+    render(view(openScreen()));
+    const region = status();
+    for (let i = 0; i < 2; i++) {
+      await save("Gasto");
+      await waitFor(() =>
+        expect(confirmation()).toBe("Gasto de $ 500,00 guardado"),
+      );
+    }
+    expect(status()).toBe(region);
+  });
+
+  it("sobrevive a un refresco y se puede descartar", async () => {
+    saves();
+    const { rerender } = render(view(openScreen()));
+    await save("Retiro");
+    await waitFor(() => expect(confirmation()).toMatch(/guardado/));
+    rerender(view(openScreen(EMPLOYEE_LIVE, { updatedAtLabel: "11:50" })));
+    expect(confirmation()).toMatch(/guardado/);
+    await userEvent.click(button("Entendido"));
+    expect(confirmation()).toBe("");
+    expect(document.body).not.toHaveFocus();
+  });
+
+  it("anular la borra", async () => {
+    saves();
+    render(view(openScreen(OWNER_LIVE)));
+    await save("Retiro");
+    await waitFor(() => expect(confirmation()).toMatch(/guardado/));
+    await userEvent.click(button(/^Anular Gasto/));
+    expect(text()).not.toMatch(/Retiro de .* guardado/);
+  });
+
+  it("sin confirmar no aparece, ni al cerrar la hoja", async () => {
+    saves();
+    render(view(openScreen()));
+    await save("Retiro");
+    await waitFor(() => expect(confirmation()).toMatch(/guardado/));
+    vi.mocked(actions.registerCashMovement).mockResolvedValue(fail("CJ-E10"));
+    await save("Retiro");
+    await userEvent.click(
+      await screen.findByRole("button", { name: /ver los movimientos/ }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(confirmation()).toBe("");
+    expect(text()).toContain("No pudimos confirmar");
+
+    // Y un guardado posterior se lleva el aviso.
+    saves();
+    await save("Retiro");
+    await waitFor(() => expect(confirmation()).toMatch(/guardado/));
+    expect(text()).not.toContain("No pudimos confirmar");
+  });
+
+  it("rechazado con CJ-E04: ninguna confirmación", async () => {
+    vi.mocked(actions.registerCashMovement).mockResolvedValue(fail("CJ-E04"));
+    render(view(openScreen()));
+    await save("Retiro");
+    await screen.findByText(/no se registró/);
+    expect(confirmation()).toBe("");
+  });
+
+  it("si la caja ya se cerró, aclara dónde quedó", async () => {
+    let finish: (
+      value: Awaited<ReturnType<typeof actions.registerCashMovement>>,
+    ) => void = () => {};
+    vi.mocked(actions.registerCashMovement).mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    const { rerender } = render(view(openScreen()));
+    await save("Gasto");
+    rerender(view(CLOSED));
+    await act(async () => finish(ok({ id: "x" })));
+    await waitFor(() =>
+      expect(confirmation()).toBe(
+        "Gasto de $ 500,00 guardado. Quedó en la caja que se cerró.",
+      ),
+    );
+  });
+});
+
 describe("datos al día", () => {
   const returnToApp = (state: "visible" | "hidden") => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
@@ -799,11 +1081,11 @@ describe("datos al día", () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalledOnce());
   });
 
-  it("el monto propuesto sigue al último cierre si nadie lo tocó", () => {
+  it("la pregunta sigue al último cierre", () => {
     const { rerender } = render(view(CLOSED));
     const lastClose = { ...CLOSED.lastClose!, countedCashCents: 2_500_000 };
     rerender(view({ ...CLOSED, lastClose }));
-    expect(amount()).toHaveValue("25.000,00");
+    expect(button(/^Sí, hay \$\s25\.000,00$/)).toBeVisible();
   });
 
   it("un refresco no borra lo que se está escribiendo", async () => {
@@ -825,7 +1107,7 @@ describe("datos al día", () => {
 
   it("tampoco el monto de la apertura", async () => {
     const { rerender } = render(view(CLOSED));
-    await userEvent.clear(amount());
+    await userEvent.click(button(OTHER));
     await userEvent.type(amount(), "123");
     rerender(view({ ...CLOSED, updatedAtLabel: "11:40" }));
     expect(amount()).toHaveValue("123");

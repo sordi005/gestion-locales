@@ -64,7 +64,7 @@ export function AppShell({ model, children }: AppShellProps) {
     <SidebarProvider>
       <aside
         aria-label={TEXT.sidebar}
-        className="hidden shrink-0 md:sticky md:top-0 md:block md:h-svh"
+        className="hidden shrink-0 md:sticky md:top-0 md:block md:h-svh print:hidden"
       >
         <Sidebar collapsible="none" className="border-r">
           <SidebarHeader className="gap-1 p-4">
@@ -107,7 +107,7 @@ export function AppShell({ model, children }: AppShellProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b bg-background px-4 py-3 md:hidden">
+        <header className="sticky top-0 z-20 border-b bg-background px-4 py-3 md:hidden print:hidden">
           <p className="flex gap-1.5 text-base">
             <span className="min-w-0 truncate font-semibold">{title}</span>
             <span aria-hidden="true" className="text-muted-foreground">

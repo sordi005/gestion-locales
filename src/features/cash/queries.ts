@@ -12,8 +12,9 @@ import type { Cents } from "@/shared/lib/money";
 import { CASH_MOVEMENT_TYPES } from "./domain/cash";
 import type { CashBreakdown, PreviousClose } from "./domain/cash";
 import type { MovementContent } from "./domain/movements";
+import { canSeeCloseSummary } from "./domain/close";
 import { buildLiveCash, canSeeCash, cashMomentLabel } from "./domain/live-cash";
-import type { LiveCash } from "./domain/live-cash";
+import type { LiveCash, LiveCashInput } from "./domain/live-cash";
 
 // Lecturas de la caja (C-22), siempre con la sesión de la persona (RLS). Una lectura
 // que falla LANZA: nunca se confunde con "no hay caja abierta".
@@ -33,7 +34,11 @@ type Outcome = {
   readonly error: { readonly code?: string } | null;
 };
 
-function read<T>(source: string, schema: z.ZodType<T>, outcome: Outcome): T {
+export function read<T>(
+  source: string,
+  schema: z.ZodType<T>,
+  outcome: Outcome,
+): T {
   if (outcome.error !== null) {
     throw new CashReadError(source, outcome.error.code);
   }
@@ -62,7 +67,7 @@ async function readAllPages<T>(
   }
 }
 
-const numericSchema = z
+export const numericSchema = z
   .union([z.number(), z.string()])
   .transform((value): Cents => toCents(value));
 
@@ -264,7 +269,9 @@ const movementRowSchema = z.object({
   suppliers: z.object({ name: z.string() }).nullable(),
 });
 
-const readMovements = (client: ServerClient, sessionId: string) =>
+type MovementRow = z.output<typeof movementRowSchema>;
+
+export const readMovements = (client: ServerClient, sessionId: string) =>
   readAllPages("cash_movements", movementRowSchema, (from, to) =>
     client
       .from("cash_movements")
@@ -276,6 +283,38 @@ const readMovements = (client: ServerClient, sessionId: string) =>
       .order("id", { ascending: false })
       .range(from, to),
   );
+
+/** Los movimientos con los nombres que la persona puede ver, y su forma de mostrarse. */
+export function movementInputs(
+  rows: readonly MovementRow[],
+  nameOf: (id: string | null) => string | null,
+): LiveCashInput["movements"] {
+  return rows.map((row) => ({
+    id: row.id,
+    type: row.type,
+    status: row.status,
+    amountCents: row.amount,
+    description: row.description,
+    supplierName: row.suppliers?.name ?? null,
+    occurredAt: row.occurred_at,
+    authorName: nameOf(row.created_by),
+    voidReason: row.void_reason,
+    voidedByName: nameOf(row.voided_by),
+  }));
+}
+
+/** Los nombres de quienes figuran en una caja: quien abrió, cargó, anuló o cerró. */
+export async function readNameOf(
+  client: ServerClient,
+  people: ReadonlyArray<string | null>,
+  movements: readonly MovementRow[],
+): Promise<(id: string | null) => string | null> {
+  const names = await readProfileNames(client, [
+    ...people,
+    ...movements.flatMap((row) => [row.created_by, row.voided_by]),
+  ]);
+  return (id) => (id === null ? null : (names.get(id) ?? null));
+}
 
 // --- Proveedores --------------------------------------------------------------
 
@@ -317,7 +356,11 @@ export async function readSupplierByName(
 
 // --- La pantalla --------------------------------------------------------------
 
-export type LastClose = PreviousClose & { readonly closedAtLabel: string };
+export type LastClose = PreviousClose & {
+  readonly closedAtLabel: string;
+  /** La sesión, si fue un cierre contado y la persona puede ver su resumen. */
+  readonly summarySessionId: string | null;
+};
 
 export type CashScreen = {
   /** `false` con el comercio suspendido: solo lectura. */
@@ -356,8 +399,9 @@ export async function readTimeZone(
 
 // El mismo orden que el trigger que completa `opening_difference` (C-14): lo que se
 // propone y lo que la base compara es el mismo cierre.
-async function readLastClose(
+export async function readLastClose(
   client: ServerClient,
+  { role, user }: LocationContext,
   registerId: string,
   clock: Clock,
 ): Promise<LastClose | null> {
@@ -365,14 +409,16 @@ async function readLastClose(
     "cash_sessions",
     z
       .object({
+        id: z.string(),
         closed_at: z.string(),
+        closed_by: z.string().nullable(),
         close_kind: z.enum(["counted", "forced"]),
         counted_cash: numericSchema.nullable(),
       })
       .nullable(),
     await client
       .from("cash_sessions")
-      .select("closed_at, close_kind, counted_cash")
+      .select("id, closed_at, closed_by, close_kind, counted_cash")
       .eq("register_id", registerId)
       .eq("status", "closed")
       .order("closed_at", { ascending: false })
@@ -390,10 +436,15 @@ async function readLastClose(
         ),
         closeKind: row.close_kind,
         countedCashCents: row.counted_cash,
+        summarySessionId:
+          row.close_kind === "counted" &&
+          canSeeCloseSummary({ role, userId: user.id, closedBy: row.closed_by })
+            ? row.id
+            : null,
       };
 }
 
-const breakdownSchema = z
+export const breakdownSchema = z
   .object({
     cash_sales: numericSchema,
     deposits: numericSchema,
@@ -455,7 +506,7 @@ async function readMethodTotals(client: ServerClient, sessionId: string) {
   }));
 }
 
-type Clock = { readonly now: Date; readonly timeZone: string };
+export type Clock = { readonly now: Date; readonly timeZone: string };
 
 /** La caja en vivo, o `null` si se cerró mientras se leía. */
 async function readLiveCash(
@@ -477,12 +528,7 @@ async function readLiveCash(
     throw new CashReadError("cash_session_balances", "missing_row");
   }
 
-  const names = await readProfileNames(client, [
-    session.openedBy,
-    ...movements.flatMap((row) => [row.created_by, row.voided_by]),
-  ]);
-  const nameOf = (id: string | null) =>
-    id === null ? null : (names.get(id) ?? null);
+  const nameOf = await readNameOf(client, [session.openedBy], movements);
 
   return buildLiveCash({
     role,
@@ -492,18 +538,7 @@ async function readLiveCash(
     session: { ...session, openedByName: nameOf(session.openedBy) },
     methodTotals,
     breakdown,
-    movements: movements.map((row) => ({
-      id: row.id,
-      type: row.type,
-      status: row.status,
-      amountCents: row.amount,
-      description: row.description,
-      supplierName: row.suppliers?.name ?? null,
-      occurredAt: row.occurred_at,
-      authorName: nameOf(row.created_by),
-      voidReason: row.void_reason,
-      voidedByName: nameOf(row.voided_by),
-    })),
+    movements: movementInputs(movements, nameOf),
   });
 }
 
@@ -538,6 +573,6 @@ export async function getCashScreen(
   return {
     ...common,
     status: "closed",
-    lastClose: await readLastClose(client, registerId, clock),
+    lastClose: await readLastClose(client, context, registerId, clock),
   };
 }

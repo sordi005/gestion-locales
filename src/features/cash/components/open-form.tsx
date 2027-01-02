@@ -6,6 +6,7 @@ import type { Cents } from "@/shared/lib/money";
 import { formatArs } from "@/shared/lib/money";
 import { DOMAIN_ERROR_MESSAGES } from "@/shared/lib/result";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
 import {
   Field,
   FieldDescription,
@@ -31,8 +32,11 @@ function explanation(lastClose: LastClose | null): string {
   if (lastClose.countedCashCents === null) {
     return `En el último cierre (${lastClose.closedAtLabel}) no se contó la plata. Contala y escribí cuánta hay.`;
   }
-  return `En el último cierre (${lastClose.closedAtLabel}) se contaron ${formatArs(lastClose.countedCashCents)}. Contá la plata del cajón y, si hay otra cantidad, corregila.`;
+  return `${countedText(lastClose.closedAtLabel, lastClose.countedCashCents)} Contá la plata del cajón y escribí cuánta hay.`;
 }
+
+const countedText = (closedAtLabel: string, cents: Cents) =>
+  `En el último cierre (${closedAtLabel}) se contaron ${formatArs(cents)}.`;
 
 type OpenFormProps = {
   readonly locationId: string;
@@ -40,29 +44,35 @@ type OpenFormProps = {
   readonly onOpen: (result: OpenCashResult) => void;
 };
 
-/** Apertura con el monto propuesto (RN-CJ-03, D4). */
+/**
+ * Apertura (RN-CJ-03). Con un cierre contado, pregunta si hay lo mismo en vez de dejar el
+ * monto escrito, que invitaba a tocar "Abrir" sin contar (C-23, D12).
+ */
 export function OpenForm({ locationId, lastClose, onOpen }: OpenFormProps) {
-  // `undefined`: nadie lo tocó, así que sigue al último cierre aunque la pantalla se
-  // refresque con uno más nuevo.
-  const [typed, setTyped] = useState<Cents | null | undefined>();
-  const amount =
-    typed === undefined ? (lastClose?.countedCashCents ?? null) : typed;
+  const [otherAmount, setOtherAmount] = useState(false);
+  const [amount, setAmount] = useState<Cents | null>(null);
+  const counted = lastClose?.countedCashCents ?? null;
   const [fieldError, setFieldError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  // El monto que se mandó sin saber si abrió: "Reintentar" vale solo para ese mismo.
+  const [unconfirmed, setUnconfirmed] = useState<Cents | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const asking = lastClose !== null && counted !== null && !otherAmount;
   const difference = openingDifferenceText(
     amount === null ? null : openingDifferenceCents(amount, lastClose),
   );
 
   function submit() {
-    if (pending) return;
     if (amount === null) {
       setFieldError(CASH_FORM_MESSAGES.openingFloat);
       return;
     }
-    const openingFloatCents = amount;
+    open(amount);
+  }
+
+  function open(openingFloatCents: Cents) {
+    if (pending) return;
     setFormError(null);
     startTransition(async () => {
       try {
@@ -71,15 +81,58 @@ export function OpenForm({ locationId, lastClose, onOpen }: OpenFormProps) {
           onOpen(result.value);
           return;
         }
-        setUnconfirmed(result.error.code === "CJ-E10");
-        if (result.error.code === "CJ-E03") setFieldError(result.error.message);
+        setUnconfirmed(
+          result.error.code === "CJ-E10" ? openingFloatCents : null,
+        );
+        if (result.error.code === "CJ-E03" && !asking)
+          setFieldError(result.error.message);
         else setFormError(result.error.message);
       } catch {
         // Se cortó la conexión: no se sabe si se abrió. Reintentar es seguro.
-        setUnconfirmed(true);
+        setUnconfirmed(openingFloatCents);
         setFormError(DOMAIN_ERROR_MESSAGES["CJ-E10"]);
       }
     });
+  }
+
+  const failure =
+    formError === null ? null : (
+      <Alert variant="destructive">
+        <AlertDescription>{formError}</AlertDescription>
+      </Alert>
+    );
+
+  if (asking) {
+    return (
+      <div className="flex max-w-lg flex-col gap-4">
+        <p>
+          {countedText(lastClose.closedAtLabel, counted)} Contá la plata del
+          cajón. ¿Hay lo mismo?
+        </p>
+        {failure}
+        <SubmitButton
+          type="button"
+          pending={pending}
+          onClick={() => open(counted)}
+        >
+          {unconfirmed === counted
+            ? "Reintentar"
+            : `Sí, hay ${formatArs(counted)}`}
+        </SubmitButton>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          disabled={pending}
+          onClick={() => {
+            setFormError(null);
+            setOtherAmount(true);
+          }}
+        >
+          No, hay otra cantidad
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -100,13 +153,15 @@ export function OpenForm({ locationId, lastClose, onOpen }: OpenFormProps) {
           <MoneyInput
             id={FLOAT_ID}
             required
+            // Se llega acá tocando "No, hay otra cantidad".
+            autoFocus={otherAmount}
             className="[&_input]:h-11"
             aria-describedby={`${FLOAT_ID}-help`}
             value={amount}
             error={fieldError}
             disabled={pending}
             onValueChange={(cents) => {
-              setTyped(cents);
+              setAmount(cents);
               setFieldError(undefined);
             }}
           />
@@ -115,13 +170,11 @@ export function OpenForm({ locationId, lastClose, onOpen }: OpenFormProps) {
           </p>
         </Field>
       </FieldGroup>
-      {formError === null ? null : (
-        <Alert variant="destructive">
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
-      )}
+      {failure}
       <SubmitButton pending={pending}>
-        {unconfirmed ? "Reintentar" : "Abrir la caja"}
+        {unconfirmed !== null && unconfirmed === amount
+          ? "Reintentar"
+          : "Abrir la caja"}
       </SubmitButton>
     </form>
   );

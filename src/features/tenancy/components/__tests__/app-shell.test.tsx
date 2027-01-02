@@ -511,3 +511,24 @@ describe("AppShell — sin local (área de organización)", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
+
+describe("AppShell — impresión (C-23)", () => {
+  it("el menú, el encabezado, la barra y el aviso de suspensión no salen", () => {
+    const { sidebar, header, bottomNav } = renderShell(
+      makeModel({
+        organization: { id: "org-1", name: "Kiosco", writable: false },
+      }),
+    );
+    for (const part of [
+      sidebar,
+      header,
+      bottomNav,
+      screen.getByRole("status"),
+    ]) {
+      expect(part).toHaveClass("print:hidden");
+    }
+    expect(
+      screen.getByRole("heading", { name: "Hola" }).closest(".print\\:hidden"),
+    ).toBeNull();
+  });
+});

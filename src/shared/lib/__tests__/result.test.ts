@@ -155,7 +155,7 @@ describe("catálogo de códigos de error de dominio", () => {
     expect(DOMAIN_ERROR_MESSAGES["VT-E13"]).toMatch(/no se va a duplicar/i);
   });
 
-  // CJ-E10 = "no sé si se guardó": lo mismo, para la apertura, el movimiento y la anulación.
+  // CJ-E10 = "no sé si se guardó": lo mismo, para la apertura, el movimiento, la anulación y el cierre.
   it("el mensaje de CJ-E10 no afirma que falló y dice que reintentar no duplica", () => {
     expect(DOMAIN_ERROR_MESSAGES["CJ-E10"]).toMatch(
       /no pudimos confirmar si se guardó/i,

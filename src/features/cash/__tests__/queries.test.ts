@@ -151,7 +151,9 @@ describe("getCashScreen sin caja abierta", () => {
 
   it("propone lo contado en el último cierre, elegido con el orden del trigger", async () => {
     closed({
+      id: "s0",
       closed_at: "2026-12-28T02:05:00+00:00",
+      closed_by: "u-beto",
       close_kind: "counted",
       counted_cash: 18000,
     });
@@ -164,6 +166,7 @@ describe("getCashScreen sin caja abierta", () => {
         closedAtLabel: "27/12 23:05",
         closeKind: "counted",
         countedCashCents: 1_800_000,
+        summarySessionId: null,
       },
     });
     const last = queries.find((q) => keyOf(q) === "cash_sessions:closed")!;
@@ -177,17 +180,46 @@ describe("getCashScreen sin caja abierta", () => {
 
   it("un cierre forzado no propone nada; la primera vez tampoco", async () => {
     closed({
+      id: "s0",
       closed_at: "2026-12-28T02:05:00+00:00",
+      closed_by: "u-ana",
       close_kind: "forced",
       counted_cash: null,
     });
     expect(await getCashScreen(context())).toMatchObject({
-      lastClose: { closeKind: "forced", countedCashCents: null },
+      lastClose: {
+        closeKind: "forced",
+        countedCashCents: null,
+        summarySessionId: null,
+      },
     });
 
     closed(null);
     expect(await getCashScreen(context())).toMatchObject({ lastClose: null });
   });
+
+  it.each([
+    ["owner", "u-beto", "s0"],
+    ["manager", "u-beto", "s0"],
+    ["employee", "u-ana", "s0"],
+    ["employee", "u-beto", null],
+  ] as const)(
+    "el resumen del último cierre, %s con cierre de %s → %s; nunca el esperado",
+    async (role, closedBy, summarySessionId) => {
+      closed({
+        id: "s0",
+        closed_at: "2026-12-28T02:05:00+00:00",
+        closed_by: closedBy,
+        close_kind: "counted",
+        counted_cash: 18000,
+      });
+      expect(await getCashScreen(context(role))).toMatchObject({
+        lastClose: { summarySessionId },
+      });
+      const last = queries.find((q) => keyOf(q) === "cash_sessions:closed")!;
+      expect(JSON.stringify(last.steps)).not.toMatch(/expected|difference/);
+    },
+  );
 });
 
 describe("getCashScreen con caja abierta", () => {

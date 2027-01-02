@@ -1054,7 +1054,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-23] `cash-close-arqueo-ui`
-- **Estado**: `[ ]` pendiente · Prioridad **D1** · ✅ PQ-15 (DD-38)
+- **Estado**: `[~]` en curso (propuesta en el PR #85, mergeado el 2026-12-29; diseño aprobado por el fundador el 2026-12-29, DD-46; implementación en `feat/C-23-cash-close-apply`) · Prioridad **D1** · ✅ PQ-15 (DD-38)
 - **Scope**: Cierre de caja con arqueo ciego (US-042, US-043)
   - Flujo de cierre: **arqueo ciego** (se ingresa lo contado, con ayuda por denominación de billetes, antes de ver el esperado, DD-15), luego esperado, contado y diferencia; nota obligatoria si supera la tolerancia
   - Declaración opcional por medio no efectivo (lo que dicen MP, el banco o el posnet) y su diferencia (RN-CJ-10)
@@ -1064,7 +1064,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Tests: Vitest (arqueo y denominaciones), Playwright PC solo teclado: cierre con diferencia −300 y nota (ejemplo de 13 §6.2), cierre sin diferencia, venta rechazada tras el cierre
   - **Notas de C-17**: el orden del cierre cambió con DD-40 P1: declarar → nota sin ver la diferencia → cerrar → recién ahí el resumen. La RPC `close_cash_session(p_session_id, p_counted_cash, p_count_detail, p_declared_by_method, p_note)` devuelve la fila cerrada con `closing_snapshot`; `CJ-E05` llega sin montos y `CJ-E09` marca datos inválidos. El detalle de billetes valida con `countDetailTotalCents`
   - **Notas de C-22**: cuando otra persona cierra la caja, la pantalla abierta en otro celular cambia sola a "cerrada". Si ahí había un movimiento sin confirmar, el aviso manda a mirar una lista que ya no está: resolver ese texto acá. El monto propuesto para abrir ya sigue al último cierre mientras nadie lo toque.
-  - **Hallazgos de la prueba de C-22 (fundador, 2026-12-29; para la propuesta de C-23, todavía SIN aprobar)**:
+  - **Hallazgos de la prueba de C-22 (fundador, 2026-12-29; resueltos en DD-46)**:
     - "Debería haber en el cajón" quedó en −$ 11.600 y la pantalla no lo explica. Recomendación: un aviso **solo para `owner` y `manager`** que pida revisar el monto inicial o si falta cargar un aporte. El `employee` no debe verlo: le daría una pista del esperado antes de contar (DD-40).
     - La caja se abrió con el monto propuesto ($ 12.700) sin corregirlo. Observar si proponerlo invita a abrir sin contar.
 - **Dependencias**: C-22, C-17

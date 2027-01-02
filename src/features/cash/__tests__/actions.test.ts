@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocationContext, Role } from "@/features/tenancy";
 import { requireLocationContext } from "@/features/tenancy/server";
 import { createClient } from "@/shared/db/server";
+import { domainError } from "@/shared/lib/result";
 
 import {
+  closeCashSession,
   createCashSupplier,
   openCashSession,
   registerCashMovement,
@@ -485,4 +487,185 @@ describe("lo que vale para las cuatro acciones", () => {
       expect(logged()).not.toMatch(/Juan|7777|777731/);
     },
   );
+});
+
+describe("closeCashSession", () => {
+  const CLOSE = {
+    sessionId: SESSION,
+    countedCents: 1_270_000,
+    countDetail: null,
+    declaredByMethod: {},
+    note: null,
+  };
+  const close = (over: object = {}) =>
+    closeCashSession(LOCATION, { ...CLOSE, ...over });
+  const RPC = "rpc:close_cash_session";
+  // La fila entera que devuelve la base, con números que no están en otro lado.
+  const ROW = {
+    id: SESSION,
+    expected_cash: 17531.17,
+    cash_difference: -4831.17,
+    closing_snapshot: { breakdown: { expected_cash: 17531.17 } },
+  };
+  const session = (over: object = {}) =>
+    OK({ status: "open", closed_by: null, counted_cash: null, ...over });
+  const closedBy = (id: string, counted_cash: number | null = 12700) =>
+    session({ status: "closed", closed_by: id, counted_cash });
+  const BETO = { profiles: OK([{ id: "u-beto", full_name: "Beto" }]) };
+
+  it("cierra y devuelve solo el estado y el id: ningún número del cierre", async () => {
+    givenDatabase({ cash_sessions: session(), [RPC]: OK(ROW) });
+
+    const result = await close({
+      note: "  Vuelto  mal dado ",
+      declaredByMethod: { [SUPPLIER]: 0 },
+    });
+
+    expect(result).toStrictEqual({
+      ok: true,
+      value: { status: "closed", sessionId: SESSION },
+    });
+    expect(
+      has(queries.at(-1)!, "args", {
+        p_session_id: SESSION,
+        p_counted_cash: "12700.00",
+        p_declared_by_method: { [SUPPLIER]: 0 },
+        p_note: "Vuelto mal dado",
+      }),
+    ).toBe(true);
+    expect(revalidatePath).toHaveBeenCalledWith(`/l/${LOCATION}/caja`);
+  });
+
+  it("comprueba que la caja sea de ese local ANTES de cerrar", async () => {
+    givenDatabase({ cash_sessions: OK(null) });
+    expect(await close()).toMatchObject({ error: { code: "CJ-E07" } });
+    expect(queries).toHaveLength(1);
+    expect(has(queries[0]!, "eq", "id", SESSION)).toBe(true);
+    expect(has(queries[0]!, "eq", "location_id", LOCATION)).toBe(true);
+  });
+
+  it("suspendida: CJ-E07 sin tocar la base", async () => {
+    givenContext("owner", false);
+    expect(await close()).toMatchObject({ error: { code: "CJ-E07" } });
+    expect(queries).toHaveLength(0);
+  });
+
+  it.each([
+    ["contado negativo", { countedCents: -1 }, "countedCents"],
+    [
+      "detalle que no suma",
+      { countDetail: { denominations: [], looseCents: 1 } },
+      "countDetail",
+    ],
+    [
+      "declarado negativo",
+      { declaredByMethod: { [SUPPLIER]: -1 } },
+      "declaredByMethod",
+    ],
+    ["nota de 201", { note: "x".repeat(201) }, "note"],
+  ])("%s → CJ-E09 sin llamar a la base", async (_label, over, field) => {
+    expect(await close(over)).toMatchObject({
+      ok: false,
+      error: { code: "CJ-E09", details: { field } },
+    });
+    expect(queries).toHaveLength(0);
+  });
+
+  it("CJ-E05: sin montos ni signo, y la caja no se refresca", async () => {
+    givenDatabase({
+      cash_sessions: session(),
+      [RPC]: FAIL("22023", "CJ-E05", "Faltan 4831.17", "17531.17"),
+    });
+    const result = await close();
+    expect(result).toStrictEqual({ ok: false, error: domainError("CJ-E05") });
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [FAIL("22023", "CJ-E09"), "CJ-E09"],
+    [RLS, "CJ-E07"],
+    [FAIL("P0002"), "CJ-E07"],
+    [TIMEOUT, "CJ-E10"],
+  ])("%j → %s", async (answer, code) => {
+    givenDatabase({ cash_sessions: session(), [RPC]: answer });
+    expect(await close()).toMatchObject({ ok: false, error: { code } });
+  });
+
+  describe("la caja ya estaba cerrada (CJ-E04)", () => {
+    const given = (after: Response) =>
+      givenDatabase({
+        cash_sessions: [session(), after],
+        [RPC]: CLOSED,
+        ...BETO,
+      });
+
+    it("la misma persona con lo mismo contado: era un reintento", async () => {
+      given(closedBy("u-ana"));
+      expect(await close()).toStrictEqual({
+        ok: true,
+        value: { status: "closed", sessionId: SESSION },
+      });
+      expect(revalidatePath).toHaveBeenCalled();
+    });
+
+    it("la misma persona con otro conteo: no se guardó", async () => {
+      given(closedBy("u-ana", 13000));
+      expect(await close()).toStrictEqual({
+        ok: true,
+        value: {
+          status: "already_closed",
+          sessionId: SESSION,
+          closedByYou: true,
+          closedByName: null,
+          canSeeSummary: true,
+        },
+      });
+    });
+
+    it.each([
+      ["employee", false],
+      ["manager", true],
+    ] as const)(
+      "otra persona, aun con lo mismo contado: dice quién (%s)",
+      async (role, canSeeSummary) => {
+        givenContext(role);
+        given(closedBy("u-beto"));
+        expect(await close()).toStrictEqual({
+          ok: true,
+          value: {
+            status: "already_closed",
+            sessionId: SESSION,
+            closedByYou: false,
+            closedByName: "Beto",
+            canSeeSummary,
+          },
+        });
+        expect(revalidatePath).toHaveBeenCalled();
+      },
+    );
+
+    it("un cierre forzado propio no es el reintento de este conteo", async () => {
+      given(closedBy("u-ana", null));
+      expect(await close({ countedCents: 0 })).toMatchObject({
+        value: { status: "already_closed" },
+      });
+    });
+
+    it("si no se puede saber quién la cerró, CJ-E10", async () => {
+      given(TIMEOUT);
+      expect(await close()).toMatchObject({ error: { code: "CJ-E10" } });
+    });
+  });
+
+  it("el log no lleva montos, notas ni nombres", async () => {
+    givenDatabase({
+      cash_sessions: session(),
+      [RPC]: FAIL("XX000", null, "contado 12700 de Beto", "Vuelto mal dado"),
+    });
+    await close({ note: "Vuelto mal dado" });
+    expect(consoleError).toHaveBeenCalledOnce();
+    expect(logged()).toContain("closeCashSession");
+    expect(logged()).not.toMatch(/12700|1270000|Vuelto|Beto/);
+  });
 });
