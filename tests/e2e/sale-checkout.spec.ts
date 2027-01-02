@@ -243,6 +243,105 @@ test("un medio desactivado durante el cobro se señala y se elige otro sin perde
   ]);
 });
 
+test("paga una parte en efectivo: el botón lleva al monto y el resto pasa a efectivo", async ({
+  page,
+  tenant,
+  admin,
+}) => {
+  const shop = await shopWithCart(page, admin, tenant);
+  await openCheckout(page);
+  await button(page, MERCADO_PAGO).click();
+  await button(page, "Paga una parte en efectivo").click();
+  const amount = page.getByLabel(MERCADO_PAGO, { exact: true });
+  await expect(amount).toBeFocused();
+  await expect(panel(page)).toContainText("El resto va en efectivo");
+  await page.keyboard.type("1800", { delay: 50 });
+  await expect(panel(page)).toContainText("700,00");
+
+  // Con lugar para otro, se suma; y el efectivo sigue siendo el resto.
+  await button(page, "Débito").click();
+  await page.getByLabel("Débito", { exact: true }).fill("200");
+  await button(page, "Confirmar").click();
+  await expect(registeredSale(page)).toBeVisible();
+  expect(await salesOf(admin, shop)).toMatchObject([
+    {
+      total: 2500,
+      payments: [
+        { method_kind: "cash", amount: 500 },
+        { method_kind: "debit_card", amount: 200 },
+        { method_kind: "qr_wallet", amount: 1800 },
+      ],
+    },
+  ]);
+});
+
+test.describe("el atrás del celular y del navegador", () => {
+  test("retrocede de a un paso y no sale de Vender", async ({
+    page,
+    tenant,
+    admin,
+  }) => {
+    const shop = await shopWithCart(page, admin, tenant);
+    const id = await savedSaleId(page, shop.person, 2);
+    await openCheckout(page);
+    await button(page, MERCADO_PAGO).click();
+    await expect(page.getByLabel(MERCADO_PAGO, { exact: true })).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByLabel(MERCADO_PAGO, { exact: true })).toHaveCount(0);
+    await expect(received(page)).toBeVisible();
+
+    await page.goBack();
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page).toHaveURL(shop.url);
+    await expect(saleLines(page)).toHaveCount(2);
+    expect(await savedSaleId(page, shop.person, 2)).toBe(id);
+
+    // Después de volver, el cobro anda igual que la primera vez.
+    await openCheckout(page);
+    await button(page, "Confirmar").click();
+    await expect(registeredSale(page)).toBeVisible();
+    expect(await salesOf(admin, shop)).toMatchObject([
+      { id, payments: [{ method_kind: "cash", amount: 2500 }] },
+    ]);
+  });
+
+  test("sin respuesta no sale ni pierde la venta, y después de cobrar no vuelve al cobro", async ({
+    page,
+    tenant,
+    admin,
+  }) => {
+    const shop = await shopWithCart(page, admin, tenant);
+    let lost = 0;
+    await page.route(shop.url, async (route) => {
+      if (!isRegister(route.request()) || lost > 0) return route.fallback();
+      lost += 1;
+      await route.fetch();
+      await route.abort("connectionreset");
+    });
+    await openCheckout(page);
+    await button(page, "Débito").click();
+    await button(page, "Confirmar").click();
+    await expect(page.getByText(UNKNOWN)).toBeVisible();
+    for (let press = 0; press < 3; press++) await page.goBack();
+    await expect(page.getByText(UNKNOWN)).toBeVisible();
+    await expect(page).toHaveURL(shop.url);
+
+    await button(page, "Reintentar").click();
+    await expect(registeredSale(page)).toBeInViewport();
+    expect(await salesOf(admin, shop)).toHaveLength(1);
+
+    // Un atrás más es el de siempre: sale de Vender, sin mostrar ese cobro.
+    await expect
+      .poll(() => page.evaluate(() => "saleStep" in window.history.state))
+      .toBe(false);
+    await expect(registeredSale(page)).toBeInViewport();
+    await page.goBack();
+    await expect(panel(page)).toHaveCount(0);
+    expect(await salesOf(admin, shop)).toHaveLength(1);
+  });
+});
+
 test.describe("una sola venta en la base", () => {
   test("doble toque en Confirmar", async ({ page, tenant, admin }) => {
     const shop = await shopWithCart(page, admin, tenant);
@@ -404,6 +503,16 @@ test("360 px: el último producto se ve, y el cobro entra sin desplazar de costa
         (await topOf(button(page, "Confirmar"))) - (await topOf(debit)),
     )
     .toBeGreaterThanOrEqual(52);
+  // Cómo repartir el pago se ve sin deslizar: el botón y el efectivo en $ 0.
+  const split = button(page, "Paga una parte en efectivo");
+  const noCash = panel(page).getByText("Efectivo", { exact: true }).last();
+  for (const visible of [debit, split, noCash]) {
+    const box = await visible.boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(
+      await topOf(button(page, "Confirmar")),
+    );
+    await expect(visible).toBeInViewport({ ratio: 1 });
+  }
   // Al escribir aparece el efectivo debajo, y el campo no se mueve de su lugar.
   await debit.tap();
   const before = await topOf(debit);
