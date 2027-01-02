@@ -1,11 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Entrar al cobro y volver
-"Cobrar" o `F9` SHALL abrir el cobro dentro de la pantalla de venta si el carrito tiene líneas y un total mayor que 0. Sin líneas, el botón "Cobrar" MUST verse y estar deshabilitado, y `F9` MUST avisar que la venta no tiene productos. Con un código todavía buscándose MUST NOT abrirlo y MUST avisarlo. En el cobro, las líneas MUST verse sin controles para cambiarlas. "Volver" o `Esc` SHALL volver al carrito, sin cambiar sus líneas ni su `id`, y MUST descartar los pagos cargados. El cobro a medio cargar MUST NOT guardarse en el dispositivo.
+"Cobrar" o `F9` SHALL abrir el cobro dentro de la pantalla de venta si el carrito tiene líneas y un total mayor que 0. Sin líneas, el botón "Cobrar" MUST verse y estar deshabilitado, y `F9` MUST avisar que la venta no tiene productos. Con un código todavía buscándose MUST NOT abrirlo y MUST avisarlo. En el cobro, las líneas MUST verse sin controles para cambiarlas. "Volver", `Esc` con el foco en el panel y el "atrás" del celular o del navegador SHALL retroceder un solo paso: con pagos no efectivos cargados MUST quitar el último y seguir en el cobro; sin ellos MUST volver al carrito, sin cambiar sus líneas ni su `id`. El cobro a medio cargar MUST NOT guardarse en el dispositivo.
+
+#### Scenario: Volver un paso
+- **WHEN** en una venta de $ 8.000 se elige Mercado Pago y se toca "Volver"
+- **THEN** sigue abierto el cobro, sin Mercado Pago y con el efectivo en $ 8.000
 
 #### Scenario: Volver al carrito
-- **WHEN** se abre el cobro de una venta de $ 8.000, se agrega Mercado Pago y se vuelve
+- **WHEN** se abre el cobro, no se carga ningún medio y se toca "Volver"
 - **THEN** el carrito tiene las mismas líneas y el mismo `id`, y al cobrar otra vez arranca todo en efectivo
+
+#### Scenario: "Atrás" del celular
+- **WHEN** en el cobro con Mercado Pago cargado se aprieta "atrás" dos veces
+- **THEN** la primera quita Mercado Pago, la segunda vuelve al carrito, y Vender sigue abierto con la misma venta
 
 #### Scenario: Venta vacía
 - **WHEN** se abre Vender sin productos cargados
@@ -19,8 +27,29 @@
 - **WHEN** se recarga la página con el cobro abierto y sin confirmar
 - **THEN** se ve el carrito con sus líneas y no se mandó ninguna venta
 
+### Requirement: "Atrás" no interrumpe un envío
+Con la venta mandándose, sin respuesta o con la caja cerrada, el "atrás" del celular o del navegador MUST NOT sacar de la pantalla, cancelar el envío ni cambiar la venta. Con una pregunta abierta en el cobro o en el envío, "atrás" SHALL cerrarla sin aceptarla. Registrada la venta, "atrás" MUST NOT volver a mostrar su cobro.
+
+#### Scenario: "Atrás" sin respuesta
+- **WHEN** se ve "No sabemos si la venta se registró" y se aprieta "atrás"
+- **THEN** se sigue viendo lo mismo, con "Reintentar", y al reintentar queda una sola venta
+
+#### Scenario: "Atrás" después de cobrar
+- **WHEN** la venta se registró y se aprieta "atrás"
+- **THEN** no aparece el cobro de esa venta
+
 ### Requirement: Medios de pago del cobro
 El cobro SHALL arrancar con el efectivo por el total (RN-PA-06) y ofrecer los medios activos en su orden. Elegir un medio no efectivo SHALL agregarlo por lo que falta y permitir corregir su monto o quitarlo; el efectivo MUST ser siempre el resto y MUST NOT poder escribirse. Un monto que supera lo pendiente MUST rechazarse con `PA-E02` sin cambiar el pago. Con un pendiente mayor que 0, "Confirmar" MUST estar deshabilitado y MUST verse cuánto falta (RN-PA-01).
+
+Cuando los otros medios cubren todo, la pantalla MUST mostrar cómo repartir el pago: el efectivo queda a la vista en $ 0, los medios siguen habilitados y, si hay efectivo activo, el último pago ofrece el botón "Paga una parte en efectivo". Ese botón, o elegir efectivo, SHALL llevar al monto de ese pago, seleccionado y con la indicación de que el resto va en efectivo. Elegir otro medio SHALL llevar al mismo monto y decir que hay que bajarlo para sumar otro; MUST NOT agregar un pago en $ 0. A 360×640, el monto, el botón y el efectivo MUST verse sin deslizar apenas se elige el medio.
+
+#### Scenario: Paga una parte en efectivo
+- **WHEN** en una venta de $ 8.000 se elige Mercado Pago, se toca "Paga una parte en efectivo" y se escribe $ 5.000
+- **THEN** quedan Mercado Pago $ 5.000 y efectivo $ 3.000, y se puede confirmar
+
+#### Scenario: Otro medio con todo cubierto
+- **WHEN** Mercado Pago cubre todo el total y se toca Débito
+- **THEN** no se agrega Débito, el foco queda en el monto de Mercado Pago y se dice que hay que bajarlo
 
 #### Scenario: Mitad Mercado Pago y mitad efectivo
 - **WHEN** en una venta de $ 8.000 se elige Mercado Pago, se corrige a $ 4.000 y se marca que entregó $ 5.000
@@ -39,7 +68,7 @@ El cobro SHALL arrancar con el efectivo por el total (RN-PA-06) y ofrecer los me
 - **THEN** el cobro arranca con todo pendiente y "Confirmar" deshabilitado
 
 ### Requirement: Efectivo entregado y vuelto
-Con un monto en efectivo mayor que 0, el cobro SHALL ofrecer "Entregó" como campo opcional y botones de $ 1.000, $ 2.000, $ 10.000 y $ 20.000 que suman a lo entregado, más "Borrar". Vacío MUST valer como pago justo. El vuelto MUST mostrarse destacado y MUST anunciarse a los lectores de pantalla. Si lo entregado no alcanza MUST verse cuánto falta y MUST NOT poder confirmarse (RN-PA-05). Con el efectivo en 0, el bloque MUST NOT mostrarse.
+Con un monto en efectivo mayor que 0, el cobro SHALL ofrecer "Entregó" como campo opcional y botones de $ 1.000, $ 2.000, $ 10.000 y $ 20.000 que suman a lo entregado, más "Borrar". Vacío MUST valer como pago justo. El vuelto MUST mostrarse destacado y MUST anunciarse a los lectores de pantalla. Si lo entregado no alcanza MUST verse cuánto falta y MUST NOT poder confirmarse (RN-PA-05). Con el efectivo en 0, MUST verse solo su monto, sin "Entregó" ni billetes.
 
 #### Scenario: Paga con un billete mayor
 - **WHEN** en una venta de $ 3.500 en efectivo se escribe que entregó $ 5.000
@@ -69,7 +98,7 @@ Cada pago no efectivo SHALL tener un campo de referencia de hasta 100 caracteres
 - **THEN** la venta se registra
 
 ### Requirement: Cobrar solo con el teclado
-En la PC el cobro SHALL poder completarse sin mouse. Al abrirse, el foco MUST estar en el panel del cobro: `1` a `9` eligen el medio según `paymentMethodSlots`, `Enter` confirma si no falta nada y `Esc` vuelve al carrito. Elegir efectivo MUST llevar el foco a "Entregó"; elegir otro medio, a su monto, con el texto seleccionado. En un campo, los dígitos MUST escribir en él, y `Enter` MUST aceptar el monto y devolver el foco al panel. Una tecla `Enter` mantenida MUST NOT confirmar. Con puntero táctil MUST NOT enfocarse ningún campo solo al abrir.
+En la PC el cobro SHALL poder completarse sin mouse. Al abrirse, el foco MUST estar en el panel del cobro: `1` a `9` eligen el medio según `paymentMethodSlots`, `Enter` confirma si no falta nada y `Esc` retrocede un paso. Elegir efectivo MUST llevar el foco a "Entregó", salvo que los otros medios cubran todo; elegir otro medio, a su monto, con el texto seleccionado. En un campo, los dígitos MUST escribir en él, y `Enter` MUST aceptar el monto y devolver el foco al panel. Una tecla `Enter` mantenida MUST NOT confirmar. Con puntero táctil MUST NOT enfocarse ningún campo solo al abrir.
 
 #### Scenario: Efectivo con vuelto
 - **WHEN** en una venta de $ 3.500 se tocan `F9`, `1`, `5000`, `Enter` y `Enter`
