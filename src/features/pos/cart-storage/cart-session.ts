@@ -3,13 +3,14 @@ import { newSaleId } from "@/shared/lib/ids";
 import { openCart } from "../domain/cart";
 import type { Cart } from "../domain/cart";
 import { staleCartSince } from "../domain/stored-cart";
-import type { CartScope } from "../domain/stored-cart";
+import type { CartScope, SavedSale } from "../domain/stored-cart";
 import { onCartsCleared } from "./cart-channel";
 import { acquireCartLock, browserLocks } from "./cart-lock";
 import type { CartLocks, LockResult } from "./cart-lock";
 import { createCartStore } from "./cart-store";
 import type { CartStore } from "./cart-store";
 import { setUnsavedSale } from "./unsaved-sale";
+import type { UnsavedSale } from "./unsaved-sale";
 
 // La venta en curso en ESTA pestaña (C-19, design D5 a D7): la recupera, la guarda en
 // cada cambio y la suelta cuando deja de ser suya. No sabe de React: la pantalla la
@@ -17,7 +18,9 @@ import { setUnsavedSale } from "./unsaved-sale";
 //
 // Cómo se usa: con `ready`, la pantalla arma su reducer con `cart` (y `epoch` como
 // `key`, para empezar de cero si la venta se volvió a tomar) y llama a `save` con cada
-// carrito nuevo. En cualquier otro estado NO tiene que haber un carrito en memoria.
+// carrito nuevo. Antes de mandar una venta, `saveSale` guarda el envío y dice si se
+// puede mandar (C-20, D4). En cualquier otro estado NO tiene que haber un carrito en
+// memoria.
 
 export type CartSessionSnapshot =
   | { readonly status: "loading" }
@@ -27,6 +30,10 @@ export type CartSessionSnapshot =
       readonly epoch: number;
       /** El carrito con el que se abrió; los cambios los tiene la pantalla. */
       readonly cart: Cart;
+      /** El envío que quedó sin respuesta: se retoma en lugar del carrito (C-20). */
+      readonly pending: SavedSale["pending"];
+      /** La venta puede estar registrada. */
+      readonly uncertain: boolean;
       /** Hora del último cambio, si hay que preguntar "¿seguís con esta venta?". */
       readonly staleSince: number | null;
       /** `false`: la venta sigue solo en memoria; se pierde al cerrar la pantalla. */
@@ -37,13 +44,25 @@ export type CartSessionSnapshot =
   /** Se cerró la sesión en este aparato: el carrito se borró. */
   | { readonly status: "signed_out" };
 
+export type SaveResult =
+  | "saved"
+  /** El dispositivo no pudo guardar, pero la venta sigue siendo de esta pestaña. */
+  | "not_saved"
+  /** Otra pestaña tomó la venta o se cerró la sesión: no hay que mandarla. */
+  | "lost";
+
 export type CartSession = {
   getSnapshot(): CartSessionSnapshot;
   subscribe(listener: () => void): () => void;
   /** Toma la venta si está libre. No hace nada si ya la tiene. */
   start(): void;
-  /** Guarda un cambio. Sin la venta en esta pestaña, no hace nada. */
+  /**
+   * Guarda un cambio del carrito y conserva lo que se sabe de su envío, salvo que sea
+   * otra venta. Sin la venta en esta pestaña, no hace nada.
+   */
   save(cart: Cart): void;
+  /** Guarda el carrito con su envío, y contesta cuando terminó de escribirse. */
+  saveSale(sale: SavedSale): Promise<SaveResult>;
   /** "Usar acá": se la saca a la otra pestaña y lee lo último guardado. */
   takeOver(): void;
   /** La pantalla se cerró: termina de guardar y suelta la venta. Se puede reabrir. */
@@ -90,9 +109,25 @@ type Tenure = {
   owner: string | null;
   release: () => void;
   memoryOnly: boolean;
-  lastCart: Cart | null;
+  /** Lo último que se pidió guardar, y cómo salió. */
+  last: {
+    readonly sale: SavedSale;
+    /** `null` si falló: guardar lo mismo otra vez vuelve a probar. */
+    readonly result: Promise<SaveResult> | null;
+  } | null;
   readonly pending: Set<Promise<unknown>>;
 };
+
+function isSameSale(a: SavedSale, b: SavedSale): boolean {
+  return (
+    a.cart === b.cart && a.pending === b.pending && a.uncertain === b.uncertain
+  );
+}
+
+function unsavedKind(sale: SavedSale): UnsavedSale | null {
+  if (sale.pending !== null || sale.uncertain) return "unconfirmed";
+  return sale.cart.lines.length > 0 ? "unpaid" : null;
+}
 
 export function createCartSession(
   scope: CartScope,
@@ -119,7 +154,7 @@ export function createCartSession(
 
   function setSaved(mine: Tenure, saved: boolean): void {
     if (!mine.active || snapshot.status !== "ready") return;
-    if (saved) setUnsavedSale(false);
+    if (saved) setUnsavedSale(null);
     if (snapshot.saved !== saved) publish({ ...snapshot, saved });
   }
 
@@ -137,12 +172,12 @@ export function createCartSession(
   function lose(mine: Tenure, status: "elsewhere" | "signed_out"): void {
     if (mine.lost) return;
     mine.lost = true;
-    mine.lastCart = null;
+    mine.last = null;
     mine.release();
     if (!mine.active) return;
     mine.active = false;
     tenure = null;
-    setUnsavedSale(false);
+    setUnsavedSale(null);
     publish({ status });
   }
 
@@ -160,7 +195,7 @@ export function createCartSession(
       owner: null,
       release: () => {},
       memoryOnly: false,
-      lastCart: null,
+      last: null,
       pending: new Set(),
     };
     tenure = mine;
@@ -180,7 +215,12 @@ export function createCartSession(
     if (lock.kind === "busy") return lose(mine, "elsewhere");
 
     const fresh = openCart(newId());
-    let opened = { cart: fresh, updatedAt: now() };
+    let opened: SavedSale & { readonly updatedAt: number } = {
+      cart: fresh,
+      pending: null,
+      uncertain: false,
+      updatedAt: now(),
+    };
     const claiming = withTimeout(
       store.claim(scope, mine.owner, fresh, opened.updatedAt),
       timeoutMs,
@@ -195,15 +235,62 @@ export function createCartSession(
     }
     if (!mine.active) return;
 
-    mine.lastCart = opened.cart;
+    const { cart, pending, uncertain, updatedAt } = opened;
+    mine.last = {
+      sale: { cart, pending, uncertain },
+      result: Promise.resolve(mine.memoryOnly ? "not_saved" : "saved"),
+    };
     epoch += 1;
     publish({
       status: "ready",
       epoch,
-      cart: opened.cart,
-      staleSince: staleCartSince(opened.cart, opened.updatedAt, now()),
+      cart,
+      pending,
+      uncertain,
+      staleSince: staleCartSince(cart, updatedAt, now()),
       saved: !mine.memoryOnly,
     });
+  }
+
+  function saveSale(sale: SavedSale): Promise<SaveResult> {
+    const mine = tenure;
+    if (mine === null || snapshot.status !== "ready") {
+      return Promise.resolve("lost");
+    }
+    // Abrir la pantalla no es un cambio: no toca la hora de lo guardado.
+    const { last } = mine;
+    if (last?.result && isSameSale(sale, last.sale)) return last.result;
+    setUnsavedSale(unsavedKind(sale));
+    const result = mine.memoryOnly
+      ? Promise.resolve<SaveResult>("not_saved")
+      : write(mine, sale);
+    mine.last = { sale, result };
+    return result;
+  }
+
+  function write(mine: Tenure, sale: SavedSale): Promise<SaveResult> {
+    // Sin esperar al anterior: IndexedDB corre las transacciones en el orden en que
+    // se piden, así que lo último guardado es siempre el último cambio.
+    const saving = withTimeout(
+      store.save(scope, mine.owner, sale, now(), () => !mine.lost),
+      timeoutMs,
+    ).then<SaveResult, SaveResult>(
+      (outcome) => {
+        if (outcome === "taken") lose(mine, "elsewhere");
+        else if (outcome === "cleared") lose(mine, "signed_out");
+        else if (outcome === "saved" && mine.last?.sale === sale) {
+          setSaved(mine, true);
+        }
+        return outcome === "saved" ? "saved" : "lost";
+      },
+      () => {
+        setSaved(mine, false);
+        if (mine.last?.sale === sale) mine.last = { sale, result: null };
+        return mine.lost ? "lost" : "not_saved";
+      },
+    );
+    track(mine, saving);
+    return saving;
   }
 
   return {
@@ -223,29 +310,16 @@ export function createCartSession(
     },
 
     save(cart) {
-      const mine = tenure;
-      if (mine === null || snapshot.status !== "ready") return;
-      // Abrir la pantalla no es un cambio: no toca la hora de lo guardado.
-      if (cart === mine.lastCart) return;
-      mine.lastCart = cart;
-      setUnsavedSale(cart.lines.length > 0);
-      if (mine.memoryOnly) return;
-
-      // Sin esperar al anterior: IndexedDB corre las transacciones en el orden en que
-      // se piden, así que lo último guardado es siempre el último cambio.
-      const saving = withTimeout(
-        store.save(scope, mine.owner, cart, now(), () => !mine.lost),
-        timeoutMs,
-      ).then(
-        (outcome) => {
-          if (outcome === "taken") lose(mine, "elsewhere");
-          else if (outcome === "cleared") lose(mine, "signed_out");
-          else if (mine.lastCart === cart) setSaved(mine, true);
-        },
-        () => setSaved(mine, false),
-      );
-      track(mine, saving);
+      const known = tenure?.last?.sale;
+      const isSameId = known?.cart.saleId === cart.saleId;
+      void saveSale({
+        cart,
+        pending: isSameId ? known.pending : null,
+        uncertain: isSameId && known.uncertain,
+      });
     },
+
+    saveSale,
 
     dispose() {
       const mine = tenure;
@@ -255,7 +329,7 @@ export function createCartSession(
       stopListening = null;
       if (mine === null) return;
       mine.active = false;
-      setUnsavedSale(false);
+      setUnsavedSale(null);
       // El último cambio se guarda aunque la pantalla se cierre enseguida; recién
       // después otra pestaña puede tomar la venta.
       void Promise.allSettled(mine.pending).then(() => {

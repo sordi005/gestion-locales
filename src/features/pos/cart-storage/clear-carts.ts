@@ -1,12 +1,14 @@
 import { announceCartsCleared } from "./cart-channel";
 import { CART_STORE_NAME, openCartDb } from "./cart-db";
-import { hasUnsavedSale } from "./unsaved-sale";
+import { unsavedSale } from "./unsaved-sale";
 
 // El carrito frente al cierre de sesión (C-19, design D7). Se carga en TODAS las
 // páginas por `../logout-cleanup.ts`: nada de Zod, del dominio ni de la pantalla.
 
 const UNPAID_SALE_WARNING =
   "Hay una venta sin cobrar en este dispositivo. Si cerrás sesión, se pierde.";
+const UNCONFIRMED_SALE_WARNING =
+  "Hay una venta que puede no haberse registrado. Si cerrás sesión, no se puede volver a mandar desde este dispositivo.";
 
 /**
  * `logout`: la persona tocó "Cerrar sesión". Se borran TODOS los carritos del aparato
@@ -40,14 +42,39 @@ function hasLines(row: unknown): boolean {
   );
 }
 
-/** Qué avisar antes de cerrar sesión, sin decir qué productos hay ni de quién son. */
-export async function unpaidSaleWarning(): Promise<string | null> {
-  if (hasUnsavedSale()) return UNPAID_SALE_WARNING;
+/** Tiene un envío sin respuesta definitiva (C-20): pendiente o incierto. */
+function isUnconfirmed(row: unknown): boolean {
+  if (typeof row !== "object" || row === null) return false;
+  return (
+    ("pending" in row && row.pending !== null) ||
+    ("uncertain" in row && row.uncertain !== false)
+  );
+}
+
+async function savedRows(): Promise<unknown[]> {
   const db = await openCartDb();
   try {
-    const rows: unknown[] = await db.getAll(CART_STORE_NAME);
-    return rows.some(hasLines) ? UNPAID_SALE_WARNING : null;
+    return await db.getAll(CART_STORE_NAME);
   } finally {
     db.close();
   }
+}
+
+/**
+ * Qué avisar antes de cerrar sesión, sin decir qué productos hay ni de quién son. Una
+ * venta sin confirmar pesa más que una sin cobrar: puede haber plata de por medio.
+ */
+export async function unpaidSaleWarning(): Promise<string | null> {
+  const unsaved = unsavedSale();
+  if (unsaved === "unconfirmed") return UNCONFIRMED_SALE_WARNING;
+  let rows: unknown[];
+  try {
+    rows = await savedRows();
+  } catch (error) {
+    // Sin la base se avisa igual por lo que hay en memoria.
+    if (unsaved !== null) return UNPAID_SALE_WARNING;
+    throw error;
+  }
+  if (rows.some(isUnconfirmed)) return UNCONFIRMED_SALE_WARNING;
+  return unsaved !== null || rows.some(hasLines) ? UNPAID_SALE_WARNING : null;
 }

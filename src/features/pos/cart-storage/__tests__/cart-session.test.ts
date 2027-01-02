@@ -3,7 +3,9 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { openCart } from "../../domain/cart";
 import { STALE_CART_MS } from "../../domain/stored-cart";
+import { CART_STORE_NAME, openCartDb } from "../cart-db";
 import { createCartSession } from "../cart-session";
 import type { CartSessionOptions, CartSessionSnapshot } from "../cart-session";
 import { createCartStore } from "../cart-store";
@@ -13,8 +15,10 @@ import {
   ANA_OTRO_LOCAL,
   BETO,
   createFakeLocks,
+  payloadFor,
   rawRows,
   saleId,
+  unsent,
   withProducts,
 } from "./support";
 
@@ -350,4 +354,153 @@ it("no suelta la venta con una lectura a medio hacer: la siguiente pestaña la t
   second.save(withProducts(cart, 1));
   await settle();
   expect(second.getSnapshot()).toMatchObject({ status: "ready", saved: true });
+});
+
+describe("guardar el envío antes de mandarlo (C-20, D4)", () => {
+  async function toSend(session: Session) {
+    const cart = await sell(session, 1);
+    return { cart, pending: payloadFor(cart), uncertain: false };
+  }
+
+  it("avisa cuando ya quedó en la base, y al recargar está el mismo envío", async () => {
+    const session = open();
+    const sale = await toSend(session);
+
+    expect(await session.saveSale(sale)).toBe("saved");
+    expect(await rawRows()).toEqual([expect.objectContaining(sale)]);
+    session.dispose();
+
+    expect(await ready(open())).toMatchObject({ ...sale, uncertain: true });
+  });
+
+  it("sin envío, la pantalla abre sin nada pendiente", async () => {
+    expect(await ready(open())).toMatchObject({
+      pending: null,
+      uncertain: false,
+    });
+  });
+
+  it("si otra pestaña tomó la venta, dice que se perdió: no hay que mandarla", async () => {
+    const session = open();
+    const sale = await toSend(session);
+    await createCartStore().claim(ANA, "otra", sale.cart, 0);
+
+    expect(await session.saveSale(sale)).toBe("lost");
+    expect(session.getSnapshot().status).toBe("elsewhere");
+    expect(await session.saveSale(sale)).toBe("lost");
+    expect(JSON.stringify(await rawRows())).not.toContain("Marta");
+  });
+
+  it("si se cerró la sesión, también", async () => {
+    const session = open();
+    const sale = await toSend(session);
+    const db = await openCartDb();
+    await db.clear(CART_STORE_NAME);
+    db.close();
+
+    expect(await session.saveSale(sale)).toBe("lost");
+    expect(session.getSnapshot().status).toBe("signed_out");
+    expect(await rawRows()).toEqual([]);
+  });
+
+  it.each<[string, () => ReturnType<CartStore["save"]>]>([
+    ["falla", () => Promise.reject(new Error("sin lugar"))],
+    ["se cuelga", () => new Promise(() => {})],
+  ])(
+    "si guardar %s, lo dice y la venta sigue en esta pestaña",
+    async (_n, broken) => {
+      const real = createCartStore();
+      const save = vi.fn<CartStore["save"]>(real.save);
+      const session = open(ANA, {
+        store: { ...real, save },
+        storageTimeoutMs: 200,
+      });
+      const sale = await toSend(session);
+      save.mockImplementationOnce(broken);
+
+      expect(await session.saveSale(sale)).toBe("not_saved");
+      expect(session.getSnapshot()).toMatchObject({
+        status: "ready",
+        saved: false,
+      });
+
+      // Reintentar lo mismo vuelve a probar.
+      expect(await session.saveSale(sale)).toBe("saved");
+      expect(session.getSnapshot()).toMatchObject({ saved: true });
+    },
+  );
+
+  it("si no se pudo leer al abrir, no se guarda pero se puede mandar", async () => {
+    const session = open(ANA, {
+      store: storeWith({ claim: () => Promise.reject(new Error("x")) }),
+    });
+    const { cart } = await ready(session);
+    const sold = withProducts(cart, 1);
+
+    expect(
+      await session.saveSale({
+        cart: sold,
+        pending: payloadFor(sold),
+        uncertain: false,
+      }),
+    ).toBe("not_saved");
+  });
+
+  it("guardar dos veces lo mismo escribe una sola y contesta igual", async () => {
+    const real = createCartStore();
+    const save = vi.fn<CartStore["save"]>(real.save);
+    const session = open(ANA, { store: { ...real, save } });
+    const sale = await toSend(session);
+    save.mockClear();
+
+    expect(
+      await Promise.all([
+        session.saveSale(sale),
+        session.saveSale({ ...sale }),
+      ]),
+    ).toEqual(["saved", "saved"]);
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("cambiar una línea conserva que la venta es incierta", async () => {
+    const session = open();
+    const { cart } = await toSend(session);
+    await session.saveSale({ cart, pending: null, uncertain: true });
+
+    const corrected = withProducts(cart, 1);
+    session.save(corrected);
+    session.dispose();
+
+    expect(await ready(open())).toMatchObject({
+      cart: corrected,
+      uncertain: true,
+    });
+  });
+
+  it("si falló guardar el envío, el cambio siguiente no olvida que es incierta", async () => {
+    const real = createCartStore();
+    const save = vi.fn<CartStore["save"]>(real.save);
+    const session = open(ANA, { store: { ...real, save } });
+    const { cart } = await toSend(session);
+    save.mockRejectedValueOnce(new Error("sin lugar"));
+    await session.saveSale({ cart, pending: null, uncertain: true });
+
+    session.save(withProducts(cart, 1));
+    session.dispose();
+
+    expect(await ready(open())).toMatchObject({ uncertain: true });
+  });
+
+  it("con la venta nueva no queda nada del envío: ni la referencia", async () => {
+    const session = open();
+    await session.saveSale(await toSend(session));
+    expect(JSON.stringify(await rawRows())).toContain("Marta");
+
+    const next = openCart(saleId(99));
+    session.save(next);
+    await vi.waitFor(async () =>
+      expect(await rawRows()).toEqual([expect.objectContaining(unsent(next))]),
+    );
+    expect(JSON.stringify(await rawRows())).not.toContain("Marta");
+  });
 });

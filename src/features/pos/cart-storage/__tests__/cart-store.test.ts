@@ -12,9 +12,11 @@ import {
   ANA_OTRO_LOCAL,
   BETO,
   cartOf,
+  payloadFor,
   putRaw,
   rawRows,
   saleId,
+  unsent,
 } from "./support";
 
 // Spec pos-cart-storage "Carrito guardado por persona y local" (tareas 2.1 y 2.2) y
@@ -32,7 +34,7 @@ describe("guardar y leer", () => {
     const store = createCartStore();
 
     expect(await store.claim(ANA, "p1", fresh(), T0)).toEqual({
-      cart: fresh(),
+      ...unsent(fresh()),
       updatedAt: T0,
     });
     expect(await rawRows()).toHaveLength(1);
@@ -42,11 +44,13 @@ describe("guardar y leer", () => {
     const before = createCartStore();
     const { cart } = await before.claim(ANA, "p1", openCart(saleId(1)), T0);
     expect(cart.saleId).toBe(saleId(1));
-    expect(await before.save(ANA, "p1", cartOf(1, 3), T0 + 5)).toBe("saved");
+    expect(await before.save(ANA, "p1", unsent(cartOf(1, 3)), T0 + 5)).toBe(
+      "saved",
+    );
     before.close();
 
     expect(await createCartStore().claim(ANA, "p2", fresh(), T0 + 100)).toEqual(
-      { cart: cartOf(1, 3), updatedAt: T0 + 5 },
+      { ...unsent(cartOf(1, 3)), updatedAt: T0 + 5 },
     );
   });
 
@@ -56,7 +60,7 @@ describe("guardar y leer", () => {
 
     await Promise.all(
       Array.from({ length: 20 }, (_, i) =>
-        store.save(ANA, "p1", cartOf(1, i + 1), T0 + i),
+        store.save(ANA, "p1", unsent(cartOf(1, i + 1)), T0 + i),
       ),
     );
 
@@ -67,7 +71,7 @@ describe("guardar y leer", () => {
   it("otra persona y otro local no lo ven, y no lo pisan", async () => {
     const store = createCartStore();
     await store.claim(ANA, "p1", openCart(saleId(1)), T0);
-    await store.save(ANA, "p1", cartOf(1, 2), T0);
+    await store.save(ANA, "p1", unsent(cartOf(1, 2)), T0);
 
     for (const scope of [BETO, ANA_OTRO_LOCAL]) {
       expect((await store.claim(scope, "p1", fresh(), T0)).cart).toEqual(
@@ -80,6 +84,58 @@ describe("guardar y leer", () => {
     );
   });
 });
+
+describe("el envío sin respuesta (C-20)", () => {
+  it("al volver a abrir está, tal cual, y la fila de la versión 1 sigue sirviendo", async () => {
+    const store = createCartStore();
+    const cart = cartOf(1, 1);
+    const pending = payloadFor(cart);
+    await store.claim(ANA, "p1", openCart(saleId(1)), T0);
+    await store.save(ANA, "p1", { cart, pending, uncertain: true }, T0);
+    expect(await store.claim(ANA, "p2", fresh(), T0)).toEqual({
+      cart,
+      pending,
+      uncertain: true,
+      updatedAt: T0,
+    });
+
+    await putRaw(BETO, {
+      ...BETO,
+      version: 1,
+      cart,
+      updatedAt: T0,
+      holder: null,
+    });
+    expect(await store.claim(BETO, "p1", fresh(), T0 + 9)).toEqual({
+      ...unsent(cart),
+      updatedAt: T0,
+    });
+  });
+
+  it("un envío dañado se guarda como incierto: volver a abrir no lo olvida", async () => {
+    const store = createCartStore();
+    const cart = cartOf(1, 1);
+    await putRawRow(store, { ...unsent(cart), pending: null });
+    const [row] = await rawRows();
+    await putRaw(ANA, { ...(row as object), pending: { roto: true } });
+
+    for (const holder of ["p2", "p3"]) {
+      expect(await store.claim(ANA, holder, fresh(), T0)).toMatchObject({
+        cart,
+        pending: null,
+        uncertain: true,
+      });
+    }
+  });
+});
+
+async function putRawRow(
+  store: ReturnType<typeof createCartStore>,
+  sale: ReturnType<typeof unsent>,
+) {
+  await store.claim(ANA, "p1", sale.cart, T0);
+  await store.save(ANA, "p1", sale, T0);
+}
 
 describe("filas que no sirven", () => {
   it.each([
@@ -107,10 +163,10 @@ describe("quién puede escribir", () => {
     const vieja = createCartStore();
     const nueva = createCartStore();
     await vieja.claim(ANA, "p1", openCart(saleId(1)), T0);
-    await vieja.save(ANA, "p1", cartOf(1, 2), T0);
+    await vieja.save(ANA, "p1", unsent(cartOf(1, 2)), T0);
     await nueva.claim(ANA, "p2", fresh(), T0);
 
-    expect(await vieja.save(ANA, "p1", cartOf(1, 5), T0)).toBe("taken");
+    expect(await vieja.save(ANA, "p1", unsent(cartOf(1, 5)), T0)).toBe("taken");
     expect((await nueva.claim(ANA, "p2", fresh(), T0)).cart).toEqual(
       cartOf(1, 2),
     );
@@ -123,7 +179,9 @@ describe("quién puede escribir", () => {
     await db.clear("carts");
     db.close();
 
-    expect(await store.save(ANA, "p1", cartOf(1, 2), T0)).toBe("cleared");
+    expect(await store.save(ANA, "p1", unsent(cartOf(1, 2)), T0)).toBe(
+      "cleared",
+    );
     expect(await rawRows()).toEqual([]);
   });
 
@@ -131,7 +189,7 @@ describe("quién puede escribir", () => {
     const store = createCartStore();
     await store.claim(ANA, "p1", openCart(saleId(1)), T0);
 
-    await store.save(ANA, "p1", cartOf(1, 2), T0, () => false);
+    await store.save(ANA, "p1", unsent(cartOf(1, 2)), T0, () => false);
 
     expect((await store.claim(ANA, "p1", fresh(), T0)).cart.lines).toEqual([]);
   });
@@ -142,8 +200,8 @@ describe("quién puede escribir", () => {
     await a.claim(ANA, null, openCart(saleId(1)), T0);
     await b.claim(ANA, null, fresh(), T0);
 
-    expect(await a.save(ANA, null, cartOf(1, 1), T0)).toBe("saved");
-    expect(await b.save(ANA, null, cartOf(1, 2), T0)).toBe("saved");
+    expect(await a.save(ANA, null, unsent(cartOf(1, 1)), T0)).toBe("saved");
+    expect(await b.save(ANA, null, unsent(cartOf(1, 2)), T0)).toBe("saved");
   });
 });
 

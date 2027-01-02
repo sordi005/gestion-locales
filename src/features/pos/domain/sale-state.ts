@@ -1,15 +1,24 @@
 // Estado de la pantalla de venta (C-19, design D3): un reducer PURO sobre el dominio
 // del carrito (`./cart`). No repite ninguna regla del carrito: llama a sus funciones.
 //
-// - El `id` de una venta nueva entra en la acción (`start_new_sale`): React puede
-//   correr un reducer dos veces y las dos tienen que dar lo mismo. Es la ÚNICA acción
-//   que cambia el `id` (D6): es lo que evita cobrar dos veces.
+// - El `id` de una venta nueva entra en la acción: React puede correr un reducer dos
+//   veces y las dos tienen que dar lo mismo. Cambiarlo antes de saber si la venta se
+//   registró la cobraría dos veces, así que pasa por un solo lugar (`newSale`) y solo al
+//   cancelar o empezar de nuevo, con la venta registrada, tras VT-E12 o al dejarla (D5).
+// - La venta está en el carrito, en el cobro o mandándose (`phase`, C-20). Fuera del
+//   carrito, las líneas no cambian: se cobra lo que se ve.
 // - Lo que necesita una respuesta del cajero es una pregunta (`prompt`). Se muestra de
 //   a una; las que llegan con otra abierta esperan en `queue`, en orden (D4).
 // - Cada pregunta tiene un `id` y cada respuesta dice a cuál contesta: una respuesta
 //   que llega tarde o repetida (doble toque, un guardado lento) no cae en otra.
 // - Los avisos son datos; el texto lo pone la pantalla.
 
+import { checkoutMethods } from "@/features/payments";
+import type {
+  Checkout,
+  PaymentMethod,
+  PaymentMethodKind,
+} from "@/features/payments";
 import type { Cents, QuantityMilli } from "@/shared/lib/money";
 import { domainError, err, ok } from "@/shared/lib/result";
 import type { DomainError, Result } from "@/shared/lib/result";
@@ -21,6 +30,7 @@ import {
   addManualItem,
   addProduct,
   addProductWithPrice,
+  cartTotals,
   checkCartForCheckout,
   decrementLine,
   incrementLine,
@@ -30,6 +40,23 @@ import {
   setLineQuantity,
 } from "./cart";
 import type { Cart, CartLine, CartProduct } from "./cart";
+import {
+  changePayments,
+  checkoutFromPayload,
+  checkoutPhase,
+  openCheckout,
+} from "./checkout-phase";
+import type { CheckoutPhase, PaymentAction } from "./checkout-phase";
+import type { RegisteredSale } from "./register-sale-result";
+import { withCashSession } from "./sale-payload";
+import type { SalePayload } from "./sale-payload";
+import { answerOutcome, canLeaveUnconfirmed } from "./submission";
+import type {
+  AnswerOutcome,
+  SaleSubmission,
+  Submission,
+  SubmissionAnswer,
+} from "./submission";
 
 /** Lo que se le pregunta al cajero, sin el `id` que le pone la cola. */
 type PromptBody =
@@ -66,6 +93,13 @@ type PromptBody =
       readonly description: string;
     }
   | { readonly kind: "confirm_cancel" }
+  /** Dejar una venta que puede haber quedado registrada (C-20, P1). */
+  | {
+      readonly kind: "confirm_leave";
+      /** Hora del cobro (ISO, UTC); `null` si ya no está el envío. */
+      readonly soldAt: string | null;
+      readonly totalCents: Cents;
+    }
   /** Carrito recuperado de hace rato: "Seguir" (cerrar) o "Empezar de nuevo". */
   | { readonly kind: "stale_cart"; readonly updatedAt: number }
   | { readonly kind: "search" }
@@ -83,14 +117,48 @@ export type SaleNotice =
   | { readonly kind: "note"; readonly text: string }
   | {
       readonly kind: "checkout_blocked";
-      readonly reason: "empty" | "zero_total";
+      readonly reason: "empty" | "zero_total" | "looking_up";
     }
-  /** El cobro es de C-20: hasta entonces, el carrito queda igual. */
+  /** Hasta que la pantalla de C-20 mande los medios (tanda B): se borra ahí. */
   | { readonly kind: "checkout_unavailable" }
   | { readonly kind: "rejected"; readonly error: DomainError };
 
+/** La venta mandada: no se toca nada hasta saber qué pasó. */
+export type SubmittingPhase = {
+  readonly kind: "submitting";
+  readonly submission: Submission;
+  /** `null` si se retomó al abrir: el cobro a medio cargar no se guarda (D1). */
+  readonly checkout: Checkout | null;
+  /** Se leyó un producto mientras tanto: no entró. */
+  readonly readingIgnored: boolean;
+};
+
+export type SalePhase =
+  { readonly kind: "cart" } | CheckoutPhase | SubmittingPhase;
+
+/** El resumen de la última venta registrada, con los números del servidor (D8). */
+export type LastSale = Pick<
+  RegisteredSale,
+  "saleNumber" | "status" | "soldAt" | "totalCents" | "changeCents"
+> & {
+  /** Sin la referencia: puede nombrar a un cliente. */
+  readonly payments: readonly {
+    readonly methodId: string;
+    /** Vacío si el medio ya no está activo. */
+    readonly methodName: string;
+    readonly kind: PaymentMethodKind;
+    readonly amountCents: Cents;
+  }[];
+};
+
 export type SaleState = {
   readonly cart: Cart;
+  readonly phase: SalePhase;
+  /** Una vez en `true`, sigue hasta una respuesta definitiva (D5). */
+  readonly uncertain: boolean;
+  /** Envíos hechos en esta pantalla: así una respuesta vieja se reconoce. */
+  readonly attempts: number;
+  readonly lastSale: LastSale | null;
   readonly selectedKey: number | null;
   readonly prompt: SalePrompt | null;
   readonly queue: readonly SalePrompt[];
@@ -163,7 +231,39 @@ export type SaleAction =
     }
   | { readonly type: "dismiss_prompt"; readonly promptId: number }
   | { readonly type: "dismiss_notice" }
-  | { readonly type: "checkout" }
+  | {
+      readonly type: "checkout";
+      /** Los del comercio. Sin ellos (hasta la tanda B de C-20) no hay cobro. */
+      readonly methods?: readonly PaymentMethod[];
+      /** Hay un código que todavía se está buscando. */
+      readonly lookingUp?: boolean;
+    }
+  | PaymentAction
+  /** Vuelve al carrito: descarta los pagos cargados. */
+  | { readonly type: "back_to_cart" }
+  /** Primer envío de lo que armó `buildSalePayload`. Una vez mandándose, no se repite. */
+  | { readonly type: "send"; readonly payload: SalePayload }
+  /** Reintento de un envío sin respuesta: el mismo payload. */
+  | { readonly type: "resend" }
+  /** "Registrar en la caja nueva": el mismo payload con otra caja (DD-41). */
+  | { readonly type: "resend_in_session"; readonly cashSessionId: string }
+  | {
+      readonly type: "submission_answered";
+      /** El envío que contesta y lo que se mandó en él. */
+      readonly attempt: number;
+      readonly payload: SalePayload;
+      readonly answer: SubmissionAnswer;
+      readonly methods: readonly PaymentMethod[];
+      /** El `id` de la venta siguiente, si esta quedó registrada. */
+      readonly nextSaleId: string;
+    }
+  | { readonly type: "ask_leave" }
+  | {
+      readonly type: "leave_unconfirmed";
+      readonly promptId: number;
+      readonly saleId: string;
+    }
+  | { readonly type: "dismiss_last_sale" }
   | { readonly type: "start_new_sale"; readonly saleId: string };
 
 // ---------------------------------------------------------------------------
@@ -423,19 +523,38 @@ function isForAnotherSale(state: SaleState, saleId: string | undefined) {
 }
 
 // ---------------------------------------------------------------------------
-// Estado inicial y reducer
+// Estado inicial
 // ---------------------------------------------------------------------------
 
 /**
  * Estado al abrir la pantalla, con el carrito nuevo o el recuperado del dispositivo.
- * `staleSince`: el carrito es de hace rato (`staleCartSince`) y hay que preguntar.
+ * `staleSince`: el carrito es de hace rato (`staleCartSince`) y hay que preguntar, salvo
+ * que la venta pueda estar registrada: ahí no se ofrece empezar de nuevo.
+ * `pending`: quedó un envío sin respuesta; se retoma en lugar del carrito.
  */
 export function createSaleState(
   cart: Cart,
-  options: { readonly staleSince?: number | null } = {},
+  options: {
+    readonly staleSince?: number | null;
+  } & Partial<SaleSubmission> = {},
 ): SaleState {
+  const pending = options.pending ?? null;
+  const uncertain = pending !== null || (options.uncertain ?? false);
   const state: SaleState = {
     cart,
+    phase:
+      pending === null
+        ? { kind: "cart" }
+        : submitting(null, {
+            payload: pending,
+            attempt: 0,
+            status: "unknown",
+            unanswered: 1,
+            saleNumber: null,
+          }),
+    uncertain,
+    attempts: 0,
+    lastSale: null,
     selectedKey: cart.lines.at(-1)?.key ?? null,
     prompt: null,
     queue: [],
@@ -443,12 +562,356 @@ export function createSaleState(
     nextPromptId: 1,
   };
   const updatedAt = options.staleSince ?? null;
-  return updatedAt === null
+  return updatedAt === null || uncertain
     ? state
     : enqueue(state, { kind: "stale_cart", updatedAt });
 }
 
+/** Lo que hay que guardar del envío con este estado. */
+export function saleSubmission(state: SaleState): SaleSubmission {
+  const { phase, uncertain } = state;
+  return {
+    pending: phase.kind === "submitting" ? phase.submission.payload : null,
+    uncertain,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Cobro y envío (C-20)
+// ---------------------------------------------------------------------------
+
+function submitting(
+  checkout: Checkout | null,
+  submission: Submission,
+): SubmittingPhase {
+  return { kind: "submitting", submission, checkout, readingIgnored: false };
+}
+
+/** Único lugar donde cambia el `id` de la venta. */
+function newSale(state: SaleState, saleId: string): SaleState {
+  return {
+    ...createSaleState(openCart(saleId)),
+    // No vuelven a empezar: una respuesta tardía de la venta anterior no puede
+    // coincidir con una pregunta o un envío de la nueva.
+    nextPromptId: state.nextPromptId,
+    attempts: state.attempts,
+  };
+}
+
+/** Pasa a otra fase; lo que se avisaba o preguntaba de la anterior ya no vale. */
+function toPhase(state: SaleState, phase: SalePhase): SaleState {
+  const prompt = state.prompt?.kind === "confirm_leave" ? null : state.prompt;
+  return { ...state, phase, prompt, notice: null };
+}
+
+function startSending(
+  state: SaleState,
+  checkout: Checkout | null,
+  payload: SalePayload,
+  unanswered: number,
+): SaleState {
+  const attempt = state.attempts + 1;
+  return {
+    ...toPhase(
+      state,
+      submitting(checkout, {
+        payload,
+        attempt,
+        status: "sending",
+        unanswered,
+        saleNumber: null,
+      }),
+    ),
+    attempts: attempt,
+  };
+}
+
+function openCheckoutPhase(
+  state: SaleState,
+  action: Extract<SaleAction, { type: "checkout" }>,
+): SaleState {
+  const { cart } = state;
+  if (action.lookingUp === true) {
+    return {
+      ...state,
+      notice: { kind: "checkout_blocked", reason: "looking_up" },
+    };
+  }
+  const checked = checkCartForCheckout(cart);
+  if (!checked.ok) {
+    const reason = cart.lines.length === 0 ? "empty" : "zero_total";
+    return { ...state, notice: { kind: "checkout_blocked", reason } };
+  }
+  if (action.methods === undefined) {
+    return { ...state, notice: { kind: "checkout_unavailable" } };
+  }
+  if (state.prompt !== null) return state;
+  return {
+    ...toPhase(state, openCheckout(checked.value.totalCents, action.methods)),
+    lastSale: null,
+  };
+}
+
+function lastSaleOf(
+  sale: RegisteredSale,
+  payload: SalePayload,
+  methods: readonly PaymentMethod[],
+): LastSale {
+  const active = checkoutMethods(methods);
+  return {
+    saleNumber: sale.saleNumber,
+    status: sale.status,
+    soldAt: sale.soldAt,
+    totalCents: sale.totalCents,
+    changeCents: sale.status === "voided" ? 0 : sale.changeCents,
+    payments: payload.payments.map((payment) => ({
+      methodId: payment.payment_method_id,
+      methodName:
+        active.find((m) => m.id === payment.payment_method_id)?.name ?? "",
+      kind: payment.method_kind,
+      amountCents: payment.amount_cents,
+    })),
+  };
+}
+
+/**
+ * La respuesta de un envío (D5 y D6). "Registrada" es la verdad aunque llegue tarde;
+ * cualquier otra cosa vale solo si es del último envío y todavía se la espera.
+ */
+function answerSubmission(
+  state: SaleState,
+  action: Extract<SaleAction, { type: "submission_answered" }>,
+): SaleState {
+  const { payload, methods } = action;
+  if (payload.id !== state.cart.saleId) return state;
+  const outcome = answerOutcome(action.answer);
+  if (outcome.kind === "registered") {
+    return {
+      ...newSale(state, action.nextSaleId),
+      lastSale: lastSaleOf(outcome.sale, payload, methods),
+    };
+  }
+
+  const { phase } = state;
+  if (
+    phase.kind !== "submitting" ||
+    phase.submission.attempt !== action.attempt
+  ) {
+    return state;
+  }
+  const { status } = phase.submission;
+  if (status !== "sending" && status !== "unknown") return state;
+  return outcome.kind === "unknown"
+    ? withoutAnswer(state, phase)
+    : withRejection(state, phase, outcome, methods);
+}
+
+function withoutAnswer(state: SaleState, phase: SubmittingPhase): SaleState {
+  const { submission } = phase;
+  // Pasó el tope de tiempo y después llegó el error de ese mismo envío.
+  if (submission.status === "unknown") return state;
+  return {
+    ...state,
+    uncertain: true,
+    phase: {
+      ...phase,
+      submission: {
+        ...submission,
+        status: "unknown",
+        unanswered: submission.unanswered + 1,
+      },
+    },
+  };
+}
+
+/** `uncertain` no cambia: un rechazo no prueba que un envío anterior no haya entrado. */
+function withRejection(
+  state: SaleState,
+  phase: SubmittingPhase,
+  outcome: Exclude<AnswerOutcome, { kind: "registered" | "unknown" }>,
+  methods: readonly PaymentMethod[],
+): SaleState {
+  const { submission } = phase;
+  const { error } = outcome;
+  switch (outcome.kind) {
+    case "cash_closed":
+      return toPhase(state, {
+        ...phase,
+        submission: { ...submission, status: "cash_closed" },
+      });
+    case "already_registered": {
+      const saleNumber = error.details?.sale_number;
+      return {
+        ...toPhase(state, {
+          ...phase,
+          submission: {
+            ...submission,
+            status: "already_registered",
+            saleNumber: typeof saleNumber === "number" ? saleNumber : null,
+          },
+        }),
+        uncertain: false,
+      };
+    }
+    case "fix_payments":
+    case "not_allowed":
+      return toPhase(
+        state,
+        checkoutPhase(
+          phase.checkout ?? checkoutFromPayload(submission.payload, methods),
+          error,
+        ),
+      );
+    case "fix_cart": {
+      const lineNo = error.details?.line_no;
+      const line =
+        typeof lineNo === "number" ? state.cart.lines[lineNo - 1] : undefined;
+      return {
+        ...rejected(toPhase(state, { kind: "cart" }), error),
+        selectedKey: line?.key ?? state.selectedKey,
+      };
+    }
+  }
+}
+
+/** Pregunta antes de dejar una venta que puede estar registrada (P1). */
+function askToLeave(state: SaleState): SaleState {
+  const { phase, cart } = state;
+  if (phase.kind === "submitting") {
+    if (!canLeaveUnconfirmed(phase.submission)) return state;
+    const { sold_at: soldAt, total_cents: totalCents } =
+      phase.submission.payload;
+    return openIfFree(state, { kind: "confirm_leave", soldAt, totalCents });
+  }
+  if (phase.kind !== "cart" || !state.uncertain) return state;
+  const { totalCents } = cartTotals(cart);
+  return openIfFree(state, { kind: "confirm_leave", soldAt: null, totalCents });
+}
+
+/** Una lectura con la venta en el cobro o mandándose: no entra, y se avisa. */
+function ignoreReading(
+  state: SaleState,
+  saleId: string | undefined,
+): SaleState {
+  if (state.phase.kind === "cart" || isForAnotherSale(state, saleId)) {
+    return state;
+  }
+  return { ...state, phase: { ...state.phase, readingIgnored: true } };
+}
+
+/** Lo que se puede hacer fuera del carrito. Todo lo demás cambiaría la venta. */
+function outsideCart(state: SaleState, action: SaleAction): SaleState {
+  const { phase, prompt } = state;
+  if (phase.kind === "cart") return state;
+  switch (action.type) {
+    case "offer_product":
+    case "unknown_code":
+      return ignoreReading(state, action.forSale);
+
+    case "ask":
+      return action.what === "help"
+        ? openIfFree(state, { kind: "help" })
+        : state;
+
+    case "dismiss_prompt":
+      return prompt?.id === action.promptId ? advance(closed(state)) : state;
+
+    case "dismiss_notice":
+      return phase.readingIgnored
+        ? { ...state, phase: { ...phase, readingIgnored: false } }
+        : state;
+
+    case "add_payment":
+    case "set_payment_amount":
+    case "set_payment_reference":
+    case "remove_payment":
+    case "set_cash_received":
+    case "add_bill":
+    case "confirm_rejected": {
+      if (phase.kind !== "checkout") return state;
+      const next = changePayments(phase, action);
+      return next === phase ? state : { ...state, phase: next };
+    }
+
+    case "back_to_cart":
+      // Con un envío sin respuesta el carrito sigue bloqueado: solo se reenvía.
+      return phase.kind === "checkout" ||
+        phase.submission.status === "cash_closed"
+        ? toPhase(state, { kind: "cart" })
+        : state;
+
+    case "send":
+      return phase.kind === "checkout" &&
+        action.payload.id === state.cart.saleId
+        ? startSending(state, phase.checkout, action.payload, 0)
+        : state;
+
+    case "resend": {
+      if (phase.kind !== "submitting") return state;
+      const { status, payload, unanswered } = phase.submission;
+      return status === "unknown"
+        ? startSending(state, phase.checkout, payload, unanswered)
+        : state;
+    }
+
+    case "resend_in_session": {
+      if (phase.kind !== "submitting") return state;
+      const { status, payload } = phase.submission;
+      if (
+        status !== "cash_closed" ||
+        action.cashSessionId === payload.cash_session_id
+      ) {
+        return state;
+      }
+      const moved = withCashSession(payload, action.cashSessionId);
+      return startSending(state, phase.checkout, moved, 0);
+    }
+
+    case "start_new_sale":
+      // Solo tras VT-E12: esa venta ya está registrada.
+      return phase.kind === "submitting" &&
+        phase.submission.status === "already_registered"
+        ? newSale(state, action.saleId)
+        : state;
+
+    default:
+      return state;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reducer
+// ---------------------------------------------------------------------------
+
 export function saleReducer(state: SaleState, action: SaleAction): SaleState {
+  switch (action.type) {
+    case "submission_answered":
+      return answerSubmission(state, action);
+
+    case "ask_leave":
+      return askToLeave(state);
+
+    case "leave_unconfirmed":
+      return state.prompt?.kind === "confirm_leave" &&
+        state.prompt.id === action.promptId
+        ? newSale(state, action.saleId)
+        : state;
+
+    case "dismiss_last_sale":
+      return state.lastSale === null ? state : { ...state, lastSale: null };
+  }
+  if (state.phase.kind !== "cart") return outsideCart(state, action);
+
+  const next = cartReducer(state, action);
+  // El resumen se cierra con la primera lectura o el primer cambio de la venta nueva.
+  const isReading =
+    action.type === "offer_product" || action.type === "unknown_code";
+  const started = next.cart !== state.cart || (isReading && next !== state);
+  return started && next.lastSale !== null ? { ...next, lastSale: null } : next;
+}
+
+/** Las acciones sobre el carrito, con la venta todavía sin cobrar. */
+function cartReducer(state: SaleState, action: SaleAction): SaleState {
   const { cart, prompt } = state;
 
   switch (action.type) {
@@ -607,6 +1070,8 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
             quantityMilli: UNIT_MILLI,
           });
         case "cancel":
+          // Puede estar registrada: no se cancela, se deja con el aviso (P1).
+          if (state.uncertain) return askToLeave(state);
           // Sin nada cargado no hay nada que cancelar.
           return cart.lines.length === 0
             ? state
@@ -622,21 +1087,14 @@ export function saleReducer(state: SaleState, action: SaleAction): SaleState {
     case "dismiss_notice":
       return state.notice === null ? state : { ...state, notice: null };
 
-    case "checkout": {
-      const checked = checkCartForCheckout(cart);
-      if (checked.ok) {
-        return { ...state, notice: { kind: "checkout_unavailable" } };
-      }
-      const reason = cart.lines.length === 0 ? "empty" : "zero_total";
-      return { ...state, notice: { kind: "checkout_blocked", reason } };
-    }
+    case "checkout":
+      return openCheckoutPhase(state, action);
 
     case "start_new_sale":
-      return {
-        ...createSaleState(openCart(action.saleId)),
-        // No vuelve a 1: una respuesta tardía de la venta anterior no puede
-        // coincidir con una pregunta de la nueva.
-        nextPromptId: state.nextPromptId,
-      };
+      return state.uncertain ? state : newSale(state, action.saleId);
+
+    // Son del cobro y del envío: en el carrito no hacen nada.
+    default:
+      return state;
   }
 }

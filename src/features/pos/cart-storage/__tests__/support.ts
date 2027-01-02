@@ -2,6 +2,8 @@ import { openDB } from "idb";
 
 import { addProduct, openCart } from "../../domain/cart";
 import type { Cart } from "../../domain/cart";
+import type { SalePayload } from "../../domain/sale-payload";
+import type { SavedSale } from "../../domain/stored-cart";
 import type { CartScope } from "../../domain/stored-cart";
 import { CART_DB_NAME, CART_STORE_NAME } from "../cart-db";
 import type { CartLocks } from "../cart-lock";
@@ -41,6 +43,40 @@ export function withProducts(cart: Cart, count: number): Cart {
 }
 export const cartOf = (id: number, count: number) =>
   withProducts(openCart(saleId(id)), count);
+
+/** Un carrito sin ningún envío. */
+export const unsent = (cart: Cart): SavedSale => ({
+  cart,
+  pending: null,
+  uncertain: false,
+});
+
+/** Un envío de ese carrito, fiado a nombre de un cliente. */
+export const payloadFor = (cart: Cart): SalePayload => ({
+  version: 1,
+  id: cart.saleId,
+  cash_session_id: uuid("e1"),
+  sold_at: "2026-12-29T15:00:00.000Z",
+  total_cents: 1_000,
+  items: [
+    {
+      line_no: 1,
+      item_type: "product",
+      product_id: uuid("d1"),
+      quantity_milli: 1_000,
+      unit_price_cents: 1_000,
+      price_source: "catalog",
+    },
+  ],
+  payments: [
+    {
+      payment_method_id: uuid("f1"),
+      method_kind: "other",
+      amount_cents: 1_000,
+      reference: "Marta",
+    },
+  ],
+});
 
 /** Las filas tal como quedaron en la base, sin pasar por el código a probar. */
 export async function rawRows(): Promise<unknown[]> {
