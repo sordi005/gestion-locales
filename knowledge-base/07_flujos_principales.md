@@ -120,6 +120,8 @@ UI  → SA registerSale({ id, cash_session_id, sold_at, items[], payments[] })
 - Sin respuesta en 15 segundos, error de red o VT-E13 → la UI dice **"No sabemos si la venta se registró"** y bloquea el carrito; "Reintentar" manda el mismo envío (idempotente; Etapa 0 online-only). Si el segundo intento tampoco responde, se puede **dejarla y empezar otra**, con el aviso de que puede haber quedado registrada (DD-45). Cortes prolongados: cola F-16 en Etapa 1 (DD-31).
 - Se recarga o se cierra la app con un envío sin respuesta → al volver a abrir Vender se manda solo una vez más, con su caja original. Sin caja abierta, la pantalla avisa que hay una venta esperando.
 - Rechazo después de un envío sin respuesta → no prueba que la venta no exista: la UI lo avisa y conserva el `id` hasta tener una respuesta definitiva.
+- Un medio cubre todo el total → el efectivo queda a la vista en $ 0 y el botón "Paga una parte en efectivo" lleva al monto para bajarlo; el resto pasa a efectivo.
+- "Volver", `Esc` o el "atrás" del celular en el cobro → retroceden un paso: quitan el último pago y, sin pagos, vuelven al carrito. Con una venta mandándose o sin respuesta, "atrás" no sale de la pantalla.
 - Se escanea un producto con el cobro abierto → no entra ni cambia los pagos; se avisa que hay que volver al carrito.
 - Stock teórico negativo → no bloquea; queda como inconsistencia (RN-ST-08).
 

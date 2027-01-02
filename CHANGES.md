@@ -986,7 +986,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
 ---
 
 ### [C-20] `pos-checkout-payments-ui`
-- **Estado**: `[~]` en curso · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38) · Diseño aprobado por el CEO (2026-12-29), con A en P1 y P2 (DD-45) · Tanda A en `main` (PR 89) · Tanda B (pantalla y envío) programada: falta la prueba del CEO en el celular, el merge y archivar
+- **Estado**: `[~]` en curso · Prioridad **D1** · ✅ PQ-04, PQ-06 (DD-38) · Diseño aprobado por el CEO (2026-12-29), con A en P1 y P2 (DD-45) · Tanda A en `main` (PR 89) · Tanda B en `main` (PR 93) · Mejoras de uso pedidas por el CEO (pago combinado a la vista y volver de a un paso, sección 9 de `tasks.md`) en curso: falta su prueba en el celular, el merge y archivar
 - **Scope**: Cobro con pagos combinados, efectivo con vuelto y referencia (US-030, US-031, US-033)
   - Pantalla de cobro (PC): por defecto efectivo por el total; `1`-`9` elige el medio (por `sort_order`), dígitos para los montos, `Enter` acepta el pendiente y confirma con pendiente $0; agregar un medio propone el pendiente
   - Efectivo: monto recibido, atajos de billetes ($1.000, $2.000, $10.000, $20.000), **vuelto en grande**; el recibido es opcional si es exacto
@@ -1019,7 +1019,7 @@ Paso │ Agente A (Backend Core/DB)         │ Agente B (Backend Aux/Dominio)  
   - Revisión responsive del resto de las pantallas ya construidas (caja, catálogo, ventas) a 375 px
   - Tests: Playwright mobile (375×812, cámara falsa): venta de 2 ítems con pago combinado, cronometraje informativo < 20 s (**Suposición**); Testing Library de ambos layouts
   - **Notas de C-19**: un solo árbol de componentes para los dos anchos; falta fijar la cámara arriba y ajustar su alto, colapsar la lista y el teclado numérico propio (D14 de `openspec/changes/archive/2026-12-29-pos-sale-screen/design.md`). Probar en el celular la cámara y un producto desactivado por peso.
-  - **Notas de C-20**: el cobro ya se usa a 360 px con campos de 52 px y "Confirmar" fijo abajo (`checkout-panel.tsx`); falta el teclado numérico propio, con el que hay que evitar que se abra el del celular (`inputMode="none"`). La cámara queda montada y oculta durante el cobro: si se fija arriba, no desmontarla. "Cobrar" ya ocupa todo el ancho y la lista se desplaza hasta el último producto.
+  - **Notas de C-20**: el cobro ya se usa a 360 px con campos de 52 px y "Confirmar" fijo abajo (`checkout-panel.tsx`); falta el teclado numérico propio, con el que hay que evitar que se abra el del celular (`inputMode="none"`). La cámara queda montada y oculta durante el cobro: si se fija arriba, no desmontarla. Al elegir un medio, su monto, "Paga una parte en efectivo" y el efectivo en $ 0 tienen que verse sin deslizar a 360×640; el "atrás" del celular retrocede un paso (`use-back-steps.ts`): si el teclado propio abre un panel, "atrás" tiene que cerrarlo. "Cobrar" ya ocupa todo el ancho y la lista se desplaza hasta el último producto.
   - **Hallazgos de Impeccable** (`docs/impeccable-diagnostico.md`, los dos más importantes para la facilidad de uso, DD-44): (1) a 360×640 entran unos 3 productos y, con la cámara abierta, la lista queda tapada por el total: el cajero tiene que ver siempre lo último que escaneó, y el aviso tiene que decir el **nombre** del producto y no el código. (2) El tacho quita el producto sin vuelta atrás: ofrecer **"Deshacer"** en el aviso.
 - **Dependencias**: C-19, C-20
 - **Governance**: MEDIO

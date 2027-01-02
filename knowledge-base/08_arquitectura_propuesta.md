@@ -93,7 +93,7 @@ El celular es la entrada principal; la PC es opcional y el lector USB se usa sol
 
 **Estado de la venta (C-19, DD-42):** un reducer puro (`features/pos/domain/sale-state.ts`) sobre el dominio del carrito. Lo que necesita una respuesta del cajero (código desconocido, sin precio, peso, desactivado) va a una **cola** y se muestra de a uno, en orden. El peso se escribe en **kilos**, con la lectura en gramos al lado; de 20 kg para arriba pide confirmar.
 
-**Cobro y envío (C-20, DD-45):** el cobro es una fase de la misma pantalla (`phase`: carrito, cobro o envío), sin navegar. El efectivo es siempre el resto; los otros medios se escriben. Con el foco en el panel, un dígito elige el medio 60 ms después si no llegó otra tecla (así un lector no elige medios) y un `Enter` mantenido nunca confirma. El envío se guarda en IndexedDB junto al carrito antes de mandarse; quién manda, espera y reintenta es `sale-screen/use-submission.ts`, y qué significa cada respuesta lo decide el reducer. Next.js manda las Server Actions de a una: si un envío queda colgado, "Reintentar" recarga la página para liberar la cola y la venta se retoma sola.
+**Cobro y envío (C-20, DD-45):** el cobro es una fase de la misma pantalla (`phase`: carrito, cobro o envío), sin navegar. El efectivo es siempre el resto; los otros medios se escriben. Con el foco en el panel, un dígito elige el medio 60 ms después si no llegó otra tecla (así un lector no elige medios) y un `Enter` mantenido nunca confirma. El envío se guarda en IndexedDB junto al carrito antes de mandarse; quién manda, espera y reintenta es `sale-screen/use-submission.ts`, y qué significa cada respuesta lo decide el reducer. Next.js manda las Server Actions de a una: si un envío queda colgado, "Reintentar" recarga la página para liberar la cola y la venta se retoma sola. El "atrás" del celular retrocede un paso del cobro: `sale-screen/use-back-steps.ts` suma una entrada al historial por paso, al avanzar y nunca al volver (Chrome en Android saltea las que se agregan sin un toque).
 
 **Atajos de teclado propuestos (PC)** — evitan teclas reservadas del navegador (`F5`, `F11`, `F12`, `Ctrl+W/T/N/P`); se validan con los pilotos:
 
@@ -110,7 +110,7 @@ El celular es la entrada principal; la PC es opcional y el lector USB se usa sol
 | `F9` | **Cobrar** |
 | `1`–`9` (en el cobro) | Elegir medio de pago (según `sort_order`) |
 | `Enter` (en el cobro) | Confirmar si el pendiente es $0 |
-| `Esc` | Volver / cancelar el carrito (con confirmación) |
+| `Esc` | Cancelar el carrito (con confirmación); en el cobro, volver un paso |
 | `?` | Mostrar los atajos |
 
 ## Seguridad
