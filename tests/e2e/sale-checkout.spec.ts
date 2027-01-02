@@ -352,6 +352,43 @@ test("la caja se cierra durante el cobro: la venta entra en la caja nueva solo s
   ]);
 });
 
+test("se cierra contando desde Caja durante el cobro: la venta entra en la caja que se abre después", async ({
+  page,
+  tenant,
+  admin,
+}) => {
+  const shop = await shopWithCart(page, admin, tenant);
+  const id = await savedSaleId(page, shop.person, 2);
+  await openCheckout(page);
+
+  // Otra pestaña: se cuenta y se cierra con una diferencia (C-23).
+  const cash = await page.context().newPage();
+  await cash.goto(`/l/${shop.location.id}/caja/cerrar`);
+  await cash.getByLabel("Plata en el cajón").fill("123456,78");
+  await button(cash, "Seguir").click();
+  await button(cash, "Cerrar la caja").click();
+  await cash.getByLabel("¿Sabés qué pasó?").fill("Prueba");
+  await button(cash, "Cerrar con la nota").click();
+  await expect(cash).toHaveURL(/\/caja\/cierre\//);
+  const closed = cash.url();
+
+  await button(page, "Confirmar").click();
+  await expect(page.getByText(/Hay una venta esperando/)).toBeVisible();
+  expect(await salesOf(admin, shop)).toEqual([]);
+
+  await cash.goto(`/l/${shop.location.id}/caja`);
+  await cash.getByRole("button", { name: /^Sí, hay/ }).click();
+  await expect(
+    cash.getByRole("heading", { name: "Caja abierta" }),
+  ).toBeVisible();
+  await page.reload();
+  await button(page, "Registrar en la caja nueva").click();
+  await expect(registeredSale(page)).toBeVisible();
+  const sales = await salesOf(admin, shop);
+  expect(sales).toMatchObject([{ id }]);
+  expect(closed).not.toContain(sales[0]!.cash_session_id);
+});
+
 test("la caja se cierra y no hay otra: avisa que hay una venta esperando y la retoma", async ({
   page,
   tenant,
