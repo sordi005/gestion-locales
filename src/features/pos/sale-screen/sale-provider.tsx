@@ -16,6 +16,7 @@ import type { SavedSale } from "../domain/stored-cart";
 import { useConnection } from "./connection";
 import { SaleContext } from "./sale-context";
 import type { SaleContextValue } from "./sale-context";
+import { SUBMITTING_STEPS, useBackSteps } from "./use-back-steps";
 import { useSubmission } from "./use-submission";
 
 /** Pasado este tiempo sin respuesta de la base, el código vale como desconocido (D4). */
@@ -141,6 +142,17 @@ export function SaleProvider({
     () => act({ type: "checkout", methods, lookingUp }),
     [act, methods, lookingUp],
   );
+
+  const { phase } = state;
+  const steps =
+    phase.kind === "cart"
+      ? 0
+      : phase.kind === "checkout"
+        ? 1 + phase.checkout.nonCash.length
+        : SUBMITTING_STEPS;
+  useBackSteps(steps, () => {
+    if (!sender.checking) act({ type: "step_back" });
+  });
 
   const value: SaleContextValue = {
     state,

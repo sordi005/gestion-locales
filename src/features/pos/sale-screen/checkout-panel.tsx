@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { cn } from "cn";
 import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
 
@@ -53,6 +53,12 @@ type Draft = {
   readonly tried: boolean;
 };
 
+/** Por qué se llevó al monto de un pago que cubre todo (D10). */
+const SPLIT_TEXT = {
+  cash: "Escribí cuánto paga con este medio. El resto va en efectivo.",
+  other: "Para sumar otro medio, bajá este monto.",
+} as const;
+
 const hasMouse = () => window.matchMedia("(pointer: fine)").matches;
 const wholePesos = (cents: Cents) => formatArs(cents).replace(/,00$/, "");
 
@@ -79,6 +85,9 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
   const receivedBefore = useRef<Cents | null>(null);
   const added = useRef(false);
   const [armed, setArmed] = useState(false);
+  const [splitting, setSplitting] = useState<keyof typeof SPLIT_TEXT | null>(
+    null,
+  );
 
   const focusPanel = () => panel.current?.focus({ preventScroll: true });
   const focusField = (fieldId: string) =>
@@ -97,12 +106,18 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
 
   const paymentCount = checkout.nonCash.length;
   useEffect(() => {
-    if (!added.current) return;
+    if (!added.current) {
+      // "Atrás" sacó el pago en el que se estaba escribiendo.
+      if (document.activeElement === document.body) {
+        panel.current?.focus({ preventScroll: true });
+      }
+      return;
+    }
     added.current = false;
     const amount = document.getElementById(`${id}-amount-${paymentCount - 1}`);
     // Con el dedo no se enfoca, porque abriría el teclado: alcanza con que se vea.
     if (hasMouse()) amount?.focus();
-    else amount?.scrollIntoView?.({ block: "nearest" });
+    else amount?.closest("li")?.scrollIntoView?.({ block: "start" });
   }, [id, paymentCount]);
 
   // Va después de los otros: lo que falta corregir gana el foco.
@@ -138,6 +153,8 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
   const isActive = (methodId: string) => methods.some((m) => m.id === methodId);
   const cashGone =
     shown.cash !== null && cashCents > 0 && !isActive(shown.cash.methodId);
+  /** Los otros medios cubren todo: para sumar algo hay que bajar un monto. */
+  const covered = cashCents === 0 && pending === 0;
   const canConfirm =
     accepting &&
     !checking &&
@@ -152,6 +169,11 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
   function acceptDraft(): boolean {
     const current = draftNow.current;
     if (current === null) return true;
+    // "Atrás" pudo sacar ese pago.
+    if (checkout.nonCash[current.index] === undefined) {
+      setDraft(null);
+      return true;
+    }
     if (withDraft(current).problem !== null || current.cents === null) {
       setDraft({ ...current, tried: true });
       return false;
@@ -165,13 +187,20 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
     return true;
   }
 
+  /** Lleva al monto del último pago, para repartir con otro medio. */
+  function split(reason: keyof typeof SPLIT_TEXT) {
+    const amount = document.getElementById(amountId(paymentCount - 1));
+    amount?.focus();
+    if (amount instanceof HTMLInputElement) amount.select();
+    setSplitting(reason);
+  }
+
   function chooseMethod(method: PaymentMethod) {
     if (checking) return;
-    if (method.kind === "cash" && checkout.cash !== null) {
-      return focusField(receivedId);
-    }
-    // Ya está todo cubierto: no queda nada para este medio.
-    if (!acceptDraft() || (cashCents === 0 && pending === 0)) return;
+    const isCash = method.kind === "cash" && checkout.cash !== null;
+    if (isCash && !covered) return focusField(receivedId);
+    if (!acceptDraft()) return;
+    if (covered) return split(isCash ? "cash" : "other");
     added.current = method.kind !== "cash";
     act({ type: "add_payment", method });
   }
@@ -187,7 +216,10 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
   }
 
   function back() {
-    if (!checking) act({ type: "back_to_cart" });
+    if (checking) return;
+    setDraft(null);
+    act({ type: "step_back" });
+    focusPanel();
   }
 
   /** `Enter` acepta y `Esc` deja como estaba; los dos devuelven el foco al panel. */
@@ -208,7 +240,6 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
   const slotOf = new Map(
     paymentMethodSlots(methods).map(({ slot, methodId }) => [methodId, slot]),
   );
-  const covered = cashCents === 0 && pending === 0;
 
   return (
     <section
@@ -284,7 +315,6 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
               type="button"
               variant="outline"
               className="h-auto min-h-13 min-w-0 px-2 text-base whitespace-normal"
-              disabled={covered}
               onClick={() => chooseMethod(method)}
             >
               {slotOf.has(method.id) ? (
@@ -339,6 +369,17 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
                   }
                   referenceError={error?.code === "PA-E06" ? rejected : null}
                   isGone={!isActive(payment.methodId)}
+                  split={
+                    covered && index === checkout.nonCash.length - 1 ? (
+                      <SplitHelp
+                        reason={splitting}
+                        canUseCash={
+                          shown.cash !== null && isActive(shown.cash.methodId)
+                        }
+                        onSplit={() => split("cash")}
+                      />
+                    ) : null
+                  }
                   onAmountChange={(cents, message) =>
                     setDraft({
                       index,
@@ -347,7 +388,10 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
                       tried: false,
                     })
                   }
-                  onAmountBlur={acceptDraft}
+                  onAmountBlur={() => {
+                    setSplitting(null);
+                    acceptDraft();
+                  }}
                   onAmountKeyDown={(event) =>
                     onFieldKey(
                       event,
@@ -382,7 +426,14 @@ export function CheckoutPanel({ phase }: { readonly phase: CheckoutPhase }) {
           </ul>
         )}
 
-        {shown.cash === null || cashCents === 0 ? null : (
+        {shown.cash === null ? null : covered ? (
+          <p className="flex items-baseline justify-between gap-2 rounded-lg border px-3 py-2 text-muted-foreground">
+            <span>{shown.cash.methodName || "Efectivo"}</span>
+            <span data-cash="amount" className="tabular-nums">
+              {formatArs(0)}
+            </span>
+          </p>
+        ) : (
           <div
             role="group"
             aria-label="Efectivo"
@@ -538,6 +589,36 @@ function Balance({
   );
 }
 
+/** Nada decía que el monto se puede bajar: el botón lo muestra y lleva a hacerlo. */
+function SplitHelp({
+  reason,
+  canUseCash,
+  onSplit,
+}: {
+  readonly reason: keyof typeof SPLIT_TEXT | null;
+  readonly canUseCash: boolean;
+  readonly onSplit: () => void;
+}) {
+  // Mismo alto en los dos casos: al enfocar el monto no se mueve nada.
+  if (reason !== null) {
+    return (
+      <p role="status" className="flex min-h-12 items-center text-base">
+        {SPLIT_TEXT[reason]}
+      </p>
+    );
+  }
+  return canUseCash ? (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-12 w-full text-base"
+      onClick={onSplit}
+    >
+      Paga una parte en efectivo
+    </Button>
+  ) : null;
+}
+
 function PaymentRow({
   payment,
   amountId,
@@ -546,6 +627,7 @@ function PaymentRow({
   amountError,
   referenceError,
   isGone,
+  split,
   onAmountChange,
   onAmountBlur,
   onAmountKeyDown,
@@ -561,6 +643,8 @@ function PaymentRow({
   readonly referenceError: string | null;
   /** El medio se desactivó con el cobro abierto. */
   readonly isGone: boolean;
+  /** Cómo repartir el pago, debajo del monto. */
+  readonly split: ReactNode;
   readonly onAmountChange: (
     cents: Cents | null,
     message: string | undefined,
@@ -580,7 +664,7 @@ function PaymentRow({
   const reference = typed.trim() === saved ? typed : saved;
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3">
+    <li className="flex scroll-mt-20 flex-col gap-2 rounded-lg border p-3">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={amountId} className="min-w-0 text-base break-words">
           {name}
@@ -613,6 +697,7 @@ function PaymentRow({
         onBlur={onAmountBlur}
         onKeyDown={onAmountKeyDown}
       />
+      {split}
       <Label htmlFor={referenceId}>
         {requiresReference
           ? "Referencia (obligatoria)"
