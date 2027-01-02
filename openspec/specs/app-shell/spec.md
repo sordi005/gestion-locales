@@ -35,7 +35,7 @@ Las secciones de la app SHALL declararse en un único registro puro (`features/t
 - **THEN** "Caja" (`/l/<locationId>/caja`) aparece para los tres
 
 ### Requirement: Marco responsive de la app
-Las pantallas bajo `/l/[locationId]` SHALL compartir un marco (`AppShell`, componentes shadcn/ui del proyecto) con un menú lateral en pantallas de PC y una barra de navegación inferior en celular, resueltos por CSS (punto de quiebre `md`) y no por el dispositivo detectado. El marco MUST mostrar siempre el nombre de la persona con sesión (`full_name` o, si es NULL, su email; RN-AU-03), el nombre del local y de la organización activos, la opción "Cambiar de local" (enlace a `/locales`) solo si tiene más de un local, y "Cerrar sesión" (el botón de C-05, que corre la limpieza local). La navegación MUST usar elementos `nav` con nombre accesible, marcar la sección actual con `aria-current="page"` y poder usarse solo con teclado en PC. El marco MUST recibir del servidor solo los datos que dibuja (ids, nombres, rol, `writable`), no el contexto completo.
+Las pantallas bajo `/l/[locationId]` SHALL compartir un marco (`AppShell`, componentes shadcn/ui del proyecto) con un menú lateral en pantallas de PC y una barra de navegación inferior en celular, resueltos por CSS (punto de quiebre `md`) y no por el dispositivo detectado. El marco MUST mostrar siempre el nombre de la persona con sesión (`full_name` o, si es NULL, su email; RN-AU-03), el nombre del local activo (en celular, los dos en una sola línea del encabezado: "Local Centro · Ana"), el nombre de la organización en el menú lateral de PC y en el panel "Cuenta" del celular (no en su encabezado), la opción "Cambiar de local" (enlace a `/locales`) solo si tiene más de un local, y "Cerrar sesión" (el botón de C-05, que corre la limpieza local). La navegación MUST usar elementos `nav` con nombre accesible, marcar la sección actual con `aria-current="page"` y poder usarse solo con teclado en PC. El marco MUST recibir del servidor solo los datos que dibuja (ids, nombres, rol, `writable`), no el contexto completo.
 
 #### Scenario: Nombre siempre visible en PC
 - **WHEN** `employee.norte@demo.test` abre el inicio de su local en el proyecto `desktop-keyboard`
@@ -43,7 +43,7 @@ Las pantallas bajo `/l/[locationId]` SHALL compartir un marco (`AppShell`, compo
 
 #### Scenario: Nombre siempre visible en celular
 - **WHEN** la misma persona abre el inicio de su local en el proyecto `mobile`
-- **THEN** ve su nombre y el local en el encabezado, la barra inferior y la opción de cerrar sesión, sin el menú lateral
+- **THEN** ve el local y su nombre en una sola línea del encabezado, sin la organización, la barra inferior y la opción de cerrar sesión, sin el menú lateral
 
 #### Scenario: Cambiar de local
 - **WHEN** `owner.sur@demo.test` está en "Local Centro" y elige "Cambiar de local"
@@ -65,7 +65,7 @@ Las pantallas bajo `/l/[locationId]` SHALL compartir un marco (`AppShell`, compo
 - **THEN** ve el encabezado "Local Centro" y el texto de "muy pronto"
 
 ### Requirement: Aviso de organización suspendida en el marco
-Si la organización activa no es `writable`, el marco SHALL mostrar arriba del contenido, en todas sus pantallas, el aviso "La cuenta de {organización} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Vendí." con rol `status`, usando `PRODUCT_NAME`.
+Si la organización activa no es `writable`, el marco SHALL mostrar arriba del contenido, en todas sus pantallas, el aviso "La cuenta de {organización} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Rindo." con rol `status`, usando `PRODUCT_NAME`.
 
 #### Scenario: Aviso visible
 - **WHEN** se dibuja el marco con una organización `suspended`

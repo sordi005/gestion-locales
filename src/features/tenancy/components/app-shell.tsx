@@ -44,8 +44,9 @@ type AppShellProps = {
  *   (sin local, solo la organización),
  *   las secciones, "Cambiar de local" (si hay más de un local) y, abajo, la
  *   persona y "Cerrar sesión".
- * - **Celular:** encabezado con el local y la persona, y barra inferior con las
- *   secciones y "Cuenta".
+ * - **Celular:** encabezado de una línea con el local (sin local, la organización)
+ *   y la persona, porque las ventas quedan a su nombre y el celular se comparte; y
+ *   barra inferior con las secciones y "Cuenta", que además dice la organización.
  *
  * Los dos se dibujan siempre y los alterna el CSS (`md:`), no el dispositivo
  * detectado: no hay diferencias de hidratación. El `<main id="contenido">` es el
@@ -106,16 +107,15 @@ export function AppShell({ model, children }: AppShellProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-col gap-0.5 border-b bg-background px-4 py-3 md:hidden">
-          <p className="truncate text-base font-semibold">{title}</p>
-          <p className="truncate text-sm text-muted-foreground">
-            <span>{userName}</span>
-            {location ? (
-              <>
-                <span aria-hidden="true"> · </span>
-                <span>{organization.name}</span>
-              </>
-            ) : null}
+        <header className="sticky top-0 z-20 border-b bg-background px-4 py-3 md:hidden">
+          <p className="flex gap-1.5 text-base">
+            <span className="min-w-0 truncate font-semibold">{title}</span>
+            <span aria-hidden="true" className="text-muted-foreground">
+              ·
+            </span>
+            <span className="min-w-0 truncate text-muted-foreground">
+              {userName}
+            </span>
           </p>
         </header>
 

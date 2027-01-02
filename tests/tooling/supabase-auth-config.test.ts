@@ -181,7 +181,7 @@ describe.each([
 
   it("tiene el asunto en castellano con el nombre del producto", () => {
     expect(templateConfig.subject).toEqual(expect.stringMatching(subject));
-    expect(templateConfig.subject).toContain("Vendí");
+    expect(templateConfig.subject).toContain("Rindo");
   });
 
   it("apunta a un archivo que existe en supabase/templates", () => {
@@ -201,7 +201,7 @@ describe.each([
   });
 
   it("está escrita en castellano y nombra el producto", () => {
-    expect(html).toContain("Vendí");
+    expect(html).toContain("Rindo");
     expect(html).toContain("contraseña");
     expect(html).toMatch(/<html[^>]*lang="es"/);
   });

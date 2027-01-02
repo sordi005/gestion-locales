@@ -24,11 +24,11 @@ import { expect, giveHome, test } from "./support/tenant-fixture";
 // `giveHome` (un local en el tenant descartable): al ingresar, la persona llega al
 // inicio de su local y su nombre sale en el marco de la app.
 
-const INVITE_SUBJECT = "Te invitaron a Vendí";
-const RECOVERY_SUBJECT = "Elegí tu contraseña en Vendí";
+const INVITE_SUBJECT = "Te invitaron a Rindo";
+const RECOVERY_SUBJECT = "Elegí tu contraseña en Rindo";
 const PASSWORD_SAVED = "Listo, guardamos tu contraseña. Ingresá con la nueva.";
 const INVITE_CONFIRM_TEXT =
-  "Te invitaron a Vendí. Tocá Continuar para crear tu contraseña.";
+  "Te invitaron a Rindo. Tocá Continuar para crear tu contraseña.";
 
 function newPassword(): string {
   return `Nueva-${randomUUID()}`;
@@ -60,7 +60,7 @@ test.describe("invitación recibida", () => {
       subject: INVITE_SUBJECT,
     });
     expect(message.html).toContain('lang="es"');
-    expect(message.html).toContain("Te invitaron a Vendí");
+    expect(message.html).toContain("Te invitaron a Rindo");
     const link = new URL(toBaseURL(extractLink(message), baseURL ?? ""));
     expect(link.pathname).toBe("/auth/confirm");
     expect(link.searchParams.get("type")).toBe("invite");

@@ -7,6 +7,7 @@ import { Button } from "@/shared/ui/button";
 
 import { confirmLink } from "../actions";
 import type { LinkType } from "../schemas";
+import { AUTH_BUTTON_CLASS } from "./auth-button-class";
 
 const TEXT = {
   invite: {
@@ -28,7 +29,7 @@ const TEXT = {
 function ContinueButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="lg" disabled={pending}>
+    <Button type="submit" className={AUTH_BUTTON_CLASS} disabled={pending}>
       {TEXT.submit}
     </Button>
   );
@@ -51,7 +52,9 @@ export function ConfirmLinkForm({ type, tokenHash }: ConfirmLinkFormProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="text-xl font-semibold">{text.title}</h2>
+      <h2 className="text-[1.375rem] leading-tight font-semibold">
+        {text.title}
+      </h2>
       <p className="text-sm text-muted-foreground">{text.body}</p>
 
       <form action={confirmLink} className="flex flex-col gap-4">

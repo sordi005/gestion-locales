@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
 
@@ -10,13 +10,15 @@ import { RECOVERY_PATH } from "../domain/auth-paths";
 import type { LoginNotice } from "../domain/login-notice";
 import type { LoginState } from "../form-state";
 import { runLogoutCleanups } from "../logout-cleanup";
+import { AUTH_BUTTON_CLASS } from "./auth-button-class";
 import { AuthNotice } from "./auth-notice";
 import { FormAlert } from "./form-alert";
 import { FormField } from "./form-field";
+import { PasswordField } from "./password-field";
 import { useFocusOnError } from "./use-focus-on-error";
 
 const TEXT = {
-  title: "Ingresar",
+  title: "Ingresá a tu kiosco",
   email: "Email",
   password: "Contraseña",
   submit: "Ingresar",
@@ -36,6 +38,7 @@ export function LoginForm({ next, notice }: LoginFormProps) {
   const [state, formAction, pending] = useActionState(login, INITIAL_STATE);
   // Un error de credenciales deja el foco en la contraseña (queda vacía).
   const formRef = useFocusOnError(state, "password");
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
   // Si la sesión venció o se cerró desde otro lado, al volver acá los datos locales
   // que se reconstruyen del servidor igual se borran (D10). Lo que no se puede
@@ -46,13 +49,18 @@ export function LoginForm({ next, notice }: LoginFormProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="text-xl font-semibold">{TEXT.title}</h2>
+      <h2 className="text-[1.375rem] leading-tight font-semibold">
+        {TEXT.title}
+      </h2>
 
       {notice === undefined ? null : <AuthNotice kind={notice} />}
 
       <form
         ref={formRef}
         action={formAction}
+        // Al enviar, la contraseña vuelve a quedar oculta: no se queda en pantalla
+        // mientras carga, y el navegador reconoce el campo para guardarla.
+        onSubmit={() => setPasswordVisible(false)}
         noValidate
         className="flex flex-col gap-4"
       >
@@ -73,23 +81,24 @@ export function LoginForm({ next, notice }: LoginFormProps) {
           defaultValue={state.values?.email}
           error={state.fieldErrors?.email}
         />
-        <FormField
+        <PasswordField
           label={TEXT.password}
           name="password"
-          type="password"
+          visible={passwordVisible}
+          onVisibleChange={setPasswordVisible}
           autoComplete="current-password"
           required
           error={state.fieldErrors?.password}
         />
 
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" className={AUTH_BUTTON_CLASS} disabled={pending}>
           {TEXT.submit}
         </Button>
       </form>
 
       <Link
         href={RECOVERY_PATH}
-        className="text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        className="flex min-h-11 items-center justify-center text-center text-brand-ink-soft underline underline-offset-4 hover:text-foreground"
       >
         {TEXT.forgotPassword}
       </Link>

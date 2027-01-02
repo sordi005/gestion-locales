@@ -64,7 +64,8 @@ test.describe("empleado en su local (employee.norte)", () => {
     await expect(
       header.getByText("Local Centro", { exact: true }),
     ).toBeVisible();
-    await expect(header.getByText("Kiosco Demo Norte")).toBeVisible();
+    // La organización no va en el encabezado: está en "Cuenta".
+    await expect(header.getByText("Kiosco Demo Norte")).toHaveCount(0);
 
     const bar = bottomNav(page);
     await expect(bar.getByRole("link", { name: "Inicio" })).toHaveAttribute(
@@ -169,7 +170,7 @@ test.describe("organización suspendida (tenant descartable)", () => {
       hasText: `La cuenta de ${tenant.organization.name} está suspendida`,
     });
     await expect(banner).toHaveText(
-      `La cuenta de ${tenant.organization.name} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Vendí.`,
+      `La cuenta de ${tenant.organization.name} está suspendida: podés consultar tus datos, pero no cargar ventas ni cambios. Para reactivarla, comunicate con Rindo.`,
     );
   });
 });

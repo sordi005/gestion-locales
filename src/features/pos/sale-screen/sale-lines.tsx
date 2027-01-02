@@ -84,7 +84,7 @@ function SaleLine({
       </Button>
       <span
         data-line="total"
-        className="ml-auto min-w-24 text-right font-semibold tabular-nums"
+        className="ml-auto min-w-24 text-right font-semibold tracking-tight tabular-nums"
       >
         {formatArs(lineTotalCents(line.unitPriceCents, line.quantityMilli))}
       </span>
