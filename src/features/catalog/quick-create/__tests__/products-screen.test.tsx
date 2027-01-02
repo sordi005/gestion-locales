@@ -147,6 +147,14 @@ async function scanCode(
 }
 
 describe("ProductsScreen: escaneo", () => {
+  it("el primer campo dice qué hacer: 'Escaneá o escribí el código'", () => {
+    renderScreen();
+
+    expect(
+      screen.getByRole("textbox", { name: "Código de barras" }),
+    ).toHaveAttribute("placeholder", "Escaneá o escribí el código");
+  });
+
   it.each([
     [
       "unidad con precio",

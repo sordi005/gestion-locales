@@ -333,7 +333,7 @@ Organizadas por **épica** e **historia de usuario** (US-NNN). Cada criterio de 
 ## E10 — PWA, dispositivos y UX
 
 ### US-090 — Instalar como app [D1]
-- [ ] Manifest con nombre `Vendí`, íconos y `display: standalone`; se instala en Android, iOS y en la PC (Chrome/Edge).
+- [ ] Manifest con nombre `Rindo`, íconos y `display: standalone`; se instala en Android, iOS y en la PC (Chrome/Edge).
 
 ### US-091 — Componente de escaneo único [D1]
 - [ ] Un solo componente para la cámara (entrada principal) y el lector USB (opcional, DD-33), reutilizado en venta, compras, mermas y conteos, con feedback sonoro o háptico.

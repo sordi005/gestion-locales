@@ -9,7 +9,7 @@ import RootLayout from "@/app/layout";
 // fuera del contenido principal. Se simula solo la carga de la fuente.
 
 vi.mock("next/font/google", () => ({
-  Geist: () => ({ variable: "font-sans-test" }),
+  Inter: () => ({ variable: "font-sans-test" }),
   Geist_Mono: () => ({ variable: "font-mono-test" }),
 }));
 

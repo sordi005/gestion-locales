@@ -475,6 +475,12 @@ function useGuideState(status: ScannerStatus, listening: boolean): GuideState {
 // --- Componente --------------------------------------------------------------------
 
 const BAR_BUTTON_CLASS = "h-12 flex-1 text-base";
+/**
+ * Destacado sin relleno: borde y texto del color de la marca. La cámara acompaña a
+ * otra acción (cobrar, buscar), así que nunca es el botón lleno de la pantalla.
+ */
+const OUTLINE_ACCENT_CLASS =
+  "border-primary text-primary hover:bg-primary/5 hover:text-primary";
 
 export function ScannerCamera({ mode }: ScannerCameraProps) {
   const { focusInput, enabled, submitRaw, status } =
@@ -867,7 +873,11 @@ export function ScannerCamera({ mode }: ScannerCameraProps) {
       {phase.kind === "paused" ? (
         <Button
           type="button"
-          className="h-auto min-h-12 w-full py-2 text-base whitespace-normal"
+          variant="outline"
+          className={cn(
+            "h-auto min-h-12 w-full py-2 text-base whitespace-normal",
+            OUTLINE_ACCENT_CLASS,
+          )}
           onClick={() => void openCamera()}
         >
           <Camera aria-hidden="true" data-icon="inline-start" />
@@ -877,7 +887,8 @@ export function ScannerCamera({ mode }: ScannerCameraProps) {
       {phase.kind === "idle" ? (
         <Button
           type="button"
-          className="h-12 w-full text-base"
+          variant="outline"
+          className={cn("h-12 w-full text-base", OUTLINE_ACCENT_CLASS)}
           onClick={() => void openCamera()}
         >
           <Camera aria-hidden="true" data-icon="inline-start" />
@@ -958,8 +969,8 @@ export function ScannerCamera({ mode }: ScannerCameraProps) {
           {torchAvailable ? (
             <Button
               type="button"
-              variant={showHelp ? "default" : "outline"}
-              className={BAR_BUTTON_CLASS}
+              variant="outline"
+              className={cn(BAR_BUTTON_CLASS, showHelp && OUTLINE_ACCENT_CLASS)}
               aria-pressed={torchOn}
               data-emphasis={showHelp ? "true" : undefined}
               onClick={() => void toggleTorch()}

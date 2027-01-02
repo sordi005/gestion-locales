@@ -134,7 +134,7 @@ export function ProductsScreen({ orgId, role, writable }: ProductsScreenProps) {
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-4 px-4 py-6">
+    <div className="flex flex-1 flex-col gap-3 px-4 py-6">
       <h1 className="text-2xl font-semibold tracking-tight">{TEXT.title}</h1>
 
       {writable ? null : (
@@ -148,12 +148,14 @@ export function ProductsScreen({ orgId, role, writable }: ProductsScreenProps) {
         enabled={sheet === null}
         onScan={handleScan}
       >
-        <Scanner.Input />
-        <Scanner.Status />
+        <Scanner.Input className="h-11" placeholder={TEXT.codePlaceholder} />
+        {/* Los avisos en vivo quedan siempre en el DOM (si no, el lector de pantalla
+            no los anuncia); vacíos no ocupan lugar: el margen anula la separación. */}
+        <Scanner.Status className="min-h-0 has-[>span:empty]:-mt-3" />
         <Scanner.Camera mode="single" />
       </Scanner.Root>
 
-      <div aria-live="polite" className="min-h-5 text-sm">
+      <div aria-live="polite" className="text-sm empty:-mt-3">
         {pending ? (
           <p className="text-muted-foreground">{TEXT.searching}</p>
         ) : null}
@@ -168,6 +170,7 @@ export function ProductsScreen({ orgId, role, writable }: ProductsScreenProps) {
         </label>
         <Input
           id="products-search"
+          className="h-11"
           type="search"
           autoComplete="off"
           placeholder={TEXT.searchPlaceholder}

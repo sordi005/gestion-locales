@@ -1,6 +1,6 @@
-# Vendí — Instrucciones para Agentes
+# Rindo — Instrucciones para Agentes
 
-> Este archivo es lo PRIMERO que todo agente lee al entrar al repo. `CLAUDE.md` tiene una sola línea, `@AGENTS.md`, que trae este archivo: se edita **solo** `AGENTS.md` y nunca se vuelve a copiar en `CLAUDE.md` (Método Cepa, parte 6). El producto se llama **Vendí** (PQ-16 → DD-37); en identificadores técnicos (paquete, slugs, URLs), `vendi` sin tilde.
+> Este archivo es lo PRIMERO que todo agente lee al entrar al repo. `CLAUDE.md` tiene una sola línea, `@AGENTS.md`, que trae este archivo: se edita **solo** `AGENTS.md` y nunca se vuelve a copiar en `CLAUDE.md` (Método Cepa, parte 6). El producto se llama **Rindo** (nombre de trabajo, no definitivo: DD-47, reemplaza a "Vendí" de DD-37); los identificadores técnicos (paquete, slugs, URLs) siguen siendo `vendi`.
 
 Sistema simple de **ventas + stock + caja + estadísticas** para kioscos y almacenes independientes. SaaS multi-tenant (PWA para celular y PC), piloto en Mendoza con 1 a 3 kioscos. Registra ventas con pagos combinados, caja por turno con arqueo, stock calculado (no editable), vencimientos por lote y estadísticas.
 
@@ -157,7 +157,7 @@ Plan completo en [CHANGES.md](CHANGES.md) (leerlo antes de cualquier `/opsx:prop
 9. NUNCA un `UPDATE` directo de stock → solo se mueve por eventos (venta, compra, merma, conteo).
 10. NUNCA editar ni borrar una venta → anular con motivo y rehacer; sin hard delete de datos de negocio.
 11. Los ids de venta son UUID v7 generados en el cliente + creación idempotente (`register_sale`) (DD-31).
-12. NUNCA marcas de terceros ("YES", etc.): el producto es "Vendí" (`vendi` en identificadores técnicos), y el nombre vive en `src/shared/lib/brand.ts`.
+12. NUNCA marcas de terceros ("YES", etc.): el producto es "Rindo" (nombre de trabajo, DD-47; los identificadores técnicos siguen siendo `vendi`), y el nombre vive en `src/shared/lib/brand.ts`.
 
 **Git y flujo**
 13. Conventional commits con el id del change: `feat(C-08): ...`. En la rama se permiten commits `wip(C-XX): ...`; antes de abrir el PR se juntan en commits convencionales.
@@ -189,7 +189,7 @@ Una regla solo escrita depende de que el agente se acuerde; una regla con contro
 | 9 | Stock solo por eventos, sin `UPDATE` | El stock es calculado: si se edita a mano, nadie sabe por qué cambió | ⚠ Sin control (todavía no hay tabla de stock: llega con su change) |
 | 10 | Ventas: anular, nunca editar ni borrar | Trazabilidad de la caja y de quién hizo qué | **pgTAP** `071-sales` y `072-sale-payments` (la API no puede borrar; un trigger rechaza todo cambio que no sea anular con motivo, también para `postgres`). La caja cerrada tampoco cambia: **pgTAP** `081-cash-close` (el arqueo congelado no se edita) y **`test:db:race`** en el job `db` (con dos conexiones reales, ninguna venta, movimiento ni anulación queda afuera del arqueo ni entra después del cierre) |
 | 11 | Id de venta UUID v7 del cliente + `register_sale` idempotente | Una venta reintentada sin conexión no se duplica | **Vitest** del dominio de venta (`sale-payload`, `ids`) + **pgTAP** `074-register-sale` (un reintento devuelve la venta registrada, sin gastar un número; otro contenido da VT-E12) + **`test:db:race`** en el job `db` (dos envíos a la vez y el reintento contra el cierre de caja) + **Playwright** `register-sale.api.spec.ts` (8 envíos en paralelo → una venta) |
-| 12 | Sin marcas de terceros; el producto es "Vendí" | Riesgo legal y de marca | Parcial: el nombre sale solo de `brand.ts` y **Vitest**/**Playwright** verifican "Vendí" en la pantalla de ingreso y los emails. Marcas de terceros: ⚠ sin control (revisión humana) |
+| 12 | Sin marcas de terceros; el producto es "Rindo" | Riesgo legal y de marca | Parcial: el nombre sale solo de `brand.ts` y **Vitest**/**Playwright** verifican "Rindo" en la pantalla de ingreso y los emails. Marcas de terceros: ⚠ sin control (revisión humana) |
 | 13 | Conventional commits con el id del change | Historia legible y PRs fáciles de revisar | ⚠ Sin control (revisión humana) |
 | 14 | Nada directo a `main` | Todo cambio pasa por el CI y por un PR | **GitHub**: `main` protegida (PR obligatorio, checks `lint`, `typecheck`, `unit`, `db`, `e2e`, rama al día, también para administradores) |
 | 15 | Sin secretos en el código, los logs ni el navegador (E2) | Una clave filtrada se usa en minutos | Parcial: **`.gitignore`** (`.env*`) + **Vitest** `env-example` + **`check:client-bundle`**. Secretos o datos personales en los logs: ⚠ sin control |

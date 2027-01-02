@@ -28,7 +28,7 @@ export default async function NoAccessPage() {
         Tu usuario no tiene acceso a ningún local. Volvé al ingreso para entrar
         con otra cuenta.
       </p>
-      <Button type="submit" variant="outline" size="lg">
+      <Button type="submit" variant="outline" className="h-14 w-full text-base">
         Volver al ingreso
       </Button>
       <AutoSubmit />
