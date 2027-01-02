@@ -2,9 +2,13 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type { CachedProduct } from "@/features/catalog/cache";
+import type { PaymentMethod } from "@/features/payments";
 import { formatArs } from "@/shared/lib/money";
+import { ok } from "@/shared/lib/result";
 
 import { ANA } from "../../cart-storage/__tests__/support";
+import type { RegisteredSale } from "../../domain/register-sale-result";
+import type { SalePayload } from "../../domain/sale-payload";
 import { SaleScreen } from "../sale-screen";
 import type { SaleScreenProps } from "../sale-screen";
 
@@ -69,18 +73,69 @@ export function createFakeCatalog() {
   return catalog;
 }
 
+const method = (
+  n: number,
+  name: string,
+  kind: PaymentMethod["kind"],
+  requiresReference = false,
+): PaymentMethod => ({
+  id: `00000000-0000-4000-9000-${String(n).padStart(12, "0")}`,
+  name,
+  kind,
+  requiresReference,
+  sortOrder: n,
+  isActive: true,
+});
+/** Los de un comercio recién creado, más uno que exige la referencia. */
+export const METHODS: readonly PaymentMethod[] = [
+  method(1, "Efectivo", "cash"),
+  method(2, "Transferencia", "bank_transfer"),
+  method(3, "Mercado Pago", "qr_wallet"),
+  method(4, "Débito", "debit_card"),
+  method(5, "Crédito", "credit_card"),
+  method(6, "Fiado", "other", true),
+];
+export const CASH_SESSION = "00000000-0000-4000-a000-000000000001";
+export const OTHER_CASH_SESSION = "00000000-0000-4000-a000-000000000002";
+
 export const PROPS: SaleScreenProps = {
   ...ANA,
   cashOpenedAt: "2026-12-28T11:15:00Z",
   timeZone: "America/Argentina/Mendoza",
+  cashSessionId: CASH_SESSION,
+  methods: METHODS,
 };
+
+/** La respuesta del servidor a un envío que registró la venta. */
+export function registered(
+  payload: SalePayload,
+  over: Partial<RegisteredSale> = {},
+) {
+  const cash = payload.payments.find((p) => p.method_kind === "cash");
+  const received =
+    cash !== undefined && "cash_received_cents" in cash
+      ? cash.cash_received_cents
+      : 0;
+  return ok({
+    id: payload.id,
+    saleNumber: 123,
+    status: "completed" as const,
+    soldAt: payload.sold_at,
+    totalCents: payload.total_cents,
+    changeCents: received - (cash?.amount_cents ?? 0),
+    alreadyRegistered: false,
+    ...over,
+  });
+}
 
 export async function openScreen(over: Partial<SaleScreenProps> = {}) {
   const view = render(<SaleScreen {...PROPS} {...over} />);
   await screen.findByLabelText("Código de barras");
   return {
     ...view,
-    redraw: () => view.rerender(<SaleScreen {...PROPS} {...over} />),
+    /** La página volvió a leerse: puede traer otra caja u otros medios. */
+    redraw: (next: Partial<SaleScreenProps> = {}) =>
+      view.rerender(<SaleScreen {...PROPS} {...over} {...next} />),
   };
 }
 

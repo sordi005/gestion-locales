@@ -76,9 +76,10 @@ test.describe("venta", () => {
       await expect(codeField(page)).toBeFocused();
 
       await page.keyboard.press("F9");
-      await expect(
-        page.getByText("El cobro todavía no está disponible."),
-      ).toBeVisible();
+      await expect(page.getByRole("region", { name: "Cobro" })).toBeFocused();
+      await expect(saleLines(page)).toHaveCount(3);
+      await page.keyboard.press("Escape");
+      await expect(codeField(page)).toBeFocused();
       await expect(saleLines(page)).toHaveCount(3);
 
       await page.keyboard.press("Escape");

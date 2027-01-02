@@ -71,7 +71,7 @@ export function SaleNotices() {
     notice !== null && !(notice.kind === "rejected" && prompt !== null);
 
   return (
-    <div role="status" className="flex flex-col gap-2 text-sm">
+    <div role="status" className="flex flex-col gap-2 text-sm empty:-mt-2">
       {lookingUp ? (
         <p className="text-muted-foreground">Buscando el código…</p>
       ) : null}

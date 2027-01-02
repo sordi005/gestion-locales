@@ -6,8 +6,8 @@ import { requireLocationContext } from "@/features/tenancy/server";
 
 /**
  * Vender (C-19). Llama a la guarda por su cuenta y no confía en el layout. Al cliente
- * cruzan solo ids, la hora de apertura de la caja y la zona horaria: ni montos de la
- * caja ni el contexto entero. Sin `loading.tsx` en el segmento (ver el layout).
+ * cruzan solo ids, la hora de apertura de la caja, la zona horaria y los medios de pago
+ * activos: ni montos de la caja ni el contexto entero. Sin `loading.tsx` en el segmento (ver el layout).
  */
 export default async function SellPage({
   params,
