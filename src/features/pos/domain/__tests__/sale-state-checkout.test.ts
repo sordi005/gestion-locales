@@ -153,6 +153,27 @@ describe("entrar al cobro y volver", () => {
     expect(again.phase).toMatchObject({ checkout: { nonCash: [] } });
   });
 
+  it("un paso atrás quita el último pago, y sin pagos vuelve al carrito", () => {
+    const paying = run(inCheckout(), PAY_LIBRETA);
+    const once = run(paying, { type: "step_back" });
+    expect(once.phase).toMatchObject({
+      kind: "checkout",
+      checkout: { nonCash: [] },
+    });
+    const twice = run(once, { type: "step_back" });
+    expect(twice.phase).toEqual({ kind: "cart" });
+    expect(twice.cart).toBe(paying.cart);
+    expect(run(twice, { type: "step_back" })).toBe(twice);
+  });
+
+  it("un paso atrás con la ayuda abierta solo la cierra", () => {
+    const asking = run(inCheckout(), { type: "ask", what: "help" });
+    expect(asking.prompt).not.toBeNull();
+    const back = run(asking, { type: "step_back" });
+    expect(back.prompt).toBeNull();
+    expect(back.phase.kind).toBe("checkout");
+  });
+
   it("no entra sin productos ni con un código buscándose", () => {
     const empty = run(createSaleState(openCart(SALE_ID)), CHECKOUT);
     expect(empty.phase.kind).toBe("cart");
@@ -333,6 +354,7 @@ describe("no se sabe si se registró", () => {
     });
     expect(lost.uncertain).toBe(true);
     expect(run(lost, { type: "back_to_cart" })).toBe(lost);
+    expect(run(lost, { type: "step_back" })).toBe(lost);
 
     const again = run(lost, { type: "resend" });
     expect(submissionOf(again)).toMatchObject({
@@ -521,6 +543,11 @@ describe("la caja se cerró durante el cobro", () => {
         cashSessionId: NEW_CASH_SESSION,
       }),
     ).toBe(lost);
+  });
+
+  it("un paso atrás no la deja: se elige en la pantalla", () => {
+    const closed = answer(sending(), rejection("VT-E06"));
+    expect(run(closed, { type: "step_back" })).toBe(closed);
   });
 
   it("también se puede volver al carrito, con el mismo id", () => {

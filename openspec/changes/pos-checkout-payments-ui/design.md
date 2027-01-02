@@ -53,7 +53,13 @@ El cobro a medio cargar **no se guarda**: al recargar se vuelve al carrito. Reha
 
 ### D2. Entrar y volver
 
-"Cobrar" controla el carrito como hoy. Con un código todavía buscándose (`lookingUp`) no entra y avisa: cobraría una venta incompleta. La búsqueda tiene un tope de 4 segundos. Sin productos, el botón "Cobrar" se ve apagado (hallazgo 5 de `docs/impeccable-diagnostico.md`); `F9` sigue avisando que la venta está vacía. "Volver" y `Esc` descartan los pagos y dejan el carrito igual, con el mismo `id`.
+"Cobrar" controla el carrito como hoy. Con un código todavía buscándose (`lookingUp`) no entra y avisa: cobraría una venta incompleta. La búsqueda tiene un tope de 4 segundos. Sin productos, el botón "Cobrar" se ve apagado (hallazgo 5 de `docs/impeccable-diagnostico.md`); `F9` sigue avisando que la venta está vacía. "Volver" y `Esc` retroceden **un paso**: quitan el último pago y, sin pagos, vuelven al carrito, con el mismo `id`. *(Cambió el 2027-01-02, pedido del CEO al probarlo: antes descartaban todo.)*
+
+**El "atrás" del celular hace lo mismo.** Cada paso del cobro suma una entrada al historial del navegador: una al abrirlo y una por pago. "Atrás" consume una, y la pantalla retrocede ese paso. Cuando el paso se deshace por otro lado (un botón, `Esc`, la venta registrada), las entradas de más se descartan. No cambia la dirección ni guarda datos de la venta en el historial: solo el número de paso.
+
+Las entradas se agregan al tocar y no al volver: Chrome en Android saltea, al apretar "atrás", las que una página sumó sin que nadie la toque. Por eso un envío suma varias de una vez: "atrás" repetido mientras no hay respuesta las gasta sin salir de la pantalla. Si igual se sale, no se pierde nada: la venta está guardada y se retoma al volver (D6).
+
+*Descartado:* preguntar "¿Salir?" en cada "atrás": es un toque de más en lo que se hace todo el día.
 
 ### D3. Los medios y la caja viajan con la página
 
@@ -144,7 +150,9 @@ Efectivo justo: `F9`, `Enter`. Efectivo con vuelto: `F9`, `1`, `5000`, `Enter`, 
 
 "Entregó" es opcional: vacío es "justo". Los botones son $ 1.000, $ 2.000, $ 10.000 y $ 20.000, y **suman** (P2). "Borrar" lo vacía. Si no alcanza se ve "Faltan $ X" y no se puede confirmar.
 
-Si los otros medios cubren todo, el bloque de efectivo desaparece y lo escrito no se manda (ya lo resuelve `confirmCheckout`).
+Si los otros medios cubren todo, el efectivo queda a la vista en $ 0, sin "Entregó" ni billetes, y lo escrito no se manda (ya lo resuelve `confirmCheckout`).
+
+**Pago combinado a la vista** *(2027-01-02, pedido del CEO al probarlo)*. El medio elegido sigue tomando todo, que es lo más común. Como nada decía que el monto se puede bajar, ese pago muestra "Paga una parte en efectivo": lleva a su monto, seleccionado, y dice que el resto va en efectivo. Los medios no se apagan: tocar otro lleva al mismo monto. *Descartado:* escribir la parte en efectivo; el efectivo es siempre el resto (RN-PA-06) y habría dos montos que se corrigen entre sí.
 
 ### D11. Qué se guarda en el dispositivo
 
